@@ -1,0 +1,32 @@
+'use client';
+
+import { expensePageSchema, type Category, type ExpensePage } from '@money-tracker/shared';
+import useSWRInfinite from 'swr/infinite';
+import { request } from '@/lib/api';
+
+/** The filtered expenses of a space, loaded page by page. */
+export function useExpenseList(spaceId: string, month: string, category: Category | '') {
+  const { data, error, isLoading, isValidating, size, setSize, mutate } = useSWRInfinite<
+    ExpensePage,
+    unknown
+  >(
+    (_index: number, previous: ExpensePage | null) => {
+      if (previous && !previous.next) return null;
+      const query = new URLSearchParams({ month });
+      if (category) query.set('category', category);
+      if (previous?.next) query.set('after', previous.next);
+      return `/spaces/${spaceId}/expenses?${query}`;
+    },
+    (path: string) => request(expensePageSchema, path),
+    { revalidateAll: true },
+  );
+  return {
+    expenses: data?.flatMap((page) => page.expenses),
+    hasMore: Boolean(data?.at(-1)?.next),
+    error,
+    isLoading,
+    isLoadingMore: isValidating && data !== undefined && data.length < size,
+    loadMore: () => void setSize(size + 1),
+    reload: () => void mutate(),
+  };
+}

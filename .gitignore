@@ -5,6 +5,8 @@ TALLY_PROMPT.md
 !.env.example
 evals/private
 **/evals/private/
+# The file Google offers to download together with the login keys
+client_secret*.json
 
 # Dependencies and build output
 node_modules/

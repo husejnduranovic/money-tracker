@@ -17,6 +17,9 @@ if (existsSync(envFile)) {
       'API_HOST=127.0.0.1',
       'API_PORT=4000',
       'API_URL=http://127.0.0.1:4000',
+      'APP_URL=http://localhost:3000',
+      'GOOGLE_CLIENT_ID=',
+      'GOOGLE_CLIENT_SECRET=',
       '',
     ].join('\n'),
   );

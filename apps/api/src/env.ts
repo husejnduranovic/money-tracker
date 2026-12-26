@@ -6,10 +6,23 @@ import { z } from 'zod';
 const envFile = fileURLToPath(new URL('../../../.env', import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
+/** The address people open. Without https it only works on this computer. */
+const appUrlSchema = z
+  .url({ protocol: /^https?$/ })
+  .refine((text) => {
+    const url = new URL(text);
+    return url.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(url.hostname);
+  })
+  .transform((text) => new URL(text).origin);
+
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   API_HOST: z.string().min(1).default('127.0.0.1'),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  APP_URL: appUrlSchema.default('http://localhost:3000'),
+  // Without these two the app still starts, but nobody can log in.
+  GOOGLE_CLIENT_ID: z.string().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().default(''),
 });
 
 const result = envSchema.safeParse(process.env);

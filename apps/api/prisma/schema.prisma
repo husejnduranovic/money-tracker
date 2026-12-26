@@ -1,5 +1,7 @@
 // The full approved schema is in docs/plan.md, section 3.
-// Each phase adds only the tables it needs. Phase 0 needs none.
+// Each phase adds only the tables it needs. So far: phase 1.
+// Two rules exist only as SQL in the first migration, because Prisma can't express them here:
+// one private space per user, and amounts above zero.
 
 generator client {
   provider = "prisma-client"
@@ -8,4 +10,135 @@ generator client {
 
 datasource db {
   provider = "postgresql" // Prisma 7 keeps the URL in prisma.config.ts
+}
+
+enum SpaceType {
+  private
+  group
+}
+
+enum Currency {
+  BAM
+  EUR
+}
+
+enum Category {
+  food
+  drinks
+  tobacco
+  transport
+  bills
+  shopping
+  health
+  entertainment
+  other
+}
+
+enum ExpenseSource {
+  manual
+  text
+  voice
+  receipt
+  email
+}
+
+// Who can log in. Identified by Google's permanent id, because emails can change.
+model User {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  googleSub      String   @unique
+  email          String
+  name           String
+  inboxKey       String?  @unique // secret part of the invoice email address
+  currentSpaceId String?  @db.Uuid // last used space
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  currentSpace Space?        @relation("CurrentSpace", fields: [currentSpaceId], references: [id], onDelete: SetNull)
+  ownedSpaces  Space[]       @relation("SpaceOwner")
+  memberships  SpaceMember[]
+  sessions     Session[]
+  expenses     Expense[]
+}
+
+// Logged-in devices. Kept in the database so logout and account deletion work at once.
+model Session {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  tokenHash  String   @unique // the real token exists only in the cookie
+  userId     String   @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  lastUsedAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// A private space or a group. Both work the same, so expenses need only one rule.
+model Space {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  type          SpaceType
+  name          String? // empty for a private space
+  ownerId       String    @db.Uuid
+  monthlyBudget Int? // feninga
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+
+  owner      User          @relation("SpaceOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  currentFor User[]        @relation("CurrentSpace")
+  members    SpaceMember[]
+  invites    Invite[]
+  expenses   Expense[]
+
+  @@index([ownerId])
+}
+
+// Who belongs to which space. Every access check reads this table.
+model SpaceMember {
+  spaceId  String   @db.Uuid
+  userId   String   @db.Uuid
+  joinedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([spaceId, userId])
+  @@index([userId])
+}
+
+// Invite links that expire and can be cancelled.
+model Invite {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  spaceId   String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@index([spaceId])
+}
+
+// The expenses. Only confirmed ones are ever stored here.
+model Expense {
+  id               String        @id @default(uuid(7)) @db.Uuid
+  spaceId          String        @db.Uuid
+  createdById      String?       @db.Uuid // empty after the author deletes their account
+  item             String
+  category         Category
+  date             DateTime      @db.Date
+  amount           Int // feninga, used in every total
+  originalAmount   Int // feninga or euro cents, as entered
+  originalCurrency Currency
+  source           ExpenseSource
+  saveKey          String        @db.Uuid // made once per preview, stops duplicates
+  rowNo            Int
+  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+
+  space     Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([createdById, saveKey, rowNo])
+  @@index([spaceId, date])
 }

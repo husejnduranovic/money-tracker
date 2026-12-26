@@ -1,0 +1,22 @@
+import { z } from 'zod';
+
+/** Every error the API can return. The web app turns the code into Bosnian text. */
+export const errorCodeSchema = z.enum([
+  'not_logged_in',
+  'wrong_origin', // a write that didn't come from our own site
+  'too_many_requests',
+  'invalid_input',
+  'not_found', // also used when it exists but isn't yours
+  'not_allowed', // you can see it, but not change it
+  'already_saved', // this saveKey was used for something else
+  'private_space', // not possible in a private space
+  'owner_must_transfer', // pick a new owner before leaving
+  'last_member', // leaving would delete the group, and that wasn't confirmed
+  'name_mismatch', // the typed group name is wrong
+  'invite_invalid', // wrong, expired or cancelled
+  'server_error',
+]);
+
+export type ErrorCode = z.infer<typeof errorCodeSchema>;
+
+export const apiErrorSchema = z.object({ error: errorCodeSchema });

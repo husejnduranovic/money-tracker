@@ -12,8 +12,9 @@
   "scripts": {
     "preinstall": "node scripts/check-node.cjs",
     "setup:env": "node scripts/setup-env.mjs",
-    "db:up": "docker compose up -d --wait",
+    "db:up": "docker compose up -d --wait && npm run db:deploy",
     "db:down": "docker compose down",
+    "db:deploy": "npm run db:deploy -w apps/api",
     "db:migrate": "npm run db:migrate -w apps/api",
     "codegen": "npm run build -w packages/shared && npm run db:generate -w apps/api",
     "predev": "npm run codegen",

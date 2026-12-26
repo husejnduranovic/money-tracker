@@ -1,0 +1,82 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
+import {
+  deleteGroupSchema,
+  groupInputSchema,
+  leaveGroupSchema,
+  transferGroupSchema,
+  type SpaceDetails,
+  type SpaceSummary,
+} from '@money-tracker/shared';
+import { z } from 'zod';
+import { UserId } from '../auth/session.guard.js';
+import { SpacesService } from './spaces.service.js';
+
+@Controller('spaces')
+export class SpacesController {
+  constructor(private readonly spaces: SpacesService) {}
+
+  @Post()
+  create(
+    @UserId() userId: string,
+    @Body({ schema: groupInputSchema }) body: z.infer<typeof groupInputSchema>,
+  ): Promise<SpaceSummary> {
+    return this.spaces.createGroup(userId, body.name);
+  }
+
+  @Get(':id')
+  get(
+    @UserId() userId: string,
+    @Param('id', { schema: z.uuid() }) id: string,
+  ): Promise<SpaceDetails> {
+    return this.spaces.get(id, userId);
+  }
+
+  @Patch(':id')
+  rename(
+    @UserId() userId: string,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Body({ schema: groupInputSchema }) body: z.infer<typeof groupInputSchema>,
+  ): Promise<SpaceSummary> {
+    return this.spaces.rename(id, userId, body.name);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  delete(
+    @UserId() userId: string,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Body({ schema: deleteGroupSchema }) body: z.infer<typeof deleteGroupSchema>,
+  ): Promise<void> {
+    return this.spaces.delete(id, userId, body.name);
+  }
+
+  @Post(':id/leave')
+  @HttpCode(204)
+  leave(
+    @UserId() userId: string,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Body({ schema: leaveGroupSchema }) body: z.infer<typeof leaveGroupSchema>,
+  ): Promise<void> {
+    return this.spaces.leave(id, userId, body.deleteGroup);
+  }
+
+  @Post(':id/transfer')
+  @HttpCode(204)
+  transfer(
+    @UserId() userId: string,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Body({ schema: transferGroupSchema }) body: z.infer<typeof transferGroupSchema>,
+  ): Promise<void> {
+    return this.spaces.transfer(id, userId, body.userId);
+  }
+
+  @Delete(':id/members/:userId')
+  @HttpCode(204)
+  removeMember(
+    @UserId() userId: string,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Param('userId', { schema: z.uuid() }) memberId: string,
+  ): Promise<void> {
+    return this.spaces.removeMember(id, userId, memberId);
+  }
+}

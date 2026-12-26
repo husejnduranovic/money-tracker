@@ -1,0 +1,227 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { startApp, type TestApp, type TestUser } from './setup/app.js';
+
+let test: TestApp;
+let owner: TestUser;
+let member: TestUser;
+let third: TestUser;
+
+beforeAll(async () => void (test = await startApp()));
+afterAll(() => test.app.close());
+beforeEach(async () => {
+  [owner, member, third] = (await Promise.all(
+    ['Vlasnik', 'Član', 'Treći'].map((name) => test.createUser(name)),
+  )) as [TestUser, TestUser, TestUser];
+});
+
+const memberIds = async (spaceId: string) =>
+  (await test.prisma.spaceMember.findMany({ where: { spaceId } })).map(({ userId }) => userId);
+const ownerOf = async (spaceId: string) =>
+  (await test.prisma.space.findUniqueOrThrow({ where: { id: spaceId } })).ownerId;
+const exists = async (spaceId: string) =>
+  (await test.prisma.space.count({ where: { id: spaceId } })) === 1;
+
+describe('a private space', () => {
+  it('has exactly one member, who owns it', async () => {
+    expect(await memberIds(owner.privateSpaceId)).toEqual([owner.id]);
+    expect(await ownerOf(owner.privateSpaceId)).toBe(owner.id);
+  });
+
+  it("can't get invites, members, a new owner or a name, and can't be left or deleted", async () => {
+    const id = owner.privateSpaceId;
+    const responses = [
+      await owner.get(`/spaces/${id}/invites`),
+      await owner.post(`/spaces/${id}/invites`),
+      await owner.delete(`/spaces/${id}/invites/${randomUUID()}`),
+      await owner.post(`/spaces/${id}/transfer`, { userId: member.id }),
+      await owner.delete(`/spaces/${id}/members/${owner.id}`),
+      await owner.post(`/spaces/${id}/leave`, { deleteGroup: true }),
+      await owner.patch(`/spaces/${id}`, { name: 'Moje' }),
+      await owner.delete(`/spaces/${id}`, { name: '' }),
+    ];
+    for (const response of responses) {
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({ error: 'private_space' });
+    }
+    expect(await memberIds(id)).toEqual([owner.id]);
+    expect(await test.prisma.invite.count({ where: { spaceId: id } })).toBe(0);
+  });
+
+  it("can't be joined, even if an invite for it somehow exists", async () => {
+    const group = await owner.createGroup();
+    const { id, token } = await owner.createInvite(group);
+    await test.prisma.invite.update({ where: { id }, data: { spaceId: owner.privateSpaceId } });
+    expect((await member.get(`/invites/${token}`)).body).toEqual({ error: 'invite_invalid' });
+    expect((await member.post(`/invites/${token}/accept`)).status).toBe(404);
+    expect(await memberIds(owner.privateSpaceId)).toEqual([owner.id]);
+  });
+
+  it('exists only once per user, also in the database itself', async () => {
+    await expect(
+      test.prisma.space.create({ data: { type: 'private', ownerId: owner.id } }),
+    ).rejects.toMatchObject({ code: 'P2002' });
+  });
+});
+
+describe('a group', () => {
+  it('starts with its owner as the only member', async () => {
+    const id = await owner.createGroup('Stan');
+    const { body } = await owner.get(`/spaces/${id}`);
+    expect(body).toEqual({
+      id,
+      type: 'group',
+      name: 'Stan',
+      isOwner: true,
+      members: [{ id: owner.id, name: 'Vlasnik', isOwner: true, isMe: true }],
+    });
+  });
+
+  it('can be renamed by the owner', async () => {
+    const id = await owner.createGroup();
+    expect((await owner.patch(`/spaces/${id}`, { name: ' More 2027 ' })).body.name).toBe('More 2027');
+  });
+
+  it.each(['', '   ', 'a'.repeat(61), 'dva\nreda'])('refuses the name %j', async (name) => {
+    expect((await owner.post('/spaces', { name })).body).toEqual({ error: 'invalid_input' });
+  });
+
+  it('is deleted only when its name is typed correctly', async () => {
+    const id = await test.createGroupWith(owner, member);
+    const expense = await member.addExpense(id);
+    const wrong = await owner.delete(`/spaces/${id}`, { name: 'porodica' });
+    expect(wrong.body).toEqual({ error: 'name_mismatch' });
+    expect(await exists(id)).toBe(true);
+
+    expect((await owner.delete(`/spaces/${id}`, { name: 'Porodica' })).status).toBe(204);
+    expect(await exists(id)).toBe(false);
+    expect(await test.prisma.expense.count({ where: { id: expense.id } })).toBe(0);
+  });
+
+  it('sends everyone who had it open back to their private space when deleted', async () => {
+    const id = await test.createGroupWith(owner, member);
+    await member.patch('/me', { currentSpaceId: id });
+    await owner.patch('/me', { currentSpaceId: id });
+    await owner.delete(`/spaces/${id}`, { name: 'Porodica' });
+    const users = await test.prisma.user.findMany({ where: { id: { in: [owner.id, member.id] } } });
+    for (const user of users) {
+      const own = user.id === owner.id ? owner.privateSpaceId : member.privateSpaceId;
+      expect(user.currentSpaceId).toBe(own);
+    }
+  });
+});
+
+describe('leaving', () => {
+  it('keeps the expenses with the name, ends access and opens the private space', async () => {
+    const id = await test.createGroupWith(owner, member, third);
+    const expense = await member.addExpense(id); // also makes the group their current space
+    await third.patch('/me', { currentSpaceId: id });
+
+    expect((await member.post(`/spaces/${id}/leave`, {})).status).toBe(204);
+    const user = await test.prisma.user.findUniqueOrThrow({ where: { id: member.id } });
+    expect(user.currentSpaceId).toBe(member.privateSpaceId);
+    expect((await member.get(`/spaces/${id}`)).status).toBe(404);
+    expect((await member.patch('/me', { currentSpaceId: id })).status).toBe(404);
+    // Someone else who has the group open stays there.
+    expect(await third.currentSpaceId()).toBe(id);
+
+    const { body } = await owner.get(`/spaces/${id}/expenses`);
+    expect(body.expenses).toMatchObject([
+      { id: expense.id, createdBy: { name: 'Član', isMe: false }, canEdit: true },
+    ]);
+  });
+
+  it('lets the owner fix or delete the expenses of someone who left', async () => {
+    const id = await test.createGroupWith(owner, member);
+    const expense = await member.addExpense(id);
+    await member.post(`/spaces/${id}/leave`, {});
+    const change = { item: 'Čaj', category: 'drinks', date: expense.date, amount: 250, currency: 'BAM' };
+    const { status, body } = await owner.patch(`/expenses/${expense.id}`, change);
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ item: 'Čaj', amount: 250, createdBy: { name: 'Član' } });
+    expect((await owner.delete(`/expenses/${expense.id}`)).status).toBe(204);
+  });
+
+  it('is refused for the owner while there are other members', async () => {
+    const id = await test.createGroupWith(owner, member);
+    const response = await owner.post(`/spaces/${id}/leave`, { deleteGroup: true });
+    expect(response.body).toEqual({ error: 'owner_must_transfer' });
+    expect(await exists(id)).toBe(true);
+  });
+
+  it('deletes the group with its last member only after a clear confirmation', async () => {
+    const id = await owner.createGroup();
+    expect((await owner.post(`/spaces/${id}/leave`, {})).body).toEqual({ error: 'last_member' });
+    expect(await exists(id)).toBe(true);
+    expect((await owner.post(`/spaces/${id}/leave`, { deleteGroup: true })).status).toBe(204);
+    expect(await exists(id)).toBe(false);
+  });
+});
+
+describe('a new owner', () => {
+  it('must be a member, and then the old owner can leave', async () => {
+    const id = await test.createGroupWith(owner, member);
+    const toStranger = await owner.post(`/spaces/${id}/transfer`, { userId: third.id });
+    expect(toStranger.status).toBe(404);
+    expect(await ownerOf(id)).toBe(owner.id);
+
+    expect((await owner.post(`/spaces/${id}/transfer`, { userId: member.id })).status).toBe(204);
+    expect(await ownerOf(id)).toBe(member.id);
+    expect((await owner.post(`/spaces/${id}/invites`)).status).toBe(403);
+    expect((await owner.post(`/spaces/${id}/leave`, {})).status).toBe(204);
+    expect(await memberIds(id)).toEqual([member.id]);
+  });
+});
+
+describe('removing a member', () => {
+  it('ends access, resets their space and cancels open invite links', async () => {
+    const id = await test.createGroupWith(owner, member);
+    const { token } = await owner.createInvite(id);
+    await member.patch('/me', { currentSpaceId: id });
+
+    expect((await owner.delete(`/spaces/${id}/members/${member.id}`)).status).toBe(204);
+    expect(await memberIds(id)).toEqual([owner.id]);
+    const user = await test.prisma.user.findUniqueOrThrow({ where: { id: member.id } });
+    expect(user.currentSpaceId).toBe(member.privateSpaceId);
+    expect((await member.post(`/invites/${token}/accept`)).body).toEqual({ error: 'invite_invalid' });
+    expect((await owner.get(`/spaces/${id}/invites`)).body).toEqual({ invites: [] });
+  });
+
+  it("doesn't work on the owner or on someone who isn't a member", async () => {
+    const id = await test.createGroupWith(owner, member);
+    const self = await owner.delete(`/spaces/${id}/members/${owner.id}`);
+    expect(self.body).toEqual({ error: 'owner_must_transfer' });
+    expect((await owner.delete(`/spaces/${id}/members/${third.id}`)).status).toBe(404);
+    expect(await memberIds(id)).toHaveLength(2);
+  });
+});
+
+describe('at the same moment', () => {
+  // Without locking, these could leave a group whose owner isn't a member.
+  it('making someone the owner and that person leaving', async () => {
+    for (let round = 0; round < 10; round++) {
+      const id = await test.createGroupWith(owner, member);
+      await Promise.all([
+        owner.post(`/spaces/${id}/transfer`, { userId: member.id }),
+        member.post(`/spaces/${id}/leave`, {}),
+      ]);
+      expect(await memberIds(id)).toContain(await ownerOf(id));
+    }
+  });
+
+  it('removing someone who is saving an expense', async () => {
+    for (let round = 0; round < 10; round++) {
+      const id = await test.createGroupWith(owner, member);
+      const [removed] = await Promise.all([
+        owner.delete(`/spaces/${id}/members/${member.id}`),
+        member.post(`/spaces/${id}/expenses`, {
+          saveKey: randomUUID(),
+          rows: [{ item: 'Kafa', category: 'drinks', date: '2026-01-01', amount: 1, currency: 'BAM' }],
+        }).then(({ status }) => expect([201, 404]).toContain(status)),
+      ]);
+      expect(removed.status).toBe(204);
+      const user = await test.prisma.user.findUniqueOrThrow({ where: { id: member.id } });
+      expect(user.currentSpaceId).toBe(member.privateSpaceId);
+    }
+  });
+});

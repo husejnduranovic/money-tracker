@@ -27,3 +27,23 @@ export function formatKm(feninga: number): string {
   const grouped = String(whole).replace(/\B(?=(\d{3})+$)/g, '.');
   return `${grouped},${String(fraction).padStart(2, '0')} KM`;
 }
+
+/**
+ * Reads an amount as people type it and returns feninga or cents, or null if it isn't clear.
+ * "12,50" and "12.50" -> 1250, "1.234,50" -> 123450.
+ * A dot before exactly three digits separates thousands, as usual here: "1.234" -> 123400.
+ */
+export function parseAmount(text: string): number | null {
+  const match =
+    /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/.exec(text.trim()) ??
+    /^(\d+)\.(\d{1,2})$/.exec(text.trim());
+  if (!match) return null;
+  const whole = Number((match[1] ?? '').replaceAll('.', ''));
+  const amount = whole * 100 + Number((match[2] ?? '').padEnd(2, '0'));
+  return Number.isSafeInteger(amount) ? amount : null;
+}
+
+/** 1250 -> "12,50", the way it is typed into a form. */
+export function amountToInput(amount: number): string {
+  return formatKm(amount).replace(' KM', '').replaceAll('.', '');
+}

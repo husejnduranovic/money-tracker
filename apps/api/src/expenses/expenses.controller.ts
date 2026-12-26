@@ -1,0 +1,66 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  expenseFiltersSchema,
+  expenseInputSchema,
+  saveExpensesSchema,
+  summaryFiltersSchema,
+  type Expense,
+  type ExpenseFilters,
+  type ExpenseInput,
+  type ExpensePage,
+  type SaveExpenses,
+  type Summary,
+} from '@money-tracker/shared';
+import { z } from 'zod';
+import { UserId } from '../auth/session.guard.js';
+import { ExpensesService } from './expenses.service.js';
+
+@Controller()
+export class ExpensesController {
+  constructor(private readonly expenses: ExpensesService) {}
+
+  @Get('spaces/:id/expenses')
+  list(
+    @UserId() userId: string,
+    @Param('id', { schema: z.uuid() }) spaceId: string,
+    @Query({ schema: expenseFiltersSchema }) filters: ExpenseFilters,
+  ): Promise<ExpensePage> {
+    return this.expenses.list(spaceId, userId, filters);
+  }
+
+  @Post('spaces/:id/expenses')
+  async save(
+    @UserId() userId: string,
+    @Param('id', { schema: z.uuid() }) spaceId: string,
+    @Body({ schema: saveExpensesSchema }) body: SaveExpenses,
+  ): Promise<{ expenses: Expense[] }> {
+    return { expenses: await this.expenses.save(spaceId, userId, body) };
+  }
+
+  @Get('spaces/:id/summary')
+  summary(
+    @UserId() userId: string,
+    @Param('id', { schema: z.uuid() }) spaceId: string,
+    @Query({ schema: summaryFiltersSchema }) filters: z.infer<typeof summaryFiltersSchema>,
+  ): Promise<Summary> {
+    return this.expenses.summary(spaceId, userId, filters.month);
+  }
+
+  @Patch('expenses/:id')
+  update(
+    @UserId() userId: string,
+    @Param('id', { schema: z.uuid() }) id: string,
+    @Body({ schema: expenseInputSchema }) body: ExpenseInput,
+  ): Promise<Expense> {
+    return this.expenses.update(id, userId, body);
+  }
+
+  @Delete('expenses/:id')
+  @HttpCode(204)
+  delete(
+    @UserId() userId: string,
+    @Param('id', { schema: z.uuid() }) id: string,
+  ): Promise<void> {
+    return this.expenses.delete(id, userId);
+  }
+}

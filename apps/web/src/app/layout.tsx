@@ -7,7 +7,7 @@ import '../theme.css';
 const geist = Geist({ subsets: ['latin', 'latin-ext'], variable: '--font-sans' });
 
 export const metadata: Metadata = {
-  title: bs.appName,
+  title: { default: bs.appName, template: `%s · ${bs.appName}` },
   description: bs.appDescription,
 };
 

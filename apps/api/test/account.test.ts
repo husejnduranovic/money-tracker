@@ -1,0 +1,132 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { startApp, type TestApp, type TestUser } from './setup/app.js';
+
+let test: TestApp;
+let ana: TestUser;
+let emir: TestUser;
+let lejla: TestUser;
+
+beforeAll(async () => void (test = await startApp()));
+afterAll(() => test.app.close());
+beforeEach(async () => {
+  [ana, emir, lejla] = (await Promise.all(
+    ['Ana', 'Emir', 'Lejla'].map((name) => test.createUser(name)),
+  )) as [TestUser, TestUser, TestUser];
+});
+
+const deleteAccount = (user: TestUser, change: object = {}) =>
+  user.delete('/me', { deleteGroupExpenses: false, ...change });
+const group = (id: string) =>
+  test.prisma.space.findUnique({ where: { id }, include: { members: true, expenses: true } });
+
+describe('GET /me', () => {
+  it('lists my private space first, then my groups by name', async () => {
+    await ana.createGroup('Škola');
+    await ana.createGroup('Čuvanje');
+    const { body } = await ana.get('/me');
+    expect(body).toMatchObject({ id: ana.id, name: 'Ana', currentSpaceId: ana.privateSpaceId });
+    expect(body.spaces.map(({ name }: { name: string | null }) => name)).toEqual([null, 'Čuvanje', 'Škola']);
+  });
+});
+
+describe('the export', () => {
+  it('has readable dates, amounts and Bosnian letters, and is safe to open in Excel', async () => {
+    const stan = await ana.createGroup('Stan; "naš"');
+    await ana.addExpense(ana.privateSpaceId, { item: '=1+1', amount: 1500, currency: 'EUR', date: '2026-01-05' });
+    await ana.addExpense(stan, { item: 'Čaj', amount: 123_450, date: '2026-01-06' });
+    const response = await ana.get('/me/export.csv');
+    expect(response.headers['content-type']).toBe('text/csv; charset=utf-8');
+    expect(response.headers['content-disposition']).toMatch(/^attachment; filename="?troskovi-.+\.csv"?$/);
+    expect(response.text.replace('\uFEFF', '').split('\r\n')).toEqual([
+      'Datum;Prostor;Stavka;Kategorija;Iznos (KM);Uneseni iznos;Unesena valuta',
+      "05.01.2026.;Privatno;'=1+1;Piće;29,34;15,00;EUR",
+      '06.01.2026.;"Stan; ""naš""";Čaj;Piće;1234,50;1234,50;KM',
+      '',
+    ]);
+  });
+});
+
+describe('deleting an account', () => {
+  it('deletes everything private and ends every session', async () => {
+    await ana.addExpense(ana.privateSpaceId);
+    const response = await deleteAccount(ana);
+    expect(response.status).toBe(204);
+    expect(response.headers['set-cookie']?.[0]).toMatch(/^session=;/);
+    expect((await ana.get('/me')).status).toBe(401);
+    expect(await test.prisma.user.count({ where: { id: ana.id } })).toBe(0);
+    expect(await test.prisma.session.count({ where: { userId: ana.id } })).toBe(0);
+    expect(await group(ana.privateSpaceId)).toBeNull();
+    expect(await test.prisma.expense.count({ where: { spaceId: ana.privateSpaceId } })).toBe(0);
+  });
+
+  it('keeps group expenses without a name, and the owner can edit them', async () => {
+    const id = await test.createGroupWith(ana, emir);
+    await emir.addExpense(id);
+    await deleteAccount(emir);
+    const { body } = await ana.get(`/spaces/${id}/expenses`);
+    expect(body.expenses).toMatchObject([{ createdBy: null, canEdit: true }]);
+  });
+
+  it('deletes my group expenses too if I ask for that', async () => {
+    const id = await test.createGroupWith(ana, emir);
+    await emir.addExpense(id, { item: 'Emir' });
+    await ana.addExpense(id, { item: 'Ana' });
+    await deleteAccount(emir, { deleteGroupExpenses: true });
+    expect((await group(id))?.expenses.map(({ item }) => item)).toEqual(['Ana']);
+  });
+
+  it('only removes my name from a group I had already left', async () => {
+    const id = await test.createGroupWith(ana, emir);
+    await emir.addExpense(id);
+    await emir.post(`/spaces/${id}/leave`, {});
+    await deleteAccount(emir, { deleteGroupExpenses: true });
+    expect((await group(id))?.expenses).toMatchObject([{ createdById: null }]);
+  });
+
+  it('gives my group to the longest-standing member', async () => {
+    const id = await test.createGroupWith(ana, emir, lejla);
+    await deleteAccount(ana);
+    const after = await group(id);
+    expect(after?.ownerId).toBe(emir.id);
+    expect(after?.members.map(({ userId }) => userId).sort()).toEqual([emir.id, lejla.id].sort());
+  });
+
+  it('gives my group to the member I pick', async () => {
+    const id = await test.createGroupWith(ana, emir, lejla);
+    await deleteAccount(ana, { newOwners: { [id]: lejla.id } });
+    expect((await group(id))?.ownerId).toBe(lejla.id);
+  });
+
+  it.each([
+    ["isn't a member", () => randomUUID(), 404],
+    ['is me', () => ana.id, 400],
+  ])('changes nothing when the picked owner %s', async (_name, pick, status) => {
+    const id = await test.createGroupWith(ana, emir);
+    await ana.addExpense(ana.privateSpaceId);
+    const response = await deleteAccount(ana, { deleteGroupExpenses: true, newOwners: { [id]: pick() } });
+    expect(response.status).toBe(status);
+    expect((await group(id))?.ownerId).toBe(ana.id);
+    expect((await group(ana.privateSpaceId))?.expenses).toHaveLength(1);
+    expect((await ana.get('/me')).status).toBe(200);
+  });
+
+  it('deletes a group that has nobody else', async () => {
+    const id = await ana.createGroup();
+    await ana.addExpense(id);
+    await deleteAccount(ana);
+    expect(await group(id)).toBeNull();
+  });
+
+  it('two members of the same groups can do it at once', async () => {
+    const first = await test.createGroupWith(ana, emir, lejla);
+    const second = await test.createGroupWith(emir, ana, lejla);
+    const responses = await Promise.all([deleteAccount(ana), deleteAccount(emir)]);
+    expect(responses.map(({ status }) => status)).toEqual([204, 204]);
+    for (const id of [first, second]) {
+      const after = await group(id);
+      expect(after?.ownerId).toBe(lejla.id);
+      expect(after?.members).toHaveLength(1);
+    }
+  });
+});
