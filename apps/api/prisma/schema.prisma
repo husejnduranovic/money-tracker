@@ -1,0 +1,11 @@
+// The full approved schema is in docs/plan.md, section 3.
+// Each phase adds only the tables it needs. Phase 0 needs none.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql" // Prisma 7 keeps the URL in prisma.config.ts
+}

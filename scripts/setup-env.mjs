@@ -1,0 +1,24 @@
+// Creates .env for local development, with a random database password.
+// An existing .env is never changed.
+import { randomBytes } from 'node:crypto';
+import { existsSync, writeFileSync } from 'node:fs';
+
+const envFile = new URL('../.env', import.meta.url);
+
+if (existsSync(envFile)) {
+  console.log('.env already exists, nothing changed.');
+} else {
+  const password = randomBytes(24).toString('hex');
+  writeFileSync(
+    envFile,
+    [
+      `POSTGRES_PASSWORD=${password}`,
+      `DATABASE_URL=postgresql://money_tracker:${password}@127.0.0.1:5432/money_tracker`,
+      'API_HOST=127.0.0.1',
+      'API_PORT=4000',
+      'API_URL=http://127.0.0.1:4000',
+      '',
+    ].join('\n'),
+  );
+  console.log('.env created.');
+}

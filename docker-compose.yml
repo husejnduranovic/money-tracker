@@ -1,0 +1,21 @@
+name: money-tracker
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: money_tracker
+      POSTGRES_DB: money_tracker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run "npm run setup:env" first}
+    ports:
+      - '127.0.0.1:5432:5432' # reachable only from this computer
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U money_tracker -d money_tracker -h 127.0.0.1']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:
