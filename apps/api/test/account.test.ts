@@ -120,11 +120,22 @@ describe('deleting an account', () => {
     expect((await group(id))?.ownerId).toBe(ana.id);
   });
 
-  it('deletes a group that has nobody else', async () => {
+  it('deletes a group that has nobody else, but only after the warning', async () => {
     const id = await ana.createGroup();
     await ana.addExpense(id);
-    await deleteAccount(ana);
+    const unaware = await deleteAccount(ana, { deleteGroupExpenses: true });
+    expect(unaware.body).toEqual({ error: 'last_member' });
+    expect((await group(id))?.expenses).toHaveLength(1);
+
+    const response = await deleteAccount(ana, { groupsToDelete: [id.toUpperCase()] });
+    expect(response.status).toBe(204);
     expect(await group(id)).toBeNull();
+  });
+
+  it('never deletes a group that still has members, even when asked to', async () => {
+    const id = await test.createGroupWith(ana, emir);
+    expect((await deleteAccount(ana, { groupsToDelete: [id] })).status).toBe(204);
+    expect((await group(id))?.ownerId).toBe(emir.id);
   });
 
   it('waits for a group before locking anything else, so two requests never block each other', async () => {

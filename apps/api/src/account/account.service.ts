@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { amountToInput, formatDate, type Me } from '@money-tracker/shared';
+import { amountToInput, formatDate, type deleteMeSchema, type Me } from '@money-tracker/shared';
+import type { z } from 'zod';
 import { fromDbDate } from '../database/dates.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { ApiError } from '../http/api-error.js';
@@ -78,7 +79,7 @@ export class AccountService {
    */
   async deleteMe(
     userId: string,
-    options: { deleteGroupExpenses: boolean; newOwners: Record<string, string> },
+    options: z.output<typeof deleteMeSchema>,
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       // Groups first, always in the same order, and the private space last. Other requests also lock
@@ -113,6 +114,8 @@ export class AccountService {
         if (picked) await requireMember(tx, group.id, picked);
         const newOwnerId = picked ?? others[0]?.userId; // others[0] is the longest-standing member
         if (!newOwnerId) {
+          // The user must have seen the warning. They may have become the last member just now.
+          if (!options.groupsToDelete.includes(group.id)) throw new ApiError('last_member');
           await deleteGroup(tx, group.id);
           continue;
         }

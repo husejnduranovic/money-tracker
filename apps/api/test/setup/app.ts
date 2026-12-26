@@ -114,6 +114,8 @@ export async function startApp({
       await tx.$queryRaw`SELECT 1 FROM "Space" WHERE id = ${spaceId}::uuid FOR UPDATE`;
       result = Promise.resolve(start()); // sends the request
       await vi.waitFor(async () => {
+        // Otherwise Postgres keeps repeating its first answer inside this transaction.
+        await tx.$queryRaw`SELECT 1 FROM pg_stat_clear_snapshot()`;
         const waiting = await tx.$queryRaw<unknown[]>`
           SELECT 1 FROM pg_stat_activity WHERE pg_backend_pid() = ANY(pg_blocking_pids(pid))`;
         expect(waiting).toHaveLength(1);

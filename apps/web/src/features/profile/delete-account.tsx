@@ -63,7 +63,11 @@ export function DeleteAccount({
       busyLabel={bs.common.deleting}
       disabled={!groups}
       onConfirm={async () => {
-        const choices: DeleteMe = { deleteGroupExpenses, newOwners: shownOwners };
+        const choices: DeleteMe = {
+          deleteGroupExpenses,
+          newOwners: shownOwners,
+          groupsToDelete: deleted.map(({ id }) => id),
+        };
         try {
           await command('/me', 'DELETE', choices);
         } catch (failure) {

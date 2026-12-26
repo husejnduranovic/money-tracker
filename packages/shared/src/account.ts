@@ -18,5 +18,7 @@ export const deleteMeSchema = z.strictObject({
   deleteGroupExpenses: z.boolean(),
   /** Group id -> id of the member who takes it over. Without a choice, the longest-standing member does. */
   newOwners: z.record(idSchema, idSchema).default({}),
+  /** Groups the user was warned about: they are the only member, so the group is deleted. */
+  groupsToDelete: z.array(idSchema).max(1000).default([]),
 });
 export type DeleteMe = z.input<typeof deleteMeSchema>;
