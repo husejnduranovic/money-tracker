@@ -112,6 +112,14 @@ describe('deleting an account', () => {
     expect((await ana.get('/me')).status).toBe(200);
   });
 
+  it('keeps the group when the promised owner has just left', async () => {
+    const id = await test.createGroupWith(ana, emir);
+    await emir.post(`/spaces/${id}/leave`, {});
+    const response = await deleteAccount(ana, { newOwners: { [id]: emir.id } });
+    expect(response.status).toBe(404);
+    expect((await group(id))?.ownerId).toBe(ana.id);
+  });
+
   it('deletes a group that has nobody else', async () => {
     const id = await ana.createGroup();
     await ana.addExpense(id);

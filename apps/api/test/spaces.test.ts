@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { startApp, type TestApp, type TestUser } from './setup/app.js';
+import { expenseInput, startApp, type TestApp, type TestUser } from './setup/app.js';
 
 let test: TestApp;
 let owner: TestUser;
@@ -218,31 +218,47 @@ describe('ids in capital letters', () => {
 });
 
 describe('at the same moment', () => {
-  // Without locking, these could leave a group whose owner isn't a member.
-  it('making someone the owner and that person leaving', async () => {
-    for (let round = 0; round < 10; round++) {
-      const id = await test.createGroupWith(owner, member);
-      await Promise.all([
-        owner.post(`/spaces/${id}/transfer`, { userId: member.id }),
-        member.post(`/spaces/${id}/leave`, {}),
-      ]);
-      expect(await memberIds(id)).toContain(await ownerOf(id));
-    }
+  // Each test forces the order: the request waits for the space while something else changes.
+  it('someone who has just become the owner can no longer leave', async () => {
+    const id = await test.createGroupWith(owner, member);
+    const response = await test.whileWaiting(
+      id,
+      () => member.post(`/spaces/${id}/leave`, {}),
+      (tx) => tx.space.update({ where: { id }, data: { ownerId: member.id } }),
+    );
+    expect(response.body).toEqual({ error: 'owner_must_transfer' });
+    expect(await memberIds(id)).toContain(member.id);
   });
 
-  it('removing someone who is saving an expense', async () => {
-    for (let round = 0; round < 10; round++) {
-      const id = await test.createGroupWith(owner, member);
-      const [removed] = await Promise.all([
-        owner.delete(`/spaces/${id}/members/${member.id}`),
-        member.post(`/spaces/${id}/expenses`, {
-          saveKey: randomUUID(),
-          rows: [{ item: 'Kafa', category: 'drinks', date: '2026-01-01', amount: 1, currency: 'BAM' }],
-        }).then(({ status }) => expect([201, 404]).toContain(status)),
-      ]);
-      expect(removed.status).toBe(204);
-      const user = await test.prisma.user.findUniqueOrThrow({ where: { id: member.id } });
-      expect(user.currentSpaceId).toBe(member.privateSpaceId);
-    }
+  it("someone who has just left can't become the owner", async () => {
+    const id = await test.createGroupWith(owner, member);
+    const response = await test.whileWaiting(
+      id,
+      () => owner.post(`/spaces/${id}/transfer`, { userId: member.id }),
+      (tx) => tx.spaceMember.deleteMany({ where: { spaceId: id, userId: member.id } }),
+    );
+    expect(response.status).toBe(404);
+    expect(await ownerOf(id)).toBe(owner.id);
+  });
+
+  it.each<[string, (id: string, expenseId: string) => ReturnType<TestUser['send']>]>([
+    ['save', (id) => member.post(`/spaces/${id}/expenses`, { saveKey: randomUUID(), rows: [expenseInput()] })],
+    ['edit', (_id, expenseId) => member.patch(`/expenses/${expenseId}`, expenseInput({ amount: 1 }))],
+    ['delete', (_id, expenseId) => member.delete(`/expenses/${expenseId}`)],
+    ['open the group', (id) => member.patch('/me', { currentSpaceId: id })],
+  ])("someone who has just been removed can't %s", async (_name, send) => {
+    const id = await test.createGroupWith(owner, member);
+    const expense = await member.addExpense(id);
+    await member.patch('/me', { currentSpaceId: member.privateSpaceId });
+    const before = await test.prisma.expense.findMany({ where: { spaceId: id } });
+    const response = await test.whileWaiting(
+      id,
+      () => send(id, expense.id),
+      (tx) => tx.spaceMember.deleteMany({ where: { spaceId: id, userId: member.id } }),
+    );
+    expect(response.body).toEqual({ error: 'not_found' });
+    expect(await test.prisma.expense.findMany({ where: { spaceId: id } })).toEqual(before);
+    const user = await test.prisma.user.findUniqueOrThrow({ where: { id: member.id } });
+    expect(user.currentSpaceId).toBe(member.privateSpaceId);
   });
 });

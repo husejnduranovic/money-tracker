@@ -1,11 +1,12 @@
 'use client';
 
-import { savedExpensesSchema, todayInSarajevo, type Expense } from '@money-tracker/shared';
+import { savedExpensesSchema, type Expense } from '@money-tracker/shared';
 import { useRef, useState } from 'react';
 import { useCurrentSpace, useMe } from '@/features/session/session';
 import { failureCode, request } from '@/lib/api';
 import { useAction } from '@/lib/use-action';
 import { refreshMe, refreshSpace } from '@/lib/use-api';
+import { useToday } from '@/lib/use-today';
 import { bs } from '@/text/bs';
 import { emptyDraft, readDraft, type DraftProblems, type ExpenseDraft } from './expense-draft';
 
@@ -13,7 +14,11 @@ export function useAddExpense() {
   const { spaces } = useMe();
   const current = useCurrentSpace();
   const [spaceId, setSpaceId] = useState(current.id);
-  const [draft, setDraft] = useState<ExpenseDraft>(() => emptyDraft(todayInSarajevo()));
+  // Until the user picks a date it is today, also when the form stays open past midnight.
+  const [typed, setTyped] = useState<ExpenseDraft>(() => emptyDraft(''));
+  const [datePicked, setDatePicked] = useState(false);
+  const today = useToday();
+  const draft = datePicked ? typed : { ...typed, date: today };
   const [problems, setProblems] = useState<DraftProblems & { space?: string }>({});
   const [saved, setSaved] = useState<Expense | null>(null);
   // One key per expense. Retries send the same one, so the API never saves it twice.
@@ -25,7 +30,8 @@ export function useAddExpense() {
   const space = spaces.find(({ id }) => id === spaceId);
 
   function change(update: Partial<ExpenseDraft>) {
-    setDraft((old) => ({ ...old, ...update }));
+    setTyped((old) => ({ ...old, ...update }));
+    if (update.date !== undefined) setDatePicked(true);
     setProblems((old) => {
       const left = { ...old };
       for (const field of Object.keys(update) as (keyof ExpenseDraft)[]) delete left[field];
@@ -66,7 +72,7 @@ export function useAddExpense() {
         throw failure;
       }
       saveKey.current = undefined;
-      setDraft((old) => emptyDraft(old.date)); // several expenses often share a date
+      setTyped((old) => emptyDraft(old.date)); // a picked date stays, for several from the same day
       void refreshSpace(space.id);
       void refreshMe(); // this is now the current space
     });

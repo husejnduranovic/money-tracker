@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useMe } from '@/features/session/session';
 import { command, request } from '@/lib/api';
+import { refreshMe } from '@/lib/use-api';
 import { bs } from '@/text/bs';
 
 export function DeleteAccount({
@@ -38,7 +39,19 @@ export function DeleteAccount({
     members: group.members.filter(({ isMe }) => !isMe), // the longest-standing member is first
   }));
   const shared = others.filter(({ members }) => members.length > 0);
+  // Always send the owner shown on screen, also when it's only our suggestion. If that person has
+  // left in the meantime, the API refuses, instead of deleting a group the dialog promised to keep.
+  const shownOwners: Record<string, string> = {};
+  for (const { id, members } of shared) {
+    const shown = members.find((member) => member.id === newOwners[id]) ?? members[0];
+    if (shown) shownOwners[id] = shown.id;
+  }
   const deleted = others.filter(({ members }) => members.length === 0);
+
+  function reload() {
+    void refreshMe();
+    void mutate();
+  }
 
   return (
     <ConfirmDialog
@@ -50,18 +63,24 @@ export function DeleteAccount({
       busyLabel={bs.common.deleting}
       disabled={!groups}
       onConfirm={async () => {
-        await command('/me', 'DELETE', { deleteGroupExpenses, newOwners } satisfies DeleteMe);
+        const choices: DeleteMe = { deleteGroupExpenses, newOwners: shownOwners };
+        try {
+          await command('/me', 'DELETE', choices);
+        } catch (failure) {
+          reload(); // a group may have changed: show its members as they are now
+          throw failure;
+        }
         window.location.assign('/');
       }}
     >
       {children}
-      {!groups && (error ? <LoadError error={error} retry={() => void mutate()} /> : <Loading />)}
+      {!groups && (error ? <LoadError error={error} retry={reload} /> : <Loading />)}
       {shared.map(({ id, name, members }) => (
         <Field key={id} label={bs.profile.newOwner(name ?? '')}>
           {(field) => (
             <NativeSelect
               {...field}
-              value={newOwners[id] ?? members[0]?.id}
+              value={shownOwners[id]}
               onChange={(event) => {
                 const chosen = event.target.value;
                 setNewOwners((old) => ({ ...old, [id]: chosen }));

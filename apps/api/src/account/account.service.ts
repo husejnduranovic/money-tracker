@@ -107,15 +107,16 @@ export class AccountService {
       }
       for (const group of groups) {
         const others = group.members.filter((member) => member.userId !== userId);
-        const longestStanding = others[0];
-        if (!longestStanding) {
+        const picked = options.newOwners[group.id];
+        if (picked === userId) throw new ApiError('invalid_input');
+        // Checked first: a group that was promised to someone is never deleted because they just left.
+        if (picked) await requireMember(tx, group.id, picked);
+        const newOwnerId = picked ?? others[0]?.userId; // others[0] is the longest-standing member
+        if (!newOwnerId) {
           await deleteGroup(tx, group.id);
           continue;
         }
         if (group.ownerId === userId) {
-          const newOwnerId = options.newOwners[group.id] ?? longestStanding.userId;
-          if (newOwnerId === userId) throw new ApiError('invalid_input');
-          await requireMember(tx, group.id, newOwnerId);
           await tx.space.update({ where: { id: group.id }, data: { ownerId: newOwnerId } });
         }
         await removeMember(tx, group.id, userId);
