@@ -5,11 +5,25 @@ Web app for tracking spending, for people in Bosnia and Herzegovina. The approve
 ## How to work
 - Work in the phases from `docs/plan.md`, in order. At the end of each: run lint, typecheck, tests and build, start the app and check it really works, commit, then stop and say what to test by hand.
 - Never say something works unless you ran it. If a check needs a missing key, say so.
-- Ask before: pushing, adding a paid service, or changing the approved database schema. Decide smaller things and report them in one line.
+- Decide smaller things and report them in one line.
 - Don't build anything listed as "Not in v1". Suggest it instead.
 - Check current official docs before using a library's API. Don't trust memory for versions, model names or prices.
 - After each phase that touches AI, update `docs/how-the-ai-works.md` in plain words, and add short comments around every AI call.
 - README commands must work in Windows PowerShell.
+
+## Always stop and ask before
+- starting the next phase
+- pushing
+- anything that costs money
+- changing the approved database schema
+- adding a new service
+
+Approval for one of these covers only that one time.
+
+## End of every phase
+1. Run the `reviewer` subagent (`.claude/agents/reviewer.md`) on the phase's changes. Give it the phase number, the commit range and the claims made about the work.
+2. Fix all serious problems and run it again, at most 3 rounds in total. If serious problems remain after that, stop and say so.
+3. Show a short summary in plain language: what was built, what the reviewer found, what was fixed, what is still open, and what to test by hand.
 
 ## Commands
 `npm run dev`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. The API tests need the database: `npm run db:up`.
