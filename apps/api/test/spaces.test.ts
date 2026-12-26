@@ -196,6 +196,27 @@ describe('removing a member', () => {
   });
 });
 
+describe('ids in capital letters', () => {
+  // The database treats them as the same id, so our own comparisons must too.
+  it("don't let the owner remove themselves", async () => {
+    const id = await test.createGroupWith(owner, member);
+    const response = await owner.delete(`/spaces/${id}/members/${owner.id.toUpperCase()}`);
+    expect(response.body).toEqual({ error: 'owner_must_transfer' });
+    expect(await memberIds(id)).toContain(owner.id);
+  });
+
+  it('work like the normal ones', async () => {
+    const id = await test.createGroupWith(owner, member);
+    const upper = id.toUpperCase();
+    const expense = await owner.addExpense(upper);
+    expect((await owner.get(`/spaces/${upper}`)).body.id).toBe(id);
+    expect((await owner.delete(`/expenses/${expense.id.toUpperCase()}`)).status).toBe(204);
+    const transfer = { userId: member.id.toUpperCase() };
+    expect((await owner.post(`/spaces/${upper}/transfer`, transfer)).status).toBe(204);
+    expect(await ownerOf(id)).toBe(member.id);
+  });
+});
+
 describe('at the same moment', () => {
   // Without locking, these could leave a group whose owner isn't a member.
   it('making someone the owner and that person leaving', async () => {

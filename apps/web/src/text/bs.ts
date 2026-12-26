@@ -73,6 +73,7 @@ export const bs = {
     exampleTitle: 'Primjer',
     exampleInput: '„kafa 3 KM, gorivo 60”',
     exampleResult: 'postaje',
+    exampleItems: { coffee: 'Kafa', fuel: 'Gorivo' },
     exampleNote: 'Trenutno troškove upisuješ ručno. Pisanje rečenicom stiže uskoro.',
   },
 
@@ -232,7 +233,7 @@ export const bs = {
     deleteWarning: 'Ovo se ne može vratiti. Prije brisanja možeš preuzeti svoje podatke:',
     deleteExpenses: 'Obriši i moje troškove iz grupa',
     deleteExpensesHint:
-      'Odnosi se na grupe u kojima si sada. Ako ne označiš, troškovi ostaju u grupi pod imenom „Bivši član”.',
+      'Odnosi se samo na grupe u kojima si sada. U ranijim grupama, i ako ovo ne označiš, troškovi ostaju pod imenom „Bivši član”.',
     newOwner: (group: string) => `Novi vlasnik grupe „${group}”`,
     longestMember: (name: string) => `${name} (najduže u grupi)`,
     groupsDeleted: (names: string) =>

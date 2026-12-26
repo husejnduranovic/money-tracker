@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } fr
 import {
   expenseFiltersSchema,
   expenseInputSchema,
+  idSchema,
   saveExpensesSchema,
   summaryFiltersSchema,
   type Expense,
@@ -11,7 +12,7 @@ import {
   type SaveExpenses,
   type Summary,
 } from '@money-tracker/shared';
-import { z } from 'zod';
+import type { z } from 'zod';
 import { UserId } from '../auth/session.guard.js';
 import { ExpensesService } from './expenses.service.js';
 
@@ -22,7 +23,7 @@ export class ExpensesController {
   @Get('spaces/:id/expenses')
   list(
     @UserId() userId: string,
-    @Param('id', { schema: z.uuid() }) spaceId: string,
+    @Param('id', { schema: idSchema }) spaceId: string,
     @Query({ schema: expenseFiltersSchema }) filters: ExpenseFilters,
   ): Promise<ExpensePage> {
     return this.expenses.list(spaceId, userId, filters);
@@ -31,7 +32,7 @@ export class ExpensesController {
   @Post('spaces/:id/expenses')
   async save(
     @UserId() userId: string,
-    @Param('id', { schema: z.uuid() }) spaceId: string,
+    @Param('id', { schema: idSchema }) spaceId: string,
     @Body({ schema: saveExpensesSchema }) body: SaveExpenses,
   ): Promise<{ expenses: Expense[] }> {
     return { expenses: await this.expenses.save(spaceId, userId, body) };
@@ -40,7 +41,7 @@ export class ExpensesController {
   @Get('spaces/:id/summary')
   summary(
     @UserId() userId: string,
-    @Param('id', { schema: z.uuid() }) spaceId: string,
+    @Param('id', { schema: idSchema }) spaceId: string,
     @Query({ schema: summaryFiltersSchema }) filters: z.infer<typeof summaryFiltersSchema>,
   ): Promise<Summary> {
     return this.expenses.summary(spaceId, userId, filters.month);
@@ -49,7 +50,7 @@ export class ExpensesController {
   @Patch('expenses/:id')
   update(
     @UserId() userId: string,
-    @Param('id', { schema: z.uuid() }) id: string,
+    @Param('id', { schema: idSchema }) id: string,
     @Body({ schema: expenseInputSchema }) body: ExpenseInput,
   ): Promise<Expense> {
     return this.expenses.update(id, userId, body);
@@ -59,7 +60,7 @@ export class ExpensesController {
   @HttpCode(204)
   delete(
     @UserId() userId: string,
-    @Param('id', { schema: z.uuid() }) id: string,
+    @Param('id', { schema: idSchema }) id: string,
   ): Promise<void> {
     return this.expenses.delete(id, userId);
   }

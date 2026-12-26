@@ -5,12 +5,13 @@ import { Test } from '@nestjs/testing';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import { todayInSarajevo, type Expense, type ExpenseInput } from '@money-tracker/shared';
 import request from 'supertest';
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
 import { AppModule } from '../../src/app.module.js';
 import { SessionsService } from '../../src/auth/sessions.service.js';
 import { UsersService } from '../../src/auth/users.service.js';
 import { configureApp } from '../../src/configure-app.js';
 import { PrismaService } from '../../src/database/prisma.service.js';
+import type { Prisma } from '../../src/generated/prisma/client.js';
 
 export const ORIGIN = 'http://localhost:3000';
 
@@ -99,7 +100,31 @@ export async function startApp({
     return spaceId;
   }
 
-  return { app, prisma, createUser, createGroupWith };
+  /**
+   * Holds the lock on a space, starts a request, waits until it is stuck behind that lock, and then
+   * runs "meanwhile" before letting it continue. This makes the order of two requests certain.
+   */
+  async function whileWaiting<Result>(
+    spaceId: string,
+    start: () => PromiseLike<Result>,
+    meanwhile: (tx: Prisma.TransactionClient) => Promise<unknown>,
+  ): Promise<Result> {
+    let result: PromiseLike<Result> | undefined;
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM "Space" WHERE id = ${spaceId}::uuid FOR UPDATE`;
+      result = Promise.resolve(start()); // sends the request
+      await vi.waitFor(async () => {
+        const waiting = await tx.$queryRaw<unknown[]>`
+          SELECT 1 FROM pg_stat_activity WHERE pg_backend_pid() = ANY(pg_blocking_pids(pid))`;
+        expect(waiting).toHaveLength(1);
+      }, 3000);
+      await meanwhile(tx);
+    });
+    if (!result) throw new Error('The request was not started');
+    return result;
+  }
+
+  return { app, prisma, createUser, createGroupWith, whileWaiting };
 }
 
 export type TestApp = Awaited<ReturnType<typeof startApp>>;

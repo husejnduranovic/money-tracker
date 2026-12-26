@@ -81,9 +81,11 @@ export class AccountService {
     options: { deleteGroupExpenses: boolean; newOwners: Record<string, string> },
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
+      // Groups first, always in the same order, and the private space last. Other requests also lock
+      // a group before anything that belongs to its members, so two requests never block each other.
       const memberships = await tx.spaceMember.findMany({
         where: { userId },
-        orderBy: { spaceId: 'asc' }, // always the same order, so two deletions can't block each other
+        orderBy: [{ space: { type: 'desc' } }, { spaceId: 'asc' }],
       });
       for (const { spaceId } of memberships) await lockForChange(tx, spaceId);
 

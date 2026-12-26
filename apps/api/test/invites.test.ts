@@ -92,13 +92,14 @@ describe('an invite link', () => {
     expect(JSON.stringify(body)).not.toContain(token);
   });
 
-  it('never lets a removed member back in when both happen at once', async () => {
-    const { token } = await owner.createInvite(groupId);
-    await guest.post(`/invites/${token}/accept`);
-    await Promise.all([
-      owner.delete(`/spaces/${groupId}/members/${guest.id}`),
-      guest.post(`/invites/${token}/accept`),
-    ]);
+  it('is checked again after waiting, so a link cancelled at that moment lets nobody in', async () => {
+    const { id, token } = await owner.createInvite(groupId);
+    const response = await test.whileWaiting(
+      groupId,
+      () => guest.post(`/invites/${token}/accept`),
+      (tx) => tx.invite.update({ where: { id }, data: { revokedAt: new Date() } }),
+    );
+    expect(response.body).toEqual({ error: 'invite_invalid' });
     expect(await isMember(guest)).toBe(false);
   });
 });

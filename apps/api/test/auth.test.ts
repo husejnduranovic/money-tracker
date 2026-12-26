@@ -116,6 +116,15 @@ describe('login with Google', () => {
     expect(users).toMatchObject([{ email: 'nova@example.com' }]);
   });
 
+  it("never uses the email as a name, because group members see names", async () => {
+    delete claims.name;
+    await login();
+    const user = await test.prisma.user.findUniqueOrThrow({
+      where: { googleSub: claims.sub as string },
+    });
+    expect(user.name).toBe('Korisnik bez imena');
+  });
+
   it('returns to the invite, but never to another address', async () => {
     const invite = `/poziv/${'a'.repeat(43)}`;
     expect((await login(`?returnTo=${invite}`)).headers.location).toBe(`${ORIGIN}${invite}`);

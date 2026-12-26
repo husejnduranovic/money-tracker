@@ -32,10 +32,11 @@ export function formatKm(feninga: number): string {
  * Reads an amount as people type it and returns feninga or cents, or null if it isn't clear.
  * "12,50" and "12.50" -> 1250, "1.234,50" -> 123450.
  * A dot before exactly three digits separates thousands, as usual here: "1.234" -> 123400.
+ * "0.500" is not clear, because thousands never start with a zero.
  */
 export function parseAmount(text: string): number | null {
   const match =
-    /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/.exec(text.trim()) ??
+    /^([1-9]\d{0,2}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/.exec(text.trim()) ??
     /^(\d+)\.(\d{1,2})$/.exec(text.trim());
   if (!match) return null;
   const whole = Number((match[1] ?? '').replaceAll('.', ''));

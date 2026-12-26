@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isCalendarDate, todayInSarajevo } from './dates.js';
+import { idSchema } from './id.js';
 import { lineOfText } from './spaces.js';
 
 export const categorySchema = z.enum([
@@ -41,7 +42,7 @@ export type ExpenseInput = z.infer<typeof expenseInputSchema>;
 
 export const saveExpensesSchema = z.strictObject({
   /** Made once per form. Sending the same save again never creates duplicates. */
-  saveKey: z.uuid(),
+  saveKey: idSchema,
   rows: z.array(expenseInputSchema).min(1).max(50),
 });
 export type SaveExpenses = z.infer<typeof saveExpensesSchema>;
@@ -56,7 +57,7 @@ export const expenseFiltersSchema = z.strictObject({
     .regex(/^\d{4}-\d{2}-\d{2}_[0-9a-f-]{36}$/)
     .refine((text) => {
       const [date = '', id = ''] = text.split('_');
-      return isCalendarDate(date) && z.uuid().safeParse(id).success;
+      return isCalendarDate(date) && idSchema.safeParse(id).success;
     })
     .optional(),
 });
@@ -66,8 +67,8 @@ export const summaryFiltersSchema = z.strictObject({ month: monthSchema.optional
 
 // What the API returns.
 export const expenseSchema = z.object({
-  id: z.uuid(),
-  spaceId: z.uuid(),
+  id: idSchema,
+  spaceId: idSchema,
   item: z.string(),
   category: categorySchema,
   date: calendarDateSchema,

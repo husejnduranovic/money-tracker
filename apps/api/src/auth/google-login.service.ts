@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import * as oidc from 'openid-client';
 import { env } from '../env.js';
+import { unnamedUser } from '../text/bs.js';
 
 const REDIRECT_URI = `${env.APP_URL}/api/auth/google/callback`;
 
@@ -65,7 +66,7 @@ export class GoogleLoginService {
     return {
       sub: claims.sub,
       email: claims.email,
-      name: (name || claims.email.split('@')[0] || claims.email).slice(0, 100),
+      name: name.slice(0, 100) || unnamedUser, // never the email, because group members see names
     };
   }
 

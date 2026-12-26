@@ -54,7 +54,7 @@ describe('parseAmount', () => {
     expect(parseAmount(text)).toBe(amount);
   });
 
-  it.each(['', 'abc', '-5', '+5', '1,234', '12,505', '1,234.50', '1.23.45', '12,', ',50', '1e3', '5 KM'])(
+  it.each(['', 'abc', '-5', '+5', '1,234', '12,505', '1,234.50', '0.500', '012.500', '1.23.45', '12,', ',50', '1e3', '5 KM'])(
     'does not guess %j',
     (text) => {
       expect(parseAmount(text)).toBeNull();

@@ -101,6 +101,7 @@ describe('deleting an account', () => {
   it.each([
     ["isn't a member", () => randomUUID(), 404],
     ['is me', () => ana.id, 400],
+    ['is me in capital letters', () => ana.id.toUpperCase(), 400],
   ])('changes nothing when the picked owner %s', async (_name, pick, status) => {
     const id = await test.createGroupWith(ana, emir);
     await ana.addExpense(ana.privateSpaceId);
@@ -116,6 +117,24 @@ describe('deleting an account', () => {
     await ana.addExpense(id);
     await deleteAccount(ana);
     expect(await group(id)).toBeNull();
+  });
+
+  it('waits for a group before locking anything else, so two requests never block each other', async () => {
+    const id = await test.createGroupWith(ana, emir);
+    const response = await test.whileWaiting(
+      id,
+      () => deleteAccount(emir),
+      // What removing Emir would need at this moment. Fails at once if it is already locked.
+      (tx) => tx.$queryRaw`
+        SELECT 1 FROM "Space" WHERE id = ${emir.privateSpaceId}::uuid FOR KEY SHARE NOWAIT`,
+    );
+    expect(response.status).toBe(204);
+  });
+
+  it('understands group ids in capital letters', async () => {
+    const id = await test.createGroupWith(ana, emir, lejla);
+    await deleteAccount(ana, { newOwners: { [id.toUpperCase()]: lejla.id.toUpperCase() } });
+    expect((await group(id))?.ownerId).toBe(lejla.id);
   });
 
   it('two members of the same groups can do it at once', async () => {

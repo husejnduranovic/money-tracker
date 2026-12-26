@@ -6,8 +6,8 @@ import { LoginButton } from '@/features/session/login-button';
 import { bs } from '@/text/bs';
 
 const EXAMPLE = [
-  { item: 'Kafa', category: bs.categories.drinks, amount: 300 },
-  { item: 'Gorivo', category: bs.categories.transport, amount: 6000 },
+  { item: bs.landing.exampleItems.coffee, category: bs.categories.drinks, amount: 300 },
+  { item: bs.landing.exampleItems.fuel, category: bs.categories.transport, amount: 6000 },
 ];
 
 export function Landing() {

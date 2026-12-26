@@ -2,12 +2,13 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@ne
 import {
   deleteGroupSchema,
   groupInputSchema,
+  idSchema,
   leaveGroupSchema,
   transferGroupSchema,
   type SpaceDetails,
   type SpaceSummary,
 } from '@money-tracker/shared';
-import { z } from 'zod';
+import type { z } from 'zod';
 import { UserId } from '../auth/session.guard.js';
 import { SpacesService } from './spaces.service.js';
 
@@ -26,7 +27,7 @@ export class SpacesController {
   @Get(':id')
   get(
     @UserId() userId: string,
-    @Param('id', { schema: z.uuid() }) id: string,
+    @Param('id', { schema: idSchema }) id: string,
   ): Promise<SpaceDetails> {
     return this.spaces.get(id, userId);
   }
@@ -34,7 +35,7 @@ export class SpacesController {
   @Patch(':id')
   rename(
     @UserId() userId: string,
-    @Param('id', { schema: z.uuid() }) id: string,
+    @Param('id', { schema: idSchema }) id: string,
     @Body({ schema: groupInputSchema }) body: z.infer<typeof groupInputSchema>,
   ): Promise<SpaceSummary> {
     return this.spaces.rename(id, userId, body.name);
@@ -44,7 +45,7 @@ export class SpacesController {
   @HttpCode(204)
   delete(
     @UserId() userId: string,
-    @Param('id', { schema: z.uuid() }) id: string,
+    @Param('id', { schema: idSchema }) id: string,
     @Body({ schema: deleteGroupSchema }) body: z.infer<typeof deleteGroupSchema>,
   ): Promise<void> {
     return this.spaces.delete(id, userId, body.name);
@@ -54,7 +55,7 @@ export class SpacesController {
   @HttpCode(204)
   leave(
     @UserId() userId: string,
-    @Param('id', { schema: z.uuid() }) id: string,
+    @Param('id', { schema: idSchema }) id: string,
     @Body({ schema: leaveGroupSchema }) body: z.infer<typeof leaveGroupSchema>,
   ): Promise<void> {
     return this.spaces.leave(id, userId, body.deleteGroup);
@@ -64,7 +65,7 @@ export class SpacesController {
   @HttpCode(204)
   transfer(
     @UserId() userId: string,
-    @Param('id', { schema: z.uuid() }) id: string,
+    @Param('id', { schema: idSchema }) id: string,
     @Body({ schema: transferGroupSchema }) body: z.infer<typeof transferGroupSchema>,
   ): Promise<void> {
     return this.spaces.transfer(id, userId, body.userId);
@@ -74,8 +75,8 @@ export class SpacesController {
   @HttpCode(204)
   removeMember(
     @UserId() userId: string,
-    @Param('id', { schema: z.uuid() }) id: string,
-    @Param('userId', { schema: z.uuid() }) memberId: string,
+    @Param('id', { schema: idSchema }) id: string,
+    @Param('userId', { schema: idSchema }) memberId: string,
   ): Promise<void> {
     return this.spaces.removeMember(id, userId, memberId);
   }

@@ -1,9 +1,11 @@
 import type { Category } from '@money-tracker/shared';
 
-/**
- * Text inside the exported CSV file. All text on screen is in apps/web/src/text/bs.ts,
- * and a test there checks that the category names are the same.
- */
+// The only texts the API writes itself. All other text is in apps/web/src/text/bs.ts.
+
+/** Shown when Google doesn't tell us a name. */
+export const unnamedUser = 'Korisnik bez imena';
+
+/** Text inside the exported CSV file. A test in apps/web checks that shared names are the same. */
 export const csvText = {
   columns: [
     'Datum',

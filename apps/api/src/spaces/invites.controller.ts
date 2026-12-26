@@ -1,13 +1,13 @@
 import { Controller, Delete, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
+  idSchema,
   inviteTokenSchema,
   type Invite,
   type InvitePreview,
   type NewInvite,
   type SpaceSummary,
 } from '@money-tracker/shared';
-import { z } from 'zod';
 import { UserId } from '../auth/session.guard.js';
 import { InvitesService } from './invites.service.js';
 
@@ -19,7 +19,7 @@ export class SpaceInvitesController {
   @Get()
   async list(
     @UserId() userId: string,
-    @Param('id', { schema: z.uuid() }) id: string,
+    @Param('id', { schema: idSchema }) id: string,
   ): Promise<{ invites: Invite[] }> {
     return { invites: await this.invites.list(id, userId) };
   }
@@ -27,7 +27,7 @@ export class SpaceInvitesController {
   @Post()
   create(
     @UserId() userId: string,
-    @Param('id', { schema: z.uuid() }) id: string,
+    @Param('id', { schema: idSchema }) id: string,
   ): Promise<NewInvite> {
     return this.invites.create(id, userId);
   }
@@ -36,8 +36,8 @@ export class SpaceInvitesController {
   @HttpCode(204)
   revoke(
     @UserId() userId: string,
-    @Param('id', { schema: z.uuid() }) id: string,
-    @Param('inviteId', { schema: z.uuid() }) inviteId: string,
+    @Param('id', { schema: idSchema }) id: string,
+    @Param('inviteId', { schema: idSchema }) inviteId: string,
   ): Promise<void> {
     return this.invites.revoke(id, userId, inviteId);
   }

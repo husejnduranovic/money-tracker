@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { idSchema } from './id.js';
 
 /** One line of text: no line breaks or other control characters, no spaces at the ends. */
 export function lineOfText(maxLength: number) {
@@ -16,11 +17,11 @@ export const groupNameSchema = lineOfText(60);
 export const groupInputSchema = z.strictObject({ name: groupNameSchema });
 export const deleteGroupSchema = z.strictObject({ name: z.string().max(200) });
 export const leaveGroupSchema = z.strictObject({ deleteGroup: z.boolean().default(false) });
-export const transferGroupSchema = z.strictObject({ userId: z.uuid() });
+export const transferGroupSchema = z.strictObject({ userId: idSchema });
 
 // What the API returns.
 export const spaceSummarySchema = z.object({
-  id: z.uuid(),
+  id: idSchema,
   type: z.enum(['private', 'group']),
   name: z.string().nullable(), // empty for a private space
   isOwner: z.boolean(),
@@ -29,13 +30,13 @@ export type SpaceSummary = z.infer<typeof spaceSummarySchema>;
 
 export const spaceDetailsSchema = spaceSummarySchema.extend({
   members: z.array(
-    z.object({ id: z.uuid(), name: z.string(), isOwner: z.boolean(), isMe: z.boolean() }),
+    z.object({ id: idSchema, name: z.string(), isOwner: z.boolean(), isMe: z.boolean() }),
   ),
 });
 export type SpaceDetails = z.infer<typeof spaceDetailsSchema>;
 
 export const inviteSchema = z.object({
-  id: z.uuid(),
+  id: idSchema,
   createdAt: z.iso.datetime(),
   expiresAt: z.iso.datetime(),
 });
@@ -50,7 +51,7 @@ export type NewInvite = z.infer<typeof newInviteSchema>;
 export const inviteTokenSchema = z.string().regex(/^[\w-]{43}$/);
 
 export const invitePreviewSchema = z.object({
-  spaceId: z.uuid(),
+  spaceId: idSchema,
   groupName: z.string(),
   ownerName: z.string(),
   alreadyMember: z.boolean(),
