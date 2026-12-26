@@ -73,9 +73,9 @@ export class AccountService {
   }
 
   /**
-   * Deletes the account with everything private. Group expenses stay without a name, unless the
-   * user also wants those deleted. That covers only groups they are in now: nobody can change
-   * anything in a group they have left.
+   * Deletes the account with everything private. Group expenses stay without a name. If the user
+   * asks for it, those are deleted too, in every group: also in the ones they left or were removed
+   * from. It is the only change anyone can make in a group they aren't in.
    */
   async deleteMe(
     userId: string,
@@ -84,15 +84,19 @@ export class AccountService {
     await this.prisma.$transaction(async (tx) => {
       // Groups first, always in the same order, and the private space last. Other requests also lock
       // a group before anything that belongs to its members, so two requests never block each other.
-      const memberships = await tx.spaceMember.findMany({
-        where: { userId },
-        orderBy: [{ space: { type: 'desc' } }, { spaceId: 'asc' }],
+      // This includes groups the user has left, because their expenses there change as well.
+      const toLock = await tx.space.findMany({
+        where: {
+          OR: [{ members: { some: { userId } } }, { expenses: { some: { createdById: userId } } }],
+        },
+        orderBy: [{ type: 'desc' }, { id: 'asc' }],
+        select: { id: true },
       });
-      for (const { spaceId } of memberships) await lockForChange(tx, spaceId);
+      for (const { id } of toLock) await lockForChange(tx, id);
 
       // Read again: something may have changed while we waited.
       const spaces = await tx.space.findMany({
-        where: { id: { in: memberships.map((m) => m.spaceId) }, members: { some: { userId } } },
+        where: { id: { in: toLock.map(({ id }) => id) }, members: { some: { userId } } },
         include: { members: { orderBy: [{ joinedAt: 'asc' }, { userId: 'asc' }] } },
       });
       const groups = spaces.filter((space) => space.type === 'group');
@@ -102,9 +106,7 @@ export class AccountService {
       }
 
       if (options.deleteGroupExpenses) {
-        await tx.expense.deleteMany({
-          where: { createdById: userId, spaceId: { in: groups.map((group) => group.id) } },
-        });
+        await tx.expense.deleteMany({ where: { createdById: userId, space: { type: 'group' } } });
       }
       for (const group of groups) {
         const others = group.members.filter((member) => member.userId !== userId);

@@ -76,12 +76,40 @@ describe('deleting an account', () => {
     expect((await group(id))?.expenses.map(({ item }) => item)).toEqual(['Ana']);
   });
 
-  it('only removes my name from a group I had already left', async () => {
-    const id = await test.createGroupWith(ana, emir);
-    await emir.addExpense(id);
-    await emir.post(`/spaces/${id}/leave`, {});
-    await deleteAccount(emir, { deleteGroupExpenses: true });
-    expect((await group(id))?.expenses).toMatchObject([{ createdById: null }]);
+  describe.each<[string, (groupId: string) => ReturnType<TestUser['send']>]>([
+    ['left', (id) => emir.post(`/spaces/${id}/leave`, {})],
+    ['was removed from', (id) => ana.delete(`/spaces/${id}/members/${emir.id}`)],
+  ])('with expenses in a group I %s', (_name, goAway) => {
+    let id: string;
+    beforeEach(async () => {
+      id = await test.createGroupWith(ana, emir);
+      await ana.addExpense(id, { item: 'Ana' });
+      await emir.addExpense(id, { item: 'Emir' });
+      expect((await goAway(id)).status).toBe(204);
+    });
+
+    it("deletes them if I ask for that, and nobody else's", async () => {
+      expect((await deleteAccount(emir, { deleteGroupExpenses: true })).status).toBe(204);
+      const { body } = await ana.get(`/spaces/${id}/expenses`);
+      expect(body.expenses).toMatchObject([{ item: 'Ana', createdBy: { isMe: true } }]);
+      expect(body.expenses).toHaveLength(1);
+    });
+
+    it('otherwise keeps them without a name', async () => {
+      expect((await deleteAccount(emir)).status).toBe(204);
+      const { body } = await ana.get(`/spaces/${id}/expenses`);
+      expect(body.expenses).toHaveLength(2);
+      expect(body.expenses).toContainEqual(
+        expect.objectContaining({ item: 'Emir', createdBy: null, canEdit: true }),
+      );
+    });
+
+    it('keeps them when the account could not be deleted', async () => {
+      await emir.createGroup('Moja'); // its deletion needs a confirmation, which is missing
+      const response = await deleteAccount(emir, { deleteGroupExpenses: true });
+      expect(response.body).toEqual({ error: 'last_member' });
+      expect((await group(id))?.expenses).toHaveLength(2);
+    });
   });
 
   it('gives my group to the longest-standing member', async () => {

@@ -233,7 +233,7 @@ export const bs = {
     deleteWarning: 'Ovo se ne može vratiti. Prije brisanja možeš preuzeti svoje podatke:',
     deleteExpenses: 'Obriši i moje troškove iz grupa',
     deleteExpensesHint:
-      'Odnosi se samo na grupe u kojima si sada. U ranijim grupama, i ako ovo ne označiš, troškovi ostaju pod imenom „Bivši član”.',
+      'Briše ih u svim grupama, i u onima u kojima više nisi član. Ako ne označiš, troškovi ostaju pod imenom „Bivši član”.',
     newOwner: (group: string) => `Novi vlasnik grupe „${group}”`,
     longestMember: (name: string) => `${name} (najduže u grupi)`,
     groupsDeleted: (names: string) =>
