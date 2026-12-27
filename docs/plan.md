@@ -427,7 +427,7 @@ In the order they are built.
 
 **Approved on 27 December 2026.** Prices and rules of other companies were read on that day and must be checked again before choosing.
 
-The design of the public pages, the demo, "Dodaj trošak" and Početna is done on the branch `design-v2`. Troškovi, Grupe and Profil have the same colours and fonts, but not their own design yet.
+The design of the public pages, the demo, "Dodaj trošak" and Početna is done on the branch `design-v2`, also of Troškovi, Grupe, Profil and the page of an invite.
 
 ### Order
 
@@ -450,17 +450,11 @@ Two programs that never sleep (web and API), one PostgreSQL database, a server i
 
 | | Price a month | Backups | Notes |
 |---|---|---|---|
-| **Railway, Hobby** | $5, with $5 of usage included. Two small programs and a database will probably go a little over that | Daily (kept 6 days), weekly (27 days) and monthly (89 days). On this plan they are off at first. Check before choosing that schedules can be turned on | Everything in one place |
-| **Render** | about $20: $7 + $7 + $6 for the database | Going back to any moment of the last 3 days | Fixed prices |
+| **Railway, Hobby** | $5, with $5 of usage included. Two small programs and a database will probably go a little over that | Daily (kept 6 days), weekly (27 days) and monthly (89 days). On this plan they are off until the owner turns them on | Everything in one place |
+| **Render** | about $20: $7 + $7 + $6 for the database, plus $0.30 for each GB it stores | Going back to any moment of the last 3 days | Fixed prices |
 | **Neon** for the database, with one of the above for the programs | Pay for what is used, no minimum. The free plan is not enough: it keeps 6 hours | Up to 7 days, plus scheduled snapshots | One more company that holds the data |
 
-Before choosing: confirm which plan really includes automatic backups, and the full price a month with everything in it. Read in the companies' own documents on 27 December 2026:
-
-- **Render: confirmed.** Paid databases are backed up all the time, also the cheapest one, and can go back to any moment of the last 3 days. Full price about **$20 a month**: $7 for the web, $7 for the API, $6 for the database. 5 GB of traffic and two web addresses are included, and it runs in Frankfurt.
-- **Railway: not confirmed for Hobby ($5).** Its document says that schedules are on from the start on Pro ($20, with $20 of usage included). On other plans they are off, and it doesn't say if they can be turned on. Two programs that use all of their 512 MB would cost about $10 a month plus the database, so Hobby would really be about $5 to $15.
-- **Neon:** scheduled backups on the paid plan, about $19 a month if the database never sleeps, and the two programs still have to run somewhere else.
-
-So today Render is the safer choice. The owner decides at step 2.
+The full comparison, the recommendation and the steps for the owner are in `docs/hosting.md`. **Recommended: Render.** The owner decides at step 2.
 
 Whichever is chosen: one more copy every night, **encrypted, kept with a different company** for 30 days. If the hosting account is lost, its own backups are lost with it. That is a new service, so it needs its own OK. A web address costs extra, once a year.
 

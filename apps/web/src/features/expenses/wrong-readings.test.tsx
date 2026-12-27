@@ -60,6 +60,7 @@ const markButton = () => screen.queryByRole('button', { name: bs.wrong.mark });
 
 describe('the button', () => {
   it('comes after saving, and keeps the sentence only when it is tapped, and only here', async () => {
+    const warnings = vi.spyOn(console, 'error');
     const calls = await add(OWNER, COFFEE);
     fireEvent.click(await screen.findByRole('button', { name: bs.common.save }));
     await screen.findByText(bs.add.savedTitle);
@@ -70,6 +71,8 @@ describe('the button', () => {
     expect(wrongReadings(ANA.id)).toMatchObject([{ text: 'kafa 2', wrongAnswer: COFFEE }]);
     expect(wrongReadings('someone else')).toEqual([]);
     expect(calls.length).toBe(before); // nothing was sent
+    expect(warnings).not.toHaveBeenCalled(); // two parts of the page once had the same key
+    warnings.mockRestore();
   });
 
   it('is there when nothing was found, and when the only expense was removed', async () => {

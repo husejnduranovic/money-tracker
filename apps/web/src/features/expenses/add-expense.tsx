@@ -49,7 +49,7 @@ export function AddExpense() {
           </LinkButton>
         </SavedExpenses>
       )}
-      {saved && step.name === 'text' && savedFromText?.reading && <MarkWrong key={saved[0]?.id} reading={savedFromText.reading} rows={savedFromText.rows} />}
+      {saved && step.name === 'text' && savedFromText?.reading && <MarkWrong key={`wrong-${saved[0]?.id}`} reading={savedFromText.reading} rows={savedFromText.rows} />}
 
       {!saved && step.name === 'text' && (
         <>
