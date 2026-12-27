@@ -1,4 +1,4 @@
-import { parseAmount } from '@money-tracker/shared';
+import { amountToInput, parseAmount } from '@money-tracker/shared';
 
 // Reads the amounts in a message in plain code, so that an amount from the model can be compared
 // with what is really written. It doesn't know what the numbers are for; that is the model's work.
@@ -417,36 +417,86 @@ export function saysQuantity(thousandths: number, { text, numbers }: ReadMessage
   return elsewhere(thousandths) || (half && elsewhere(thousandths - 500));
 }
 
-/** Numbers in the message that aren't an amount, a known other number, a date or part of an item. */
-export function findUnusedNumbers(
-  { text, numbers }: ReadMessage,
-  amounts: Span[],
-  known: number[],
-  items: string[],
-): number[] {
-  const names = items.map((item) => ` ${simplify(item)} `);
-  const dates = [...text.matchAll(/(?<!\d)\d{1,2}\. ?\d{1,2}\./g)].map(({ 0: match, index }) => ({
-    start: index,
-    end: index + match.length,
-  }));
-  const explained = (place: Span, values: number[]) => {
-    const written = text.slice(place.start, place.end);
-    return (
-      [...amounts, ...dates].some((other) => overlap(place, other)) ||
-      values.some((value) => known.includes(value * 10)) ||
-      names.some((name) => name.includes(` ${written} `)) ||
-      /^(jedan|jedna|jedno|jednu|one)$/.test(written) // "jednu kafu" says nothing more than "kafu"
+/** What the model said about one expense, apart from its amount. */
+export interface SaidNumbers {
+  item: string;
+  /** In thousandths. */
+  quantity: number;
+  day: { count: number | null; day: number | null; month: number | null; year: number | null };
+}
+
+type Place = Span & { values: number[] };
+
+/** The ways to read a place, in thousandths. "0,350" has three decimals, which an amount never has. */
+function readingsOf(text: string, { start, end, values }: Place): number[] {
+  const decimals = /^(\d+)[.,](\d{3})$/.exec(text.slice(start, end));
+  return [...values.map((value) => value * 10), ...(decimals ? [Number(decimals[1]! + decimals[2]!)] : [])];
+}
+
+/** Dates in numbers: "24.12.", but not the price "12.50.". Also "24.12" and "24/12", if an expense has that date. */
+function findDates(text: string, days: SaidNumbers['day'][]): Span[] {
+  const written = [...text.matchAll(/(?<![\d.,])(\d{1,2})\. ?(\d{1,2})\.(?: ?20\d\d(?!\d))?/g)].filter(
+    ([, day, month]) => Number(day) >= 1 && Number(day) <= 31 && Number(month) >= 1 && Number(month) <= 12,
+  );
+  const said = days.flatMap(({ day, month }) =>
+    day === null || month === null
+      ? []
+      : [...text.matchAll(new RegExp(`(?<![\\d.,])0?${day}[./-] ?0?${month}(?!\\d)(?:[./-] ?(?:20)?\\d\\d(?!\\d))?`, 'g'))],
+  );
+  return [...written, ...said].map(({ 0: match, index }) => ({ start: index, end: index + match.length }));
+}
+
+/**
+ * Numbers in the message that belong to no expense, as text for the user. Every number that we know from
+ * an expense explains one place only: in "3 piva 12, sok 3" the three beers don't explain the price of the juice.
+ */
+export function findUnusedNumbers(message: ReadMessage, amounts: Span[], expenses: SaidNumbers[]): string[] {
+  const { text, tokens, numbers } = message;
+  const days = expenses.map(({ day }) => day);
+  const dates = findDates(text, days);
+  const inDates = dates.flatMap(({ start, end }) => text.slice(start, end).match(/\d+/g) ?? []).map(Number);
+  const taken = [...amounts, ...dates];
+  const isAmount = (part: Span) => amounts.some(({ start, end }) => start === part.start && end === part.end);
+
+  let places = numbers
+    // "Dvadeset i jedan" can be two numbers. When one of them is an amount, the other can be left over.
+    .flatMap((number): Place[] =>
+      number.parts.some(isAmount) ? number.parts.map((part) => ({ ...part, values: [part.value] })) : [number],
+    )
+    .filter((place) => !taken.some((other) => overlap(place, other)))
+    // "Jednu kafu" says nothing more than "kafu".
+    .filter(({ start, end }) => {
+      const after = tokens.find((token) => token.start >= end);
+      return !(/^(jedan|jedna|jedno|jednu|one)$/.test(text.slice(start, end)) && after?.joined && /^\p{L}/u.test(after.text));
+    })
+    // "Prije 3 dana"
+    .filter(
+      (place) =>
+        !/^ ?(dan|day|sedmic|nedjelj|tjed|week)/.test(text.slice(place.end)) ||
+        !days.some(({ count }) => count !== null && readingsOf(text, place).includes(count * 1000)),
     );
+
+  const explainOne = (readings: number[]) => {
+    const found = places.findIndex((place) => readingsOf(text, place).some((value) => readings.includes(value)));
+    places = places.filter((_, index) => index !== found);
   };
-  return numbers.flatMap((number) => {
-    const [value] = number.values;
-    if (value === undefined) return [];
-    if (!explained(number, number.values)) return [value];
-    // "Dvadeset i jedan" can be two numbers. When one of them is used, the other can be left over.
-    const used = number.parts.filter((part) => amounts.some(({ start, end }) => start === part.start && end === part.end));
-    if (used.length === 0) return [];
-    return number.parts.filter((part) => !explained(part, [part.value])).map((part) => part.value);
-  });
+  for (const { item, quantity } of expenses) {
+    const name = readMessage(item);
+    const inName = name.numbers.map((number) => readingsOf(name.text, number));
+    inName.forEach(explainOne);
+    // "2 piva" with the quantity 2 is one number, not two. "Dupla kafa" has none.
+    const inWords = QUANTITY_WORDS.some(([words, value]) => value === quantity && text.search(words) >= 0);
+    if (quantity === 1000 || inWords || inName.some((readings) => readings.includes(quantity))) continue;
+    explainOne(quantity % 1000 === 500 ? [quantity, quantity - 500] : [quantity]); // "dvije kile i po"
+  }
+  // "12. marta": the month isn't a number here. Expenses on the same day share it.
+  for (const part of new Set(days.flatMap(({ day, year }) => [day, year]))) {
+    if (part !== null && !inDates.includes(part)) explainOne([part * 1000]);
+  }
+
+  return places.map(({ start, end, values: [value] }) =>
+    value === undefined ? text.slice(start, end) : amountToInput(value).replace(/,00$/, ''),
+  );
 }
 
 /** "Prije dvije sedmice", "3 dana nazad". Without such a word, "prošle sedmice" isn't a number of weeks ago. */

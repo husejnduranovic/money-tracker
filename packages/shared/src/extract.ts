@@ -29,7 +29,7 @@ export type SuggestedExpense = z.infer<typeof suggestedExpenseSchema>;
 
 export const suggestionsSchema = z.object({
   expenses: z.array(suggestedExpenseSchema),
-  /** Numbers in the text that belong to no expense, in hundredths (60 is 6000). The preview shows them. */
-  unusedNumbers: z.array(z.int()),
+  /** Numbers in the text that belong to no expense, such as "60" or "2,50". The preview shows them. */
+  unusedNumbers: z.array(z.string()),
 });
 export type Suggestions = z.infer<typeof suggestionsSchema>;

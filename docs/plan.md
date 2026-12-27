@@ -68,7 +68,7 @@ Money Tracker is a web app for tracking spending, made for people in Bosnia and 
     - With too little data, or a goal higher than the possible cuts, the app says so and shows what is possible.
     - The exact limits (proposal: at least 30 days and 20 expenses) are agreed at the start of phase 4.
     - It is tested with invented expenses, in the local database only.
-26. **One whole answer.** When Claude corrects its answer, the app uses one of the two answers as a whole: the one with fewer problems. Parts of both are never mixed. Amounts that can't be confirmed stay empty, and the preview says so when a number in the text belongs to no expense.
+26. **One whole answer.** When Claude corrects its answer, the app uses one of the two answers as a whole: the one with fewer problems. A corrected answer with fewer expenses than the first never wins; the evals show how often that causes extra work. Parts of both are never mixed. Amounts that can't be confirmed stay empty, and the preview says so when a number in the text belongs to no expense.
 
 ## 2. Folder structure
 

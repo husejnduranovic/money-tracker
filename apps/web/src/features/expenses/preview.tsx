@@ -5,7 +5,6 @@ import { useEffect, useRef } from 'react';
 import { ErrorMessage } from '@/components/message';
 import { Button } from '@/components/ui/button';
 import { bs } from '@/text/bs';
-import { writtenNumbers } from './expense-draft';
 import { ExpenseFields } from './expense-fields';
 import { SpaceField, type SpaceChoice } from './space-choice';
 import { usePreview } from './use-preview';
@@ -55,7 +54,7 @@ export function Preview({
       </div>
       {suggestions.unusedNumbers.length > 0 && (
         <p className="rounded-lg border p-3 text-sm wrap-anywhere">
-          {bs.add.unusedNumbers(writtenNumbers(suggestions.unusedNumbers))}
+          {bs.add.unusedNumbers([...new Set(suggestions.unusedNumbers)].join('; '))}
         </p>
       )}
       <SpaceField choice={spaceChoice} />

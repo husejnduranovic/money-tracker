@@ -60,11 +60,6 @@ export function draftOfSuggestion(suggestion: SuggestedExpense): {
   return { draft, problems };
 }
 
-/** "60; 2,50", from hundredths. Each number once. */
-export function writtenNumbers(hundredths: number[]): string {
-  return [...new Set(hundredths)].map((number) => amountToInput(number).replace(/,00$/, '')).join('; ');
-}
-
 /** The amount in feninga as we understood it. Null when it isn't clear. */
 function feningaOf({ amount, currency }: ExpenseDraft): number | null {
   const parsed = parseAmount(amount);

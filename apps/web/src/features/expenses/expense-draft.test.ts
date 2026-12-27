@@ -5,7 +5,6 @@ import {
   draftOfSuggestion,
   emptyDraft,
   readDraft,
-  writtenNumbers,
   totalOf,
   understoodAmount,
   type ExpenseDraft,
@@ -98,8 +97,4 @@ describe('totalOf', () => {
   it('says when an amount is missing', () => {
     expect(totalOf([draft, { ...draft, amount: '' }])).toEqual({ total: '3,00 KM', complete: false });
   });
-});
-
-it('writes unused numbers as people do, each once', () => {
-  expect(writtenNumbers([6000, 250, 6000, 120_000])).toBe('60; 2,50; 1200');
 });

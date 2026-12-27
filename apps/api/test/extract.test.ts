@@ -90,6 +90,20 @@ describe('an answer that fails our checks', () => {
     expect((await calls()).map(({ result }) => result)).toEqual(['invalid', 'ok']);
   });
 
+  it('is not replaced by a corrected answer that lost an expense, and unused numbers are reported', async () => {
+    const wrong = said({ item: 'gorivo', amountText: '60', amount: '600', currency: 'not_said' });
+    const bread = said({ item: 'hljeb', amountText: null, amount: null, currency: 'not_said' });
+    create
+      .mockResolvedValueOnce(answer({ expenses: [bread, wrong] }))
+      .mockResolvedValueOnce(answer({ expenses: [{ ...wrong, amount: '60' }] }));
+    const { body } = await extract('kupio sam hljeb, gorivo 60');
+    expect(body.expenses).toMatchObject([
+      { item: 'hljeb', amount: null, unconfirmed: false },
+      { item: 'gorivo', amount: null, unconfirmed: true },
+    ]);
+    expect(body.unusedNumbers).toEqual(['60']);
+  });
+
   it('is never tried a third time. An invented amount stays empty, and the other expenses are kept', async () => {
     const mixed = answer({ expenses: [said(), said({ item: 'sok', amountText: '9 KM', amount: '9' })] });
     create.mockResolvedValue(mixed);

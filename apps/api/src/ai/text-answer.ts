@@ -75,8 +75,8 @@ export interface CheckedAnswer {
   expenses: CheckedExpense[];
   /** Written for the model, which gets one more try. */
   problems: string[];
-  /** In hundredths, like amounts. */
-  unusedNumbers: number[];
+  /** Numbers in the message that belong to no expense. */
+  unusedNumbers: string[];
 }
 
 /**
@@ -136,12 +136,11 @@ function check(expenses: AnsweredExpense[], original: string): CheckedAnswer {
     }
   }
 
-  const known = expenses.flatMap(({ quantity, day }) => [
-    ...(toThousandths(quantity) === 1000 ? [] : [toThousandths(quantity)]),
-    ...[day.count, day.day, day.month, day.year].flatMap((value) => (value === null ? [] : [value * 1000])),
-  ]);
-  const items = expenses.map(({ item }) => item);
-  const unusedNumbers = findUnusedNumbers(message, takePlaces([...amounts.values()]), known, items);
+  const unusedNumbers = findUnusedNumbers(
+    message,
+    takePlaces([...amounts.values()]),
+    expenses.map(({ item, quantity, day }) => ({ item, quantity: toThousandths(quantity), day })),
+  );
 
   // The model sometimes leaves out an amount that is there. It gets one chance to look again. If it
   // still says there is none, that is accepted: the number can be something else, such as a time.
@@ -225,10 +224,11 @@ export function readTextAnswer(
 
 /**
  * One of the two answers as a whole: the one with fewer problems. Parts of both are never mixed.
- * A number that belongs to no expense is a problem too, so an answer that lost expenses doesn't win.
+ * A number that belongs to no expense is a problem too. A corrected answer with fewer expenses never
+ * wins, because one without an amount could disappear without anyone noticing.
  */
 export function betterAnswer(first: CheckedAnswer, second: CheckedAnswer): CheckedAnswer {
-  if (second.expenses.length === 0) return first;
+  if (second.expenses.length < first.expenses.length) return first;
   const problems = (answer: CheckedAnswer) => answer.problems.length + answer.unusedNumbers.length;
   const confirmed = (answer: CheckedAnswer) => answer.expenses.filter(({ amount }) => amount !== null).length;
   const difference = problems(first) - problems(second) || confirmed(second) - confirmed(first);

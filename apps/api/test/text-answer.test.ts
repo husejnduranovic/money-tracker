@@ -225,23 +225,24 @@ describe('of two answers, one is used as a whole', () => {
     const answers = [readRows(first, message), readRows(second, message)] as const;
     const chosen = betterAnswer(...answers);
     expect(answers).toContain(chosen); // never a mix
-    return [chosen === answers[0] ? 'first' : 'second', chosen.unusedNumbers.map((number) => number / 100)];
+    return [chosen === answers[0] ? 'first' : 'second', chosen.unusedNumbers];
   };
   const text = 'kafa 3, gorivo 60, sok 5';
   const wrong: Row[] = [['kafa', '3'], ['gorivo', '60', '600'], ['sok', '5']];
   const threePivos: Row[] = [['pivo', '4', '4', { priceFor: 'one', quantity: '3' }], ['pivo', null]];
 
-  it.each<[string, string, Row[], Row[], string, number[]]>([
+  it.each<[string, string, Row[], Row[], string, string[]]>([
     ['the corrected list', text, wrong, [['kafa', '3'], ['gorivo', '60'], ['sok', '5']], 'second', []],
-    ['the first when only the corrected part comes back', text, wrong, [['gorivo', '60']], 'first', [60]],
-    ['the first when nothing comes back', text, wrong, [], 'first', [60]],
-    ['the second when it is as good', text, wrong, [['kafa', '3', '9'], ['gorivo', '60'], ['sok', '5']], 'second', [3]],
-    ['one that lost the wrong expense, and the number is left over', text, wrong, [['kafa', '3'], ['sok', '5']], 'second', [60]],
+    ['the first when only the corrected part comes back', text, wrong, [['gorivo', '60']], 'first', ['60']],
+    ['the first when nothing comes back', text, wrong, [], 'first', ['60']],
+    ['the second when it is as good', text, wrong, [['kafa', '3', '9'], ['gorivo', '60'], ['sok', '5']], 'second', ['3']],
+    ['the first when an expense is missing in the second', text, wrong, [['kafa', '3'], ['sok', '5']], 'first', ['60']],
     ['the one that uses both 3s', 'kafa 3, sok 3', [['kafa', '3'], ['sok', '3']], [['kafa', '3']], 'first', []],
-    ['one expense for a shared price', 'kafa i kisela 3', [['kafa', '3'], ['kisela', '3']], [['kafa i kisela', '3']], 'second', []],
-    ['the same, and a lost expense is left over', 'kafa i kisela 3, gorivo 60', [['kafa', '3'], ['kisela', '3'], ['gorivo', '60']], [['kafa i kisela', '3']], 'second', [60]],
-    ['an empty amount next to the same item', 'jučer kafa 3, danas kafa u 10 sati', [['kafa', '3'], ['kafa', null]], [['kafa', '3'], ['kafa', null]], 'second', [10]],
-    ['the same for the price of one', 'jučer 3 piva po 4, danas pivo u 10 sati', threePivos, threePivos, 'second', [10]],
+    ['the first, even when the second rightly joins two', 'kafa i kisela 3', [['kafa', '3'], ['kisela', '3']], [['kafa i kisela', '3']], 'first', ['3']],
+    ['the first when an expense without an amount is missing', 'kupio sam hljeb, gorivo 60', [['hljeb', null], ['gorivo', '60', '600']], [['gorivo', '60']], 'first', ['60']],
+    ['the first when the number of the missing one is also a quantity', '2 piva 8, burek 5, sok 2', [['2 piva', '8'], ['burek', '5', '50'], ['sok', '2']], [['2 piva', '8'], ['burek', '5']], 'first', ['5']],
+    ['an empty amount next to the same item', 'jučer kafa 3, danas kafa u 10 sati', [['kafa', '3'], ['kafa', null]], [['kafa', '3'], ['kafa', null]], 'second', ['10']],
+    ['the same for the price of one', 'jučer 3 piva po 4, danas pivo u 10 sati', threePivos, threePivos, 'second', ['10']],
     ['the one without an amount that was taken back', 'kafa, prije 3 dana gorivo šezdeset', [['kafa', '3'], ['gorivo', 'dana', '60']],
       [['kafa', null], ['gorivo', 'šezdeset', '60', { day: { ...said().day, said: 'days_ago', count: 3 } }]], 'second', []],
     ['the one where an amount moved to another expense', 'kafa, burek 5, sok 3', [['kafa', '5'], ['burek', '5', '50'], ['sok', '3']], [['kafa', null], ['burek', '5'], ['sok', '3']], 'second', []],
@@ -251,12 +252,12 @@ describe('of two answers, one is used as a whole', () => {
 });
 
 describe('a number that belongs to no expense', () => {
-  it.each<[string, Row[], number[]]>([
-    ['kafa 3, gorivo 60', [['kafa', '3']], [60]],
-    ['kafa 3, sok 3', [['kafa', '3']], [3]],
+  it.each<[string, Row[], string[]]>([
+    ['kafa 3, gorivo 60', [['kafa', '3']], ['60']],
+    ['kafa 3, sok 3', [['kafa', '3']], ['3']],
     ['kafa 3 KM, sok 3', [['sok', '3'], ['kafa', '3 KM', '3']], []],
-    ['kafa 3 u 10 sati', [['kafa', '3']], [10]],
-    ['ručak dvadeset i pet', [['ručak', 'dvadeset', '20']], [5]],
+    ['kafa 3 u 10 sati', [['kafa', '3']], ['10']],
+    ['ručak dvadeset i pet', [['ručak', 'dvadeset', '20']], ['5']],
     // Explained in another way
     ['dvije kafe 4', [['dvije kafe', '4']], []],
     ['dvije kafe 4', [['kafe', '4', '4', { quantity: '2' }]], []],
@@ -265,8 +266,31 @@ describe('a number that belongs to no expense', () => {
     ['15.12. kafa 3', [['kafa', '3']], []],
     ['prije 3 dana kafa 2', [['kafa', '2', '2', { day: { ...said().day, said: 'days_ago', count: 3 } }]], []],
     ['kafa i sok po 3', [['kafa', '3'], ['sok', '3']], []],
+    // A number explains one place only
+    ['3 piva po 4, sok 3', [['3 piva', '4', '4', { priceFor: 'one', quantity: '3' }]], ['3']],
+    ['3 piva 12, sok 3', [['3 piva', '12', '12', { quantity: '3' }]], ['3']],
+    ['3 piva 12, sok 3', [['3 piva', '12'], ['sok', '3']], []],
+    ['prije 3 dana gorivo 60, danas sok 3', [['gorivo', '60', '60', { day: { ...said().day, said: 'days_ago', count: 3 } }]], ['3']],
+    ['12.3. gorivo 60, sok 12', [['gorivo', '60', '60', { day: { ...said().day, said: 'date', day: 12, month: 3 } }]], ['12']],
+    ['12. marta gorivo 60, sok 3', [['gorivo', '60', '60', { day: { ...said().day, said: 'date', day: 12, month: 3 } }]], ['3']],
+    ['24.12 kafa 3, sok 4', [['kafa', '3', '3', { day: { ...said().day, said: 'date', day: 24, month: 12 } }], ['sok', '4']], []],
+    ['24.12.2026. kafa 3', [['kafa', '3', '3', { day: { ...said().day, said: 'date', day: 24, month: 12, year: 2026 } }]], []],
+    ['dupla kafa 3, sok 2', [['dupla kafa', '3', '3', { quantity: '2' }]], ['2']],
+    ['kafa 3, sok jedan', [['kafa', '3']], ['1']],
+    // Not a date, and not clear
+    ['kafa 3, ručak 12.50. gorivo 60', [['kafa', '3'], ['gorivo', '60']], ['12,50']],
+    ['kafa 3, ulje 1,234', [['kafa', '3']], ['1,234']],
+    ['0,350 kg sira 8', [['sir', '8', '8', { quantity: '0.35' }]], []],
+    // Part of an item
+    ['A4 papir 8', [['A4 papir', '8']], []],
+    ['vitamin B12 15', [['vitamin B12', '15']], []],
+    ['voda 0,5l 1', [['voda 0,5l', '1']], []],
+    ['2kg jabuka 5', [['2kg jabuka', '5']], []],
+    ['2x kafa 4', [['2x kafa', '4']], []],
+    ['jaja 10/1 4', [['jaja 10/1', '4']], []],
+    ['dvije kile i po mesa 30', [['meso', '30', '30', { quantity: '2.5' }]], []],
   ])('in %j', (message, list, expected) => {
-    expect(readRows(list, message).unusedNumbers.map((number) => number / 100)).toEqual(expected);
+    expect(readRows(list, message).unusedNumbers).toEqual(expected);
   });
 });
 
