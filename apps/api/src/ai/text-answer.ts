@@ -1,8 +1,10 @@
 import { categorySchema, MAX_ITEM_LENGTH, MAX_ROWS } from '@money-tracker/shared';
 import { z } from 'zod';
 import {
+  countsBack,
   currencyProblem,
   findAmount,
+  hasUnusedNumber,
   saysQuantity,
   sharesPrice,
   writtenCurrency,
@@ -79,6 +81,7 @@ function check(
   /** Where the message says the amount of each expense, as far as we could confirm it. */
   const places = new Map<number, Span[]>();
   const unconfirmed = new Map<number, AnsweredExpense['currency']>();
+  const amounts: Span[] = [];
 
   expenses.forEach(({ amountText, amount, priceFor, quantity, currency, day }, index) => {
     const add = (problem: string) => problems.push(`expenses[${index}].${problem}`);
@@ -99,8 +102,9 @@ function check(
         refuse(wrongCurrency, writtenCurrency(message, spans) ?? 'not_said');
       } else if (priceFor === 'one' && pieces !== 1000 && !saysQuantity(pieces, message, spans)) {
         refuse('quantity is not in the message. Use "1" if no number of pieces was said');
-      } else if (priceFor === 'total') {
-        places.set(index, spans);
+      } else {
+        amounts.push(...spans);
+        if (priceFor === 'total') places.set(index, spans);
       }
     }
     // Without these the date stays empty.
@@ -109,6 +113,20 @@ function check(
     }
     if (day.said === 'date' && day.day === null) add('day.day is missing');
   });
+
+  // The model sometimes leaves out an amount that is there. It gets one chance to look again. If it
+  // still says there is none, that is accepted: the number can be something else, such as a time.
+  if (problems.length === 0 && expenses.some(({ amount }) => amount === null)) {
+    const known = expenses.flatMap(({ quantity, day }) => [
+      ...(toThousandths(quantity) === 1000 ? [] : [toThousandths(quantity)]),
+      ...[day.count, day.day, day.month, day.year].flatMap((value) => (value === null ? [] : [value * 1000])),
+    ]);
+    if (hasUnusedNumber(message, amounts, known, expenses.map(({ item }) => item))) {
+      problems.push(
+        'An expense has no amount, but the message has a number that is not used. If it is the price of that expense, add it. If not, keep null',
+      );
+    }
+  }
 
   // "Kafa i kisela 5,5" is one expense. As two, the same 5,50 would be counted twice.
   const sharing = sharesPrice(message) ? [] : findSharing(places);
@@ -122,9 +140,12 @@ function check(
   return {
     problems,
     expenses: expenses.map((expense, index): CheckedExpense => {
+      const { said } = expense.day;
+      const notCounted = (said === 'days_ago' || said === 'weeks_ago') && !countsBack(message);
+      const day = notCounted ? { ...expense.day, said: 'unclear' as const } : expense.day;
       const currency = unconfirmed.get(index);
-      if (!currency) return expense;
-      return { ...expense, amountText: null, amount: null, priceFor: 'total', quantity: '1', currency, unconfirmed: true };
+      if (!currency) return { ...expense, day };
+      return { ...expense, day, amountText: null, amount: null, priceFor: 'total', quantity: '1', currency, unconfirmed: true };
     }),
   };
 }

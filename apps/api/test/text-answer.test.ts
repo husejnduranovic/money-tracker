@@ -146,6 +146,37 @@ describe('an amount we cannot confirm', () => {
   });
 });
 
+describe('an amount the model left out', () => {
+  const none = (change = {}) => said({ amount: null, amountText: null, currency: 'not_said', ...change });
+
+  it('is asked for once when the message has a number that is not used', () => {
+    const { expenses, problems } = read([none(), amount('3', '3')], 'kafa 2 i sok 3');
+    expect(problems).toHaveLength(1);
+    expect(expenses?.[0]).not.toHaveProperty('unconfirmed'); // if it stays like this, it is just missing
+  });
+
+  it.each([
+    ['kupio sam hljeb', none({ item: 'hljeb' })],
+    ['3 čokolade', none({ item: '3 čokolade' })],
+    ['tri čokolade', none({ item: 'čokolade', quantity: '3' })],
+    ['prije 3 dana hljeb', none({ item: 'hljeb', day: { said: 'days_ago', count: 3 } })],
+    ['15.12. hljeb', none({ item: 'hljeb', day: { said: 'date', day: 15, month: 12 } })],
+    ['iPhone 15', none({ item: 'iPhone 15' })],
+  ])('is not asked for in %j', (message, expense) => {
+    expect(read([expense], message).problems).toEqual([]);
+  });
+});
+
+it.each([
+  ['prošle sedmice kafa 3', 'weeks_ago', 'unclear'],
+  ['prije sedmicu dana kafa 3', 'weeks_ago', 'weeks_ago'],
+  ['kafa 3, dva dana nazad', 'days_ago', 'days_ago'],
+  ['coffee 3 two weeks ago', 'weeks_ago', 'weeks_ago'],
+] as const)('the day in %j, reported as %s, is %s', (message, reported, expected) => {
+  const { expenses, problems } = read([said({ amountText: '3', currency: 'not_said', day: { said: reported, count: 1 } })], message);
+  expect([expenses?.[0]?.day.said, problems]).toEqual([expected, []]);
+});
+
 describe('the shape is checked again on our side', () => {
   it('ignores capital letters in fixed values, and keeps them everywhere else', () => {
     const odd = { ...said({ item: 'Kafa' }), category: 'Drinks', currency: 'KM', priceFor: 'Total', day: { ...said().day, said: 'Not_Said' } };

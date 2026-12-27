@@ -395,6 +395,28 @@ export function saysQuantity(thousandths: number, message: string, amounts: Span
   return elsewhere(thousandths) || (half && elsewhere(thousandths - 500));
 }
 
+/** True when the message has a number that isn't an amount, a known other number, or part of an item. */
+export function hasUnusedNumber(message: string, amounts: Span[], known: number[], items: string[]): boolean {
+  const text = simplify(message);
+  const names = items.map(simplify);
+  const dates = [...text.matchAll(/(?<!\d)\d{1,2}\. ?\d{1,2}\./g)].map(({ 0: match, index }) => ({
+    start: index,
+    end: index + match.length,
+  }));
+  return findNumbers(text).some(
+    (number) =>
+      number.values.length > 0 &&
+      ![...amounts, ...dates].some((place) => overlap(number, place)) &&
+      !number.values.some((value) => known.includes(value * 10)) &&
+      !names.some((name) => name.includes(text.slice(number.start, number.end))),
+  );
+}
+
+/** "Prije dvije sedmice", "3 dana nazad". Without such a word, "prošle sedmice" isn't a number of weeks ago. */
+export function countsBack(message: string): boolean {
+  return /\b(prije|pre|nazad|unazad|unatrag|ago)\b/.test(simplify(message));
+}
+
 type Currency = 'km' | 'eur' | 'other';
 
 /** The currency written next to an amount, or null when there is none. */

@@ -21,10 +21,12 @@ import { EVAL_TODAY, FIELDS, score, sentencesSchema, type Field, type Sentence }
 /** One run stops here, whatever happens. Change it for one run with $env:EVAL_MAX_USD. */
 const MAX_COST_USD = Number(process.env.EVAL_MAX_USD ?? 0.1);
 if (!(MAX_COST_USD > 0)) throw new Error('EVAL_MAX_USD must be a number with a dot, such as 0.05');
-const AT_ONCE = 5;
+const AT_ONCE = 2;
+/** Every call in progress reserves its highest possible cost: 8,000 tokens out, and a long way in. */
+const RESERVED_TOKENS = { input: 12_000, output: 8000 };
 
-// Guesses for the cost shown before a run. Corrected after the first real run.
-const TOKENS_PER_CALL = { input: 2500, output: 500 };
+// For the cost shown before a run. Measured in the first real run, rounded up.
+const TOKENS_PER_CALL = { input: 3100, output: 150 };
 
 const folder = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const resultsFolder = folder('./private/results/');
@@ -81,8 +83,9 @@ console.log(`Expected cost about ${usd(estimate)}. The run stops before it passe
 console.log(`Spent in all runs until now: ${usd(spentBefore())}`);
 
 if (!process.argv.includes('--cost')) {
-  if (estimate > MAX_COST_USD * 1_000_000) {
-    throw new Error('The expected cost is above the limit, so the run would stop halfway. See EVAL_MAX_USD');
+  const reserved = AT_ONCE * costInMicroUsd(model, RESERVED_TOKENS.input, RESERVED_TOKENS.output);
+  if (estimate + reserved > MAX_COST_USD * 1_000_000) {
+    throw new Error(`The run would stop halfway. It needs EVAL_MAX_USD of at least ${usd(estimate + reserved)}`);
   }
   mkdirSync(resultsFolder, { recursive: true }); // before the first call, so that the cost is always written down
   let spent = 0;
@@ -151,7 +154,13 @@ async function run(addCost: (microUsd: number) => number): Promise<void> {
       outcomes[index] = { sentence, got, ...result, correct: got !== null && result.correct };
     }
   }
-  await Promise.all(Array.from({ length: AT_ONCE }, work));
+  // When one stops, no new calls start, but the open ones finish, so that their real cost is known.
+  const stopAll = (error: unknown) => {
+    waiting.length = 0;
+    throw error;
+  };
+  const results = await Promise.allSettled(Array.from({ length: AT_ONCE }, () => work().catch(stopAll)));
+  for (const result of results) if (result.status === 'rejected') throw result.reason;
 
   showMistakes(outcomes);
   console.log(`\n${refused.length} answers our check refused${refused.map((one) => `\n  ${one}`).join('')}`);

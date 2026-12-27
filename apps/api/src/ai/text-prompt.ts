@@ -14,7 +14,7 @@ What counts as an expense
 
 item
 - What was bought, in the person's own words and language, short and as a name, not a sentence: "platio sam čišćenje tepiha 40" is "čišćenje tepiha". Add missing č, ć, š, ž and đ, and fix obvious typing mistakes.
-- Keep the number of pieces: "4 burgera", "dva čaja". Leave out the amount, the currency and the day.
+- If a number of pieces is said, it stays in the item, exactly as it was said, even when it is also in quantity: "4 burgera", "dva čaja". Leave out the amount, the currency and the day.
 - If only a shop or brand is named, that is the item: "Zara 80" is "Zara".
 - If nothing says what was bought, use "".
 
@@ -36,19 +36,19 @@ category
 - drinks: coffee, juice, water, beer and other drinks, in a café or from a shop.
 - tobacco: cigarettes, tobacco and vapes, wherever they were bought.
 - transport: fuel, parking, tolls, tickets, taxi, and everything for a car.
-- bills: rent, electricity, water, heating, phone, internet, subscriptions to such services, taxes and fees.
+- bills: rent, electricity, water, heating, phone, internet, taxes and fees.
 - shopping: clothes, shoes, electronics, household things, cosmetics and gifts.
 - health: pharmacy, doctors, dentists, medicine.
-- entertainment: cinema, concerts, games, sport, trips, streaming.
+- entertainment: cinema, concerts, games, sport, trips, and subscriptions for films, series, music or games.
 - other: only if nothing above fits.
 
 day
 - What the message says about the day. Never work out a date.
 - "danas" is today, "jučer" and "sinoć" are yesterday, "prekjučer" is day_before_yesterday.
-- "prije 4 dana" is days_ago with count 4. "prije dvije sedmice" is weeks_ago with count 2.
+- "prije 4 dana" is days_ago with count 4. "prije dvije sedmice" is weeks_ago with count 2. Use these two only when it says how many days or weeks ago.
 - "u utorak" and "prošli utorak" are tuesday.
 - "12.3." is date with day 12 and month 3. "petog" is date with day 5.
-- unclear for anything else, such as "prošlog mjeseca", "neki dan" or a day in the future.
+- unclear for anything else: a whole week, month or season without a day ("prošlog mjeseca"), "neki dan", or a day in the future.
 - A day said once also holds for the other expenses, until another day is named. Without any, not_said.`;
 
 /** The message goes in tags, so the model can tell it apart from our instructions. */
