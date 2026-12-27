@@ -1,15 +1,13 @@
 import { CircleAlert } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { EntryPicture } from '@/features/demo/app-shell';
-import { BigAmount } from '@/components/app/amount';
-import { CategoryRing } from '@/components/app/rings';
+import { ComposerPicture } from '@/components/app/composer-picture';
 import { Row } from '@/components/app/rows';
+import { SpaceCard, SpaceCards } from '@/components/app/space-cards';
 import { PillLink } from '@/components/public/pill-link';
-import { decemberExpenses, newestFirst, sum, totalsByCategory } from '@/features/demo/data';
-import { dayName } from '@/features/demo/home-view';
+import { decemberExpenses, demoSpaces, newestFirst, summaryOf, TODAY } from '@/features/demo/data';
 import { InAppNotice } from '@/features/session/in-app-notice';
-import { bs, site } from '@/text/bs';
+import { bs, dayLabel, site } from '@/text/bs';
 import { GoogleButton } from './google-button';
 import { PublicShell } from './public-shell';
 
@@ -74,25 +72,25 @@ function TextLink({ href, children }: { href: string; children: ReactNode }) {
 }
 
 function LoginPicture() {
-  const spent = sum(decemberExpenses);
+  const totals = summaryOf(decemberExpenses);
   return (
     <div aria-hidden inert className="panel relative hidden h-[720px] p-10 lg:block">
       <div className="absolute top-[30px] left-1/2 w-[900px] -translate-x-1/2 [mask-image:linear-gradient(#000_52%,transparent_68%)]">
         <div className="glow-ring inset-0" />
         <div className="aspect-square" />
       </div>
-      <div className="relative mx-auto flex max-w-[380px] flex-col pt-[178px]">
-        <CategoryRing parts={totalsByCategory(decemberExpenses)} label={site.app.spentByCategory} size={230}>
-          <p className="text-[15px]">{site.app.spent}</p>
-          <BigAmount amount={spent} className="text-[38px]" />
-          <p className="text-[14px] text-muted-foreground">{bs.months[11]}</p>
-        </CategoryRing>
-        <EntryPicture className="mt-7 border border-sage/15" />
-        <div className="piece mt-4 px-4 py-2">
+      <div className="relative mx-auto flex max-w-[380px] flex-col gap-4 pt-[112px]">
+        <SpaceCards
+          spaces={demoSpaces.slice(0, 2)}
+          currentId="privatno"
+          front={(space) => <SpaceCard space={space} month={bs.months[11]!} spent={totals.month} categories={totals.categories} />}
+        />
+        <ComposerPicture small>{site.app.placeholder}</ComposerPicture>
+        <div className="piece px-4 py-1">
           {newestFirst(decemberExpenses)
             .slice(0, 2)
             .map(({ id, item, date, category, amount }) => (
-              <Row key={id} small category={category} title={item} detail={dayName(date)} amount={amount} />
+              <Row key={id} small category={category} title={item} detail={dayLabel(date, TODAY)} amount={amount} />
             ))}
         </div>
       </div>

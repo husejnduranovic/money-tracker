@@ -19,7 +19,7 @@ import {
   PreviewPicture,
   ReceiptPicture,
   SentencePicture,
-  TotalsPicture,
+  TilesPicture,
   VoicePicture,
 } from './pictures';
 
@@ -72,7 +72,7 @@ export function FeaturesPage() {
               <CategoriesPicture className="mx-6 mt-auto mb-7 md:mx-8" />
             </Panel>
             <Panel as="h2" title={totals.title} text={totals.text}>
-              <TotalsPicture className="mx-6 mt-auto mb-7 md:mx-8" />
+              <TilesPicture className="mx-5 mt-auto mb-6 md:mx-6" />
             </Panel>
           </div>
           <Wide title={list.title} words={list.text} points={list.points} glow="[--x:100%] [--y:106%] opacity-70">

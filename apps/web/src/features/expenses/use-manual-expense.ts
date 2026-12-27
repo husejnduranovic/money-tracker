@@ -65,5 +65,5 @@ export function useManualExpense(space: SpaceSummary | undefined) {
     });
   }
 
-  return { draft, change, problems, saved, busy, error, submit };
+  return { draft, change, problems, saved, clearSaved: () => setSaved(null), busy, error, submit };
 }

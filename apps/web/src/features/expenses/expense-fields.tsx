@@ -1,11 +1,10 @@
 import {
   categorySchema,
   currencySchema,
-  EARLIEST_DATE,
   MAX_ITEM_LENGTH,
-  todayInSarajevo,
 } from '@money-tracker/shared';
 import type { Ref } from 'react';
+import { DateField } from '@/components/date-field';
 import { Field } from '@/components/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
@@ -101,16 +100,7 @@ export function ExpenseFields({
         )}
       </Field>
       <Field label={text.date} problem={problems.date}>
-        {(field) => (
-          <Input
-            {...field}
-            type="date"
-            value={draft.date}
-            min={EARLIEST_DATE}
-            max={todayInSarajevo()}
-            onChange={(event) => onChange({ date: event.target.value })}
-          />
-        )}
+        {(field) => <DateField {...field} value={draft.date} onChange={(date) => onChange({ date })} />}
       </Field>
     </>
   );

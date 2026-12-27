@@ -1,8 +1,8 @@
 # Design
 
-The look of Money Tracker: near-black, with a green light that goes from teal over mint to a little warm brown. The public pages, the demo and the previews under `/design` use it now. The real screens after login will use it later; "Using it after login" below says how.
+The look of Money Tracker: near-black, with a green light that goes from teal over mint to a little warm brown. In the app, soft pastel cards with dark text and big numbers lie on that dark background. The public pages, the demo and the real app use the same style. "Screens still to do" at the end says what isn't designed yet.
 
-Every colour, font and shared size is in `apps/web/src/theme.css`, inside the class `.design`. If this file and `theme.css` disagree, `theme.css` is right and this file needs a fix.
+Every colour, font and shared size is in `apps/web/src/theme.css`. There is one dark theme for everything, no light one. If this file and `theme.css` disagree, `theme.css` is right and this file needs a fix.
 
 ## Colours
 
@@ -21,6 +21,15 @@ The ten colours everything is made of:
 | mint | `#6AD89D` | **the accent**: main buttons, selected things, checkmarks |
 | sage | `#BFC5A4` | the second line of a heading, borders (at 10 to 25 %) |
 
+And four pastels, mixed from those colours, for the cards of the app:
+
+| Name | Value | Made from | Used for |
+|---|---|---|---|
+| `pastel-mint` | `#BDEBCF` | mint | the result of a sentence, the first space, Najveća kategorija |
+| `pastel-teal` | `#BFE0E5` | teal | the second space, Danas |
+| `pastel-sand` | `#EBE1C4` | warm | the third space, Ova sedmica |
+| `pastel-green` | `#D8EFC0` | pale, leaf | the fourth space, "Sačuvano", Ovaj mjesec |
+
 In components use the names (`bg-card`, `text-muted-foreground`, `border-sage/15`, `text-mint`), never a colour code. The only exceptions are Google's own mark and the white of its button, the darker end of our symbol, and the file `icon.svg`.
 
 - **Text:** `foreground` for what matters, `muted-foreground` for details. Nothing lighter than that for text someone has to read.
@@ -28,6 +37,14 @@ In components use the names (`bg-card`, `text-muted-foreground`, `border-sage/15
 - **Warm notes** (`note`, `note-line`, `note-text`): "Uskoro", "Nacrt", the demo bar, placeholders, a missing amount. They mean "careful, this isn't finished".
 - **Errors** are `destructive`, always with words, never only a colour.
 - **Chosen** (`chosen`): something selected, or a message that something worked.
+
+### Pastel cards
+
+- The class `.pastel` together with a colour, for example `pastel bg-pastel-mint`. It turns text, fields, buttons, notes and errors inside it dark, so normal components work there without changes. The main button on a pastel card is ink, not mint.
+- They are for the few most important things on a screen: the spaces, the four numbers, the result, the message after saving. Lists stay on dark `bg-card`. If everything is pastel, nothing stands out.
+- Flat colour, no gradient. They lie straight, never tilted.
+- Icons on them stand in an ink circle (`CategoryIcon tone="ink"`).
+- The colours have no meaning of their own. A space keeps its colour, whichever card is in front.
 
 ### Categories
 
@@ -49,13 +66,14 @@ Some pairs look close to a colour-blind person, so a category colour never stand
 - Page title 44 px on a phone, 72 px on a computer. Section title 36 / 56 px. Tight letter spacing (-0.035em).
 - A section title is two short lines: the first bright, the second in sage (`Heading`).
 - Running text 17 px, details 15 px, never under 12 px. Lines at most about 60 characters.
-- Amounts always with `tabular-nums`. In a large amount the feninga and "KM" are smaller (`BigAmount`).
+- Amounts always with `tabular-nums`. In a large amount the feninga and "KM" are smaller (`BigAmount`). With `fit`, a very long amount gets smaller instead of being cut off.
+- Dates always look like 27.12.2026., whatever language the browser uses. Close ones are "Danas" and "Jučer" (`dayLabel`); in the preview the date stands beside them, because the day must be checked there (`dayWithDate`). A date is typed into `DateField`, never into the browser's own date field.
 
 ## Space and shape
 
 - Pages are at most 1200 px wide, with 16 px at the sides on a phone and 32 px from 768 px. Between sections 96 / 144 px.
-- Corners: large cards 28 px (`.panel`), pieces of the app 18 px (`.piece`), app cards 16 px, fields 12 px. Buttons are pills on the public pages.
-- Everything you can tap is at least 44 px high (`h-control`); the main buttons are 52 px.
+- Corners: large cards 28 px (`.panel`), pastel and glass cards 28 px, tiles 24 px, rows inside a pastel card 20 px, pieces in pictures 18 px (`.piece`), fields 12 px. Buttons are pills on the public pages.
+- Everything you can tap is at least 44 px high (`h-control`); the main buttons are 52 to 56 px. A `Chip` looks smaller, but its touch area is 44 px.
 
 ## The light
 
@@ -68,12 +86,32 @@ Some pairs look close to a colour-blind person, so a category colour never stand
 
 | Where | What |
 |---|---|
-| `components/app` | `CategoryIcon`, `Row`, `SplitBar`, `BigAmount`, `BudgetRing`, `CategoryRing`, `DayBars`, `MonthBars`, `SpendingLine`, `SideNav`, `BottomNav`, and the frames `Window` and `Phone` |
+| `components/app` | `AppFrame` and `ScreenHeader` (the frame of every app screen), `Composer` and `Chip` (the large text field), `SpaceCards`, `Tiles`, `CategoryBars`, `BigAmount`, `CategoryIcon`, `CategoryRing`, `BudgetRing`, `Row`, `SplitBar`, `DayBars`, `MonthBars`, and the frames for pictures `Window` and `Phone` |
 | `components/public` | `Symbol`, `Section`, `Heading`, `Panel`, `Points`, `PillLink`, `Soon`, `Moving`, `Replay` |
+| `features/expenses` | `ResultCard` (the expenses from a sentence), `SavedCard` (the message after saving), `ExpenseRow` |
+| `features/home` | `HomeView` and `HomeSection`: the layout of Početna |
 | `features/public/pictures.tsx` | the pictures of the app on the public pages, made of the pieces above and invented data |
-| `features/demo` | the demo, its invented data and `HomeView` (Početna) |
+| `features/demo` | the demo and its invented data |
+
+The real app, the demo and the pictures use the same pieces. So when a screen changes, the demo and most pictures change with it. `ComposerPicture` and `ResultPicture` are copies for pictures: after changing `Composer` or `ResultCard`, look at them too.
 
 Icons are from lucide only.
+
+## Dodaj trošak
+
+- One column, 560 px wide. The large field comes first and is the only thing that matters: soft glass (`.glass`), 20 px text, an example that types itself while the field is empty, small chips, and a round button to send. Ctrl+Enter also sends. We made it ourselves: the component that gave the idea has no clear licence.
+- The result is one mint card: the total as a big number, then one row per expense with icon, name, category, day and amount. The whole row opens its fields.
+- An amount that is missing makes its row yellow, with an icon, words and a field right there. The total says that something is missing.
+- One main button, "Sačuvaj". Then a green card: the tick draws itself and the total of the month counts up, in about one second. No confetti.
+- No sparkle icon and no word "AI" on the button. The app shows what it understood, not that it is clever.
+
+## Početna
+
+- On top the spaces as stacked cards. The next two look out from behind with their name and total. Swipe or tap to change. The list beside the title does the same: for the keyboard, for screen readers and for more than three spaces.
+- Then the field, the four tiles, the latest five expenses and spending by category (the five largest, the rest in one line).
+- On a phone one column. From about 670 px two columns, from about 1020 px the field and the tiles stand to the right of the cards. The layout looks at its own width (`@container`), so it also works in pictures.
+- Only real data. The budget and the savings goal come here when they work.
+- A new user sees the card with 0,00 KM, the field, three examples to tap and one sentence. While loading, the shapes are already in their place. An error stands where the data would be, with "Pokušaj ponovo", and the field still works.
 
 ## Rings and charts
 
@@ -106,7 +144,6 @@ Icons are from lucide only.
 | `/prijava` | login and registration. `/?prijava=...` from the API leads here with the reason |
 | `/demo`, `/demo/troskovi`, `/demo/dodaj` | demo: no login, no AI, nothing saved |
 | any other address | page not found |
-| `/design` | proposal for Početna |
 | `/design/naslovna` | the home page with the reviews section, which is hidden on the site |
 | `/design/dobrodosli` | proposal for the first screen after the first login |
 
@@ -114,13 +151,11 @@ Icons are from lucide only.
 
 **Drafts:** when a lawyer has approved Privatnost and Uslovi, remove the mark "Nacrt" and change `site.login.agree`, which now says they are drafts, back to "Nastavkom prihvataš Uslove".
 
-## Using it after login
+## Screens still to do
 
-Not done yet, and only after the look is approved.
+Troškovi, Grupe, Profil and the page of an invite (`/poziv`) have the colours, fonts and navigation, but not their own design yet. When they get it:
 
-1. Put the class `design` on `<body>` instead of on single pages. Dialogs open directly in `<body>`, so with the class lower down they would stay light.
-2. Use `AppShell` as the frame: `SideNav` from 1024 px, `BottomNav` below that.
-3. Replace the lists with `Row` and the chart on Troškovi with `CategoryRing` or `SplitBar`.
-4. On Početna use `HomeView` with real data. Until the budget exists, show the ring "Potrošeno" (`budget="no"`).
-5. Editing opens in place of the row, as in the demo. Keep the confirmation before deleting: the demo can put an expense back, the real app can't.
-6. Look at every screen at 360, 390, 768 and 1440 px, with the keyboard, and with reduced motion.
+1. Use `ScreenHeader` for the title, as on Početna.
+2. On Troškovi use `CategoryRing` or `SplitBar` in place of the old chart.
+3. Editing opens in place of the row, as in the demo. Keep the confirmation before deleting: the demo can put an expense back, the real app can't.
+4. Look at every screen at 360, 390, 768 and 1440 px, with the keyboard, with long words and large amounts, and with reduced motion.

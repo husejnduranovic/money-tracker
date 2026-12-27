@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { draftOfSuggestion, readDraft, totalOf } from '@/features/expenses/expense-draft';
 import { expenseCount, site } from '@/text/bs';
 import { answers } from './answers';
-import { decemberExpenses, demoExpenses, perDay, sum, totalsByCategory, totalsByDay } from './data';
+import { decemberExpenses, demoExpenses, demoSpaces, inSpace, perDay, sum, totalsByCategory, totalsByDay } from './data';
 import { byDay, putBack, replace, toDemoExpense, without } from './list';
 
 function answer(sentence: string) {
@@ -37,7 +37,15 @@ describe('ready answers', () => {
     const { draft, problems } = draftOfSuggestion(cinema);
     expect(draft.amount).toBe('');
     expect(problems.amount).toBeTruthy();
-    expect(shown(site.demo.sentences.missing)).toEqual({ total: '2,00 KM', complete: false });
+    expect(shown(site.demo.sentences.missing)).toMatchObject({ total: '2,00 KM', complete: false });
+  });
+});
+
+describe('the spaces of the demo', () => {
+  it('each have their own expenses, and only groups show who added them', () => {
+    expect(demoSpaces.flatMap(({ id }) => inSpace(demoExpenses, id))).toHaveLength(demoExpenses.length);
+    expect(demoExpenses.every(({ space, by }) => (by === undefined) === (space === 'privatno'))).toBe(true);
+    expect(new Set(demoExpenses.map(({ id }) => id)).size).toBe(demoExpenses.length);
   });
 });
 
@@ -61,7 +69,7 @@ describe('the list of the demo', () => {
   });
 
   it('filters by month and category, newest day first', () => {
-    const days = byDay(demoExpenses, '2026-11', 'food');
+    const days = byDay(inSpace(demoExpenses, 'privatno'), '2026-11', 'food');
     expect(days.map(([date]) => date)).toEqual(days.map(([date]) => date).toSorted().reverse());
     expect(days.flatMap(([, list]) => list).every(({ date, category }) => date.startsWith('2026-11') && category === 'food')).toBe(true);
     expect(days.flatMap(([, list]) => list)).toHaveLength(8);

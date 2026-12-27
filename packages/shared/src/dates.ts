@@ -44,8 +44,7 @@ export function addDays(date: string, days: number): string {
 
 /** The Monday of the week that contains the date. */
 export function startOfWeek(date: string): string {
-  const daysSinceMonday = (toUtc(date).getUTCDay() + 6) % 7;
-  return addDays(date, -daysSinceMonday);
+  return addDays(date, -weekday(date));
 }
 
 /** "2026-12-24" -> "2026-12" */
@@ -69,4 +68,21 @@ export function monthRange(month: string): { from: string; before: string } {
 export function formatDate(date: string): string {
   const [year, month, day] = date.split('-');
   return `${day}.${month}.${year}.`;
+}
+
+/**
+ * Reads a date as people here write it: "27.12.2026.", also without the last dot, with spaces or
+ * with one digit for the day or month. Anything else, or a day that doesn't exist, is null.
+ */
+export function parseDate(text: string): string | null {
+  const match = /^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})\.?$/.exec(text.trim());
+  if (!match) return null;
+  const [, day = '', month = '', year = ''] = match;
+  const date = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  return isCalendarDate(date) ? date : null;
+}
+
+/** 0 for Monday, 6 for Sunday. */
+export function weekday(date: string): number {
+  return (toUtc(date).getUTCDay() + 6) % 7;
 }

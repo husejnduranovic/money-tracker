@@ -33,7 +33,7 @@ function Item({ page, current, href, className }: { page: AppPage; current: bool
 }
 
 /** At the bottom on a phone and a tablet. */
-export function BottomNav({ pages, current, links, className }: { pages: AppPage[]; current: AppPage; links: AppLinks; className?: string }) {
+export function BottomNav({ pages, current, links, className }: { pages: AppPage[]; current?: AppPage; links: AppLinks; className?: string }) {
   return (
     <nav aria-label={bs.nav.label} className={cn('border-t bg-background/95 pb-[env(safe-area-inset-bottom)]', className)}>
       <div className="mx-auto grid h-[68px] max-w-[430px] items-center px-2" style={{ gridTemplateColumns: `repeat(${pages.length}, minmax(0, 1fr))` }}>
@@ -59,7 +59,7 @@ export function BottomNav({ pages, current, links, className }: { pages: AppPage
 }
 
 /** At the side on a computer. */
-export function SideNav({ pages, current, links, className, children }: { pages: AppPage[]; current: AppPage; links: AppLinks; className?: string; children?: ReactNode }) {
+export function SideNav({ pages, current, links, className, children }: { pages: AppPage[]; current?: AppPage; links: AppLinks; className?: string; children?: ReactNode }) {
   return (
     <nav aria-label={bs.nav.label} className={cn('flex w-56 flex-col gap-1 border-r bg-rail p-4', className)}>
       <p className="flex items-center gap-2.5 px-2 pt-1 pb-5 font-semibold tracking-tight">

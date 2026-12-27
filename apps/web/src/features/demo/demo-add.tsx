@@ -1,186 +1,135 @@
 'use client';
 
-import { formatKm, type ExpenseInput } from '@money-tracker/shared';
-import { ArrowRight, Check, Sparkles } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { CategoryIcon } from '@/components/app/category-icon';
+import { formatKm } from '@money-tracker/shared';
+import { useEffect, useState } from 'react';
+import { Chip, Composer } from '@/components/app/composer';
 import { LinkButton } from '@/components/link-button';
 import { Button } from '@/components/ui/button';
-import { draftOfSuggestion, readDraft, totalOf } from '@/features/expenses/expense-draft';
-import { ExpenseFields } from '@/features/expenses/expense-fields';
-import { cn } from '@/lib/utils';
-import { bs, site } from '@/text/bs';
+import { ResultCard } from '@/features/expenses/result-card';
+import { SavedCard } from '@/features/expenses/saved-card';
+import { useRows } from '@/features/expenses/use-rows';
+import { site } from '@/text/bs';
 import { answers, type Answer } from './answers';
-import { sum, type DemoExpense } from './data';
+import { demoSpaces, inSpace, sum, summaryOf, TODAY, type DemoExpense } from './data';
 import { DEMO_LINKS, DemoFrame } from './demo-frame';
 import { useDemo } from './demo-provider';
 
 const text = site.demo;
+/** The longest sentence doesn't fit in one row. It still comes with "Još jedan primjer". */
+const chips = answers.filter(({ sentence }) => sentence !== text.sentences.friday);
 
+/** The page writes a ready sentence, and its ready answer appears. No AI is called. */
 export function DemoAdd() {
-  const { add } = useDemo();
-  const [chosen, setChosen] = useState<Answer | null>(null);
-  const [added, setAdded] = useState<DemoExpense[] | null>(null);
-  const firstRef = useRef<HTMLButtonElement>(null);
+  const { all, spaceId, add } = useDemo();
+  const [answer, setAnswer] = useState(answers[0]!);
+  const [round, setRound] = useState(0); // the same example can be played again
+  const [saved, setSaved] = useState<{ expenses: DemoExpense[]; before: number } | null>(null);
+  const month = summaryOf(inSpace(all, spaceId)).month;
+
+  function play(next: Answer) {
+    setAnswer(next);
+    setSaved(null);
+    setRound(round + 1);
+  }
 
   return (
     <DemoFrame current="add" title={text.addTitle}>
-      <p className="max-w-[60ch] pb-6 text-[17px] leading-7 text-pretty text-foreground/80">{text.addText}</p>
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_1.25fr]">
-        <section aria-label={text.choose}>
-          <h2 className="pb-3 text-[17px] font-medium">{text.choose}</h2>
-          <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-1">
-            {answers.map((answer, index) => {
-              const active = chosen === answer;
-              return (
-                <li key={answer.sentence}>
-                  <button
-                    ref={index === 0 ? firstRef : undefined}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      setChosen(answer);
-                      setAdded(null);
-                    }}
-                    className={cn(
-                      'flex min-h-14 w-full items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-left text-[17px] outline-none hover:border-mint/50 focus-visible:ring-3 focus-visible:ring-ring',
-                      active && 'border-mint/60 bg-chosen',
-                    )}
-                  >
-                    <span className="flex-1">{answer.sentence}</span>
-                    <ArrowRight className={cn('size-5 shrink-0', active ? 'text-mint' : 'text-muted-foreground')} aria-hidden />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-        {added ? (
-          <Added
-            expenses={added}
-            onAnother={() => {
-              setAdded(null);
-              setChosen(null);
-              firstRef.current?.focus();
-            }}
-          />
-        ) : chosen ? (
-          <DemoPreview key={chosen.sentence} answer={chosen} onConfirm={(inputs) => setAdded(add(inputs))} />
-        ) : (
-          <div className="flex min-h-72 flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-sage/25 px-6 py-10 text-center max-lg:min-h-48">
-            <span className="grid size-14 place-items-center rounded-full bg-mint/12 text-mint">
-              <Sparkles className="size-6" aria-hidden />
-            </span>
-            <p className="max-w-[30ch] text-[17px] leading-7 text-pretty text-muted-foreground">{text.empty}</p>
-          </div>
-        )}
-      </div>
+      {saved ? (
+        <SavedCard
+          items={saved.expenses.map(({ item }) => item).join(', ')}
+          total={formatKm(sum(saved.expenses))}
+          space={demoSpaces.find(({ id }) => id === spaceId)?.name ?? ''}
+          month={{ from: saved.before, to: month }}
+        >
+          <LinkButton href={DEMO_LINKS.home} className="h-13! flex-1 rounded-full text-base">
+            {text.seeHome}
+          </LinkButton>
+          <Button variant="outline" className="h-13! flex-1 rounded-full text-base" onClick={() => play(answers[(answers.indexOf(answer) + 1) % answers.length]!)}>
+            {text.another}
+          </Button>
+        </SavedCard>
+      ) : (
+        <Example
+          key={round}
+          answer={answer}
+          first={round === 0}
+          onPlay={play}
+          onSave={(rows) => {
+            setSaved({ expenses: add(rows), before: month });
+          }}
+        />
+      )}
     </DemoFrame>
   );
 }
 
-function DemoPreview({ answer, onConfirm }: { answer: Answer; onConfirm: (inputs: ExpenseInput[]) => void }) {
-  const [rows, setRows] = useState(() => answer.expenses.map((expense) => ({ ...draftOfSuggestion(expense), calculation: expense.calculation })));
-  const formRef = useRef<HTMLFormElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const { total, complete } = totalOf(rows.map(({ draft }) => draft));
+function Example({ answer, first, onPlay, onSave }: { answer: Answer; first: boolean; onPlay: (answer: Answer) => void; onSave: (inputs: Parameters<ReturnType<typeof useDemo>['add']>[0]) => void }) {
+  const [length, setLength] = useState(0);
+  const [shown, setShown] = useState(false);
+  const { sentence } = answer;
 
-  // The keyboard and screen readers continue at the answer. On a phone it is below the sentences, so the page moves there.
   useEffect(() => {
-    titleRef.current?.focus({ preventScroll: true });
-    const form = formRef.current;
-    if (form && form.getBoundingClientRect().top > window.innerHeight / 2) form.scrollIntoView({ block: 'start' });
-  }, []);
-
-  function submit() {
-    const inputs: ExpenseInput[] = [];
-    const checked = rows.map((row) => {
-      const { input, problems } = readDraft(row.draft);
-      if (input) inputs.push(input);
-      return { ...row, problems: problems ?? {} };
-    });
-    setRows(checked);
-    if (inputs.length === rows.length) onConfirm(inputs);
-    else requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
-  }
+    if (shown) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const written = still || length >= sentence.length;
+    const timer = setTimeout(
+      () => {
+        if (!written) setLength(length + 1);
+        else {
+          setLength(sentence.length);
+          setShown(true);
+        }
+      },
+      still ? 0 : written ? 450 : length === 0 ? 500 : 45,
+    );
+    return () => clearTimeout(timer);
+  }, [length, sentence, shown]);
 
   return (
-    <form
-      ref={formRef}
-      noValidate
-      className="appear flex scroll-mt-20 flex-col gap-4 rounded-2xl bg-card p-4 md:p-6"
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
-    >
-      <div className="rounded-xl border border-mint/40 bg-ink/60 px-4 py-3">
-        <p className="text-[13px] text-muted-foreground">{text.chosen}</p>
-        <p className="pt-0.5 text-lg">{answer.sentence}</p>
+    <div className="flex flex-col gap-3">
+      <Composer
+        label={text.chosen}
+        sendLabel={text.show}
+        examples={[site.app.placeholder]}
+        hint={text.own}
+        value={sentence.slice(0, length)}
+        locked
+        compact
+        caret={!shown}
+        busy={false}
+        onSubmit={() => {
+          setLength(sentence.length);
+          setShown(true);
+        }}
+      >
+        <p className="pl-2 text-[14px] leading-5 text-muted-foreground">{text.own}</p>
+      </Composer>
+      {/* One row. On a phone it can be moved sideways, and the chip cut at the edge shows that. */}
+      <div data-scroll role="group" aria-label={text.choose} className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        {chips.filter((one) => one !== answer).map((one) => (
+          <Chip key={one.sentence} onClick={() => onPlay(one)}>
+            {one.sentence}
+          </Chip>
+        ))}
       </div>
-      <div>
-        <h2 ref={titleRef} tabIndex={-1} className="text-lg font-medium outline-none">
-          {text.preview}
-        </h2>
-        <p className="text-[15px] text-muted-foreground">{text.previewText}</p>
-      </div>
-      {rows.map(({ draft, problems, calculation }, index) => (
-        <div key={index} role="group" aria-label={bs.add.row(index + 1)} className={cn('flex gap-4 rounded-2xl border p-4', problems.amount && 'border-note-line bg-note/40')}>
-          {draft.category && <CategoryIcon category={draft.category} className="max-sm:hidden" />}
-          <div className="grid min-w-0 flex-1 grid-cols-1 gap-4 sm:grid-cols-2">
-            <ExpenseFields
-              draft={draft}
-              problems={problems}
-              amountNote={calculation ? bs.add.calculation(calculation.quantity, formatKm(calculation.price)) : undefined}
-              onChange={(change) =>
-                setRows((old) =>
-                  old.map((row, at) => {
-                    if (at !== index) return row;
-                    const left = { ...row.problems };
-                    for (const field of Object.keys(change) as (keyof typeof change)[]) delete left[field];
-                    const recalculated = change.amount !== undefined || change.currency !== undefined;
-                    return { draft: { ...row.draft, ...change }, problems: left, calculation: recalculated ? null : row.calculation };
-                  }),
-                )
-              }
-            />
-          </div>
-        </div>
-      ))}
-      <div aria-live="polite" className="pt-1">
-        <p className="flex justify-between text-[17px] font-medium">
-          <span>{bs.add.total}</span> <span className="tabular-nums">{total}</span>
-        </p>
-        {!complete && <p className="text-[15px] text-muted-foreground">{bs.add.totalIncomplete}</p>}
-      </div>
-      <Button type="submit" className="h-13! rounded-full text-base">
-        {text.confirm}
-      </Button>
-    </form>
+      {shown && <DemoResult answer={answer} scroll={!first} onSave={onSave} />}
+    </div>
   );
 }
 
-function Added({ expenses, onAnother }: { expenses: DemoExpense[]; onAnother: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.focus(), []);
+function DemoResult({ answer, scroll, onSave }: { answer: Answer; scroll: boolean; onSave: Parameters<typeof Example>[0]['onSave'] }) {
+  const rows = useRows(answer.expenses);
   return (
-    <div ref={ref} tabIndex={-1} role="status" className="appear panel flex flex-col items-center px-6 pt-10 pb-8 text-center outline-none">
-      <div aria-hidden className="absolute top-5 left-1/2 w-[640px] -translate-x-1/2 opacity-90">
-        <div className="glow-ring inset-0" />
-        <div className="aspect-square" />
-      </div>
-      <span className="relative mt-28 grid size-14 place-items-center rounded-full bg-mint text-ink">
-        <Check className="size-7" strokeWidth={3} aria-hidden />
-      </span>
-      <p className="relative max-w-[34ch] pt-5 pb-7 text-lg leading-7 text-pretty">{text.added(expenses.map(({ item }) => item).join(', '), formatKm(sum(expenses)))}</p>
-      <div className="relative flex w-full flex-col justify-center gap-3 sm:flex-row">
-        <LinkButton href={DEMO_LINKS.home} className="h-13! rounded-full px-6 text-base">
-          {text.seeHome}
-        </LinkButton>
-        <Button variant="secondary" className="h-13! rounded-full px-6 text-base" onClick={onAnother}>
-          {text.another}
-        </Button>
-      </div>
-    </div>
+    <ResultCard
+      rows={rows}
+      today={TODAY}
+      text={text.previewText}
+      scroll={scroll}
+      onSave={() => {
+        const inputs = rows.check();
+        if (inputs) onSave(inputs);
+        return inputs !== null;
+      }}
+    />
   );
 }

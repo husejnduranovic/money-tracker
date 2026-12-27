@@ -1,32 +1,31 @@
 'use client';
 
+import { formatDate, weekday } from '@money-tracker/shared';
 import Link from 'next/link';
+import { ComposerPicture } from '@/components/app/composer-picture';
 import { LinkButton } from '@/components/link-button';
 import { bs, site } from '@/text/bs';
-import { inMonth } from './data';
+import { TODAY } from './data';
 import { DEMO_LINKS, DemoFrame } from './demo-frame';
 import { useDemo } from './demo-provider';
-import { HomeView } from './home-view';
+import { DemoHomeView } from './home-picture';
 
 export function DemoHome() {
-  const { expenses } = useDemo();
+  const { all, spaceId, openSpace } = useDemo();
   return (
-    <DemoFrame current="home" title={bs.nav.home} detail={site.app.todayLong}>
-      <HomeView
-        expenses={inMonth(expenses, '2026-12')}
-        budget="soon"
+    <DemoFrame current="home" title={bs.home.title} detail={`${bs.weekdays[weekday(TODAY)]}, ${formatDate(TODAY)}`}>
+      <DemoHomeView
+        all={all}
+        spaceId={spaceId}
+        onChange={openSpace}
         entry={
-          <Link
-            href={DEMO_LINKS.add}
-            aria-label={bs.nav.add}
-            className="flex h-[52px] items-center rounded-full border border-transparent bg-card px-5 text-[17px] text-muted-foreground outline-none hover:border-mint/50 focus-visible:ring-3 focus-visible:ring-ring"
-          >
-            {site.app.placeholder}
+          <Link href={DEMO_LINKS.add} aria-label={bs.nav.add} className="group block rounded-[1.75rem] outline-none focus-visible:ring-3 focus-visible:ring-ring">
+            <ComposerPicture className="group-hover:border-mint/50">{site.app.placeholder}</ComposerPicture>
           </Link>
         }
         seeAll={
-          <LinkButton href={DEMO_LINKS.expenses} className="h-[52px]! w-full bg-transparent text-[17px] text-foreground hover:bg-muted lg:h-control! lg:text-[15px]">
-            {site.app.seeAll}
+          <LinkButton href={DEMO_LINKS.expenses} variant="outline" aria-label={bs.home.allLabel} className="-mr-1 rounded-full bg-transparent px-4 text-[15px]">
+            {bs.home.all}
           </LinkButton>
         }
       />

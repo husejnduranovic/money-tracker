@@ -48,7 +48,7 @@ export function BudgetRing({ left, label, size = VIEW, children }: { left: numbe
 }
 
 /** A full circle with one piece per category. */
-export function CategoryRing({ parts, label, size = VIEW, stroke = 10, children }: { parts: { category: Category; amount: number }[]; label: string; size?: number; stroke?: number; children?: ReactNode }) {
+export function CategoryRing({ parts, label, size = VIEW, stroke = 10, space: gap = 6, children }: { parts: { category: Category; amount: number }[]; label: string; size?: number; stroke?: number; space?: number; children?: ReactNode }) {
   return (
     <Ring
       label={label}
@@ -57,7 +57,7 @@ export function CategoryRing({ parts, label, size = VIEW, stroke = 10, children 
       stroke={stroke}
       arcs={(circle) => {
         // The round ends and the space between two pieces. The smallest pieces are drawn as dots, at least this long.
-        const space = stroke + 6;
+        const space = stroke + gap;
         const total = parts.reduce((sum, { amount }) => sum + amount, 0);
         if (total === 0) return [{ color: 'var(--track)', from: 0, length: circle }];
         const wanted = parts.map(({ amount }) => Math.max(space, (circle * amount) / total));

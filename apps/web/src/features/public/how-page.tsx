@@ -4,7 +4,7 @@ import { PillLink } from '@/components/public/pill-link';
 import { Heading, Section } from '@/components/public/section';
 import { site } from '@/text/bs';
 import { Closing } from './home/public-home';
-import { CategoryRingPicture, PreviewPicture, SentencePicture, TypedPicture } from './pictures';
+import { CategoryRingPicture, FRIDAY_ROWS, PreviewPicture, SentencePicture, TypedPicture } from './pictures';
 
 const text = site.how;
 
@@ -15,10 +15,7 @@ export function HowPage() {
     <PreviewPicture
       key="3"
       className="mx-auto max-w-[440px]"
-      rows={[
-        { item: site.demo.items.pizza, amount: 1400 },
-        { item: site.demo.items.juice, amount: 600 },
-      ]}
+      rows={FRIDAY_ROWS}
     />,
     <div key="4" className="piece py-7">
       <CategoryRingPicture className="px-4" />

@@ -25,13 +25,13 @@ const SIZES = {
   lg: 'size-14 [&>svg]:size-7',
 };
 
-/** The coloured circle in front of an expense or a category. */
-export function CategoryIcon({ category, size = 'md', className }: { category: Category; size?: keyof typeof SIZES; className?: string }) {
+/** The round icon of an expense or a category. On a pastel card use the tone "ink": a dark circle with a coloured icon. */
+export function CategoryIcon({ category, size = 'md', tone = 'color', className }: { category: Category; size?: keyof typeof SIZES; tone?: 'color' | 'ink'; className?: string }) {
   const Icon = categoryIcons[category];
   return (
     <span
-      className={cn('grid shrink-0 place-items-center rounded-full', SIZES[size], LIGHT_ICON.includes(category) ? 'text-foreground' : 'text-ink', className)}
-      style={{ background: categoryColor(category) }}
+      className={cn('grid shrink-0 place-items-center rounded-full', SIZES[size], tone === 'color' && (LIGHT_ICON.includes(category) ? 'text-[#f1f5ec]' : 'text-ink'), tone === 'ink' && 'bg-ink', className)}
+      style={tone === 'ink' ? { color: `color-mix(in oklab, ${categoryColor(category)} 82%, white)` } : { background: categoryColor(category) }}
     >
       <Icon strokeWidth={2.4} aria-hidden />
     </span>

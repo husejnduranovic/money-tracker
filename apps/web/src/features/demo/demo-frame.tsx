@@ -3,10 +3,12 @@
 import { FlaskConical, RotateCcw, X } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { AppFrame, ScreenHeader } from '@/components/app/app-frame';
 import type { AppPage } from '@/components/app/app-nav';
 import { GoogleButton } from '@/features/public/google-button';
 import { site } from '@/text/bs';
-import { AppShell } from './app-shell';
+import { SpaceList } from '@/features/session/space-list';
+import { demoSpaces, type DemoSpaceId } from './data';
 import { useDemo } from './demo-provider';
 
 const text = site.demo;
@@ -17,17 +19,15 @@ const action = 'flex h-control shrink-0 items-center gap-2 rounded-full px-3 fon
 
 /** A screen of the demo: the frame of the app with a mark that never goes away. */
 export function DemoFrame({ current, title, detail, children }: { current: AppPage; title: string; detail?: string; children: ReactNode }) {
-  const { changed, reset } = useDemo();
+  const { changed, reset, spaceId, openSpace } = useDemo();
   return (
-    <AppShell
-      title={title}
-      detail={detail}
+    <AppFrame
       current={current}
       pages={PAGES}
       links={DEMO_LINKS}
       banner={
         <div role="note" className="sticky top-0 z-20 border-b border-note-line/60 bg-note text-[14px] leading-5 text-note-text">
-          <div className="mx-auto flex min-h-13 max-w-[430px] items-center gap-1 px-4 md:max-w-[880px] md:px-8 lg:max-w-[1240px]">
+          <div className="mx-auto flex min-h-13 max-w-[1240px] items-center gap-1 px-4 md:px-8">
             <FlaskConical className="mr-2 size-[18px] shrink-0" aria-hidden />
             <p className="flex-1 py-2 text-balance">{text.banner}</p>
             {changed && (
@@ -50,12 +50,18 @@ export function DemoFrame({ current, title, detail, children }: { current: AppPa
         </div>
       }
     >
-      {children}
+      {/* On "Dodaj trošak" the title stands over the single column. */}
+      <div className={current === 'add' ? 'mx-auto max-w-[560px]' : ''}>
+        <ScreenHeader title={title} detail={detail}>
+          <SpaceList spaces={demoSpaces} currentId={spaceId} onChange={(id) => openSpace(id as DemoSpaceId)} />
+        </ScreenHeader>
+        <div className="pt-3">{children}</div>
+      </div>
       {/* The side navigation has this on a computer. */}
-      <div className="mt-10 flex flex-col items-center gap-4 rounded-2xl border border-sage/15 bg-sage/[0.05] p-5 text-center md:flex-row md:justify-between md:text-left lg:hidden">
+      <div className="mt-10 flex flex-col items-center gap-4 rounded-[1.75rem] border border-sage/15 bg-sage/[0.05] p-5 text-center md:flex-row md:justify-between md:text-left lg:hidden">
         <p className="text-[17px]">{text.real}</p>
         <GoogleButton />
       </div>
-    </AppShell>
+    </AppFrame>
   );
 }

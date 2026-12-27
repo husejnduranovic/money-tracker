@@ -1,20 +1,20 @@
-import { amountToInput, eurCentsToFeninga, formatKm, type Category } from '@money-tracker/shared';
-import { CalendarDays, Check, ChevronDown, Download, FileText, Link2, LockKeyhole, Mail, Mic, Pencil, Trash2, UserRound, Users } from 'lucide-react';
+import { eurCentsToFeninga, formatKm, type Category } from '@money-tracker/shared';
+import { CalendarDays, Check, ChevronDown, ChevronRight, CircleAlert, Download, FileText, Link2, LockKeyhole, Mail, Mic, Pencil, Trash2, UserRound, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BigAmount, percentOf } from '@/components/app/amount';
 import { CategoryIcon } from '@/components/app/category-icon';
-import { DayBars, MonthBars, SpendingLine } from '@/components/app/charts';
+import { ComposerPicture } from '@/components/app/composer-picture';
+import { DayBars, MonthBars } from '@/components/app/charts';
 import { Phone, Window } from '@/components/app/frames';
 import { BudgetRing, CategoryRing } from '@/components/app/rings';
 import { Row, SplitBar } from '@/components/app/rows';
-import { Soon } from '@/components/public/soon';
-import { BUDGET, DAYS_IN_MONTH, DAYS_LEFT, decemberExpenses, GOAL, monthTotals, newestFirst, perDay, sum, TODAY, totalsByCategory, totalsByDay, WEEK_START } from '@/features/demo/data';
-import { dayName } from '@/features/demo/home-view';
+import { Tiles } from '@/components/app/tiles';
+import { BUDGET, DAYS_IN_MONTH, DAYS_LEFT, decemberExpenses, GOAL, monthTotals, newestFirst, perDay, sum, summaryOf, TODAY, totalsByCategory, totalsByDay, YESTERDAY } from '@/features/demo/data';
 import { cn } from '@/lib/utils';
-import { bs, expenseCount, site } from '@/text/bs';
+import { bs, dayLabel, dayWithDate, expenseCount, site } from '@/text/bs';
 
-// Pictures for the public pages, made of the app's own pieces and invented data.
-// The text next to each one says the same, so screen readers skip them.
+// Pictures for the public pages, made of the app's own pieces and invented data. When a screen of the app
+// changes, look at its picture here too. The text next to each one says the same, so screen readers skip them.
 
 const text = site.app;
 const categories = totalsByCategory(decemberExpenses);
@@ -81,32 +81,18 @@ export function SentencePicture({ className }: { className?: string }) {
         <span className="w-px bg-linear-to-b from-sage/40 to-sage/10" />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Row small category="food" title={site.demo.items.pizza} detail="25.12." amount={1400} className="piece px-4 py-3" />
+        <Row small category="food" title={site.demo.items.pizza} detail="25.12.2026." amount={1400} className="piece px-4 py-3" />
         <Row small category="drinks" title={site.demo.items.juice} detail={text.times(2, formatKm(300))} amount={600} className="piece px-4 py-3" />
       </div>
     </Decor>
   );
 }
 
-export function LinePicture({ className }: { className?: string }) {
+/** Danas, Ova sedmica, Ovaj mjesec and Najveća kategorija, as on Početna. */
+export function TilesPicture({ className }: { className?: string }) {
   return (
-    <Decor className={cn('flex flex-col', className)}>
-      <div className="grid grid-cols-[1fr_1fr_1.2fr] gap-2 px-6 md:px-8">
-        {[
-          [text.today, sum(decemberExpenses.filter(({ date }) => date === TODAY))] as const,
-          [bs.home.week, sum(decemberExpenses.filter(({ date }) => date >= WEEK_START))] as const,
-          [bs.home.month, spent] as const,
-        ].map(([label, amount]) => (
-          <div key={label}>
-            <p className="text-[12px] text-muted-foreground sm:text-[13px]">{label}</p>
-            <p className="text-[15px] font-semibold whitespace-nowrap tabular-nums sm:text-[17px]">{formatKm(amount)}</p>
-          </div>
-        ))}
-      </div>
-      <div className="mt-auto flex items-center gap-2 px-6 pt-7 pb-1 text-[13px] text-muted-foreground md:px-8">
-        {site.home.basics.time.chart} <Soon />
-      </div>
-      <SpendingLine days={days} daysInMonth={DAYS_IN_MONTH} className="h-40 border-b-0 md:h-44" />
+    <Decor className={className}>
+      <Tiles totals={summaryOf(decemberExpenses)} className="grid-cols-2! gap-2.5" />
     </Decor>
   );
 }
@@ -166,7 +152,7 @@ export function DevicesPicture({ className }: { className?: string }) {
       <Window title={bs.nav.expenses} className="absolute top-0 left-6 w-[30rem] md:left-8">
         <div className="px-4 pt-2 pb-4">
           {latest.slice(0, 5).map(({ id, item, date, category, amount }) => (
-            <Row key={id} small category={category} title={item} detail={dayName(date)} amount={amount} />
+            <Row key={id} small category={category} title={item} detail={dayLabel(date, TODAY)} amount={amount} />
           ))}
         </div>
       </Window>
@@ -216,7 +202,7 @@ export function PrivacyPicture({ className }: { className?: string }) {
         {newestFirst(decemberExpenses)
           .slice(0, 4)
           .map(({ id, item, date, category, amount }) => (
-            <Row key={id} small category={category} title={item} detail={dayName(date)} amount={amount} />
+            <Row key={id} small category={category} title={item} detail={dayLabel(date, TODAY)} amount={amount} />
           ))}
       </div>
     </Decor>
@@ -235,7 +221,7 @@ export function PrivateRowsPicture({ className }: { className?: string }) {
       {newestFirst(decemberExpenses)
         .slice(0, 3)
         .map(({ id, item, date, category, amount }) => (
-          <Row key={id} small category={category} title={item} detail={dayName(date)} amount={amount} />
+          <Row key={id} small category={category} title={item} detail={dayLabel(date, TODAY)} amount={amount} />
         ))}
     </Decor>
   );
@@ -268,7 +254,7 @@ export function ListPicture({ className, csv = true }: { className?: string; csv
                 <Pill className="h-10 bg-primary text-primary-foreground">{bs.common.save}</Pill>
               </div>
             ) : (
-              <Row key={id} small category={category} title={item} detail={`${dayName(date)} · ${bs.categories[category]}`} amount={amount}>
+              <Row key={id} small category={category} title={item} detail={`${dayLabel(date, TODAY)} · ${bs.categories[category]}`} amount={amount}>
                 <span className="ml-2 flex gap-3 text-muted-foreground">
                   <Pencil className="size-4" />
                   <Trash2 className="size-4" />
@@ -356,43 +342,93 @@ export function BudgetPicture({ className, goal = true }: { className?: string; 
 /** The field on "Dodaj trošak" with a sentence in it. */
 export function TypedPicture({ className }: { className?: string }) {
   return (
-    <Decor className={cn('piece p-5', className)}>
-      <p className="pb-2 text-[13px] text-muted-foreground">{bs.add.text}</p>
-      <div className="min-h-28 rounded-xl border border-mint/50 bg-ink/60 p-4 text-xl">
-        {site.demo.sentences.friday}
-        <span className="ml-0.5 inline-block h-5 w-0.5 translate-y-0.5 bg-mint" />
-      </div>
-      <Pill className="mt-4 h-11 w-full bg-primary text-[15px] text-primary-foreground">{bs.add.read}</Pill>
+    <Decor className={className}>
+      <ComposerPicture filled>
+        <span className="text-foreground">{site.demo.sentences.friday}</span>
+        <span className="ml-0.5 inline-block h-6 w-0.5 translate-y-1 bg-mint" />
+      </ComposerPicture>
     </Decor>
   );
 }
 
-const MISSING = [
-  { item: site.demo.items.coffee, amount: 200 },
-  { item: site.demo.items.cinema, amount: null },
+export interface PictureRow {
+  item: string;
+  category: Category;
+  detail: string;
+  amount: number | null;
+}
+
+const MISSING: PictureRow[] = [
+  { item: site.demo.items.coffee, category: 'drinks', detail: dayWithDate(TODAY, TODAY), amount: 200 },
+  { item: site.demo.items.cinema, category: 'entertainment', detail: dayWithDate(TODAY, TODAY), amount: null },
 ];
 
-/** The preview before saving. Without "rows": what comes out of "kafa 2, kino", where one amount is missing. */
-export function PreviewPicture({ className, rows = MISSING }: { className?: string; rows?: { item: string; amount: number | null }[] }) {
+/** The card with what came out of a sentence, as the app shows it before saving. */
+export function ResultPicture({ rows = MISSING, waits, className }: { rows?: PictureRow[]; waits?: { card: string; press: string }; className?: string }) {
+  const wait = (time?: string) => (time ? { ['--wait' as string]: time } : undefined);
   return (
-    <Decor className={cn('piece p-5', className)}>
-      <p className="text-[17px] font-medium">{bs.add.preview}</p>
-      <p className="pt-0.5 pb-4 text-[13px] text-muted-foreground">{bs.add.previewText}</p>
-      <div className="flex flex-col gap-3">
-        {rows.map(({ item, amount }) => (
-          <div key={item} className={cn('grid grid-cols-[1.3fr_1fr] gap-3 rounded-xl border p-3.5', amount === null && 'border-note-line bg-note/40')}>
-            <Box label={bs.expenses.item}>{item}</Box>
-            <Box label={bs.expenses.amount}>
-              {amount === null ? <span className="h-4 w-px bg-mint" /> : amountToInput(amount)} <span className="text-muted-foreground">KM</span>
-            </Box>
-            {amount === null && <p className="col-span-2 text-[13px] text-note-text">{bs.add.problems.amount}</p>}
+    <div className={cn('pastel flex flex-col bg-pastel-mint p-3', waits && 'appear', className)} style={wait(waits?.card)}>
+      <div className="px-2 pt-1.5 pb-3">
+        <p className="text-[15px] font-medium">{bs.add.preview}</p>
+        <BigAmount amount={sum(rows.map(({ amount }) => ({ amount: amount ?? 0 })))} className="pt-1.5 text-[42px] leading-none" />
+        <p className="pt-1.5 text-[13px] text-muted-foreground">
+          {expenseCount(rows.length)}
+          {rows.some(({ amount }) => amount === null) && <span className="font-medium text-foreground">. {bs.add.totalIncomplete}</span>}
+        </p>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        {rows.map(({ item, category, detail, amount }) => (
+          <div key={item} className={cn('rounded-[1.125rem]', amount === null ? 'bg-note ring-1 ring-note-line/60' : 'bg-background')}>
+            <div className="flex items-center gap-2.5 px-2.5 py-2.5">
+              <CategoryIcon category={category} tone="ink" size="sm" className="size-9" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] leading-5 font-medium">
+                  {item} <span className="text-[12px] font-normal text-muted-foreground">{bs.categories[category]}</span>
+                </span>
+                <span className="block text-[12px] leading-4 text-muted-foreground">{detail}</span>
+              </span>
+              {amount !== null && <span className="text-[15px] font-semibold whitespace-nowrap tabular-nums">{formatKm(amount)}</span>}
+              <ChevronRight className="-mr-1 size-4 text-muted-foreground" />
+            </div>
+            {amount === null && (
+              <div className="flex items-center gap-2 px-3 pb-3 text-[13px] font-medium text-note-text">
+                <CircleAlert className="size-4 shrink-0" />
+                <span className="flex-1">{bs.add.problems.amount}</span>
+                <span className="flex h-9 w-24 items-center justify-between rounded-lg border border-input bg-white/70 px-2.5 text-muted-foreground">
+                  <span className="h-4 w-px bg-foreground" /> KM
+                </span>
+              </div>
+            )}
           </div>
         ))}
       </div>
-      <Pill className="mt-4 h-11 w-full bg-primary text-[15px] text-primary-foreground">{bs.common.save}</Pill>
+      <p className={cn('mt-3 grid h-12 place-items-center rounded-full bg-primary text-[15px] font-medium text-primary-foreground', waits && 'press')} style={wait(waits?.press)}>
+        {bs.common.save}
+      </p>
+    </div>
+  );
+}
+
+/** The same card on the public pages. Without "rows": "kafa 2, kino", where one amount is missing. */
+export function PreviewPicture({ className, rows }: { className?: string; rows?: PictureRow[] }) {
+  return (
+    <Decor className={className}>
+      <ResultPicture rows={rows} />
     </Decor>
   );
 }
+
+/** What comes out of "u petak pizza 14 i 2 soka po 3". */
+export const FRIDAY_ROWS: PictureRow[] = [
+  { item: site.demo.items.pizza, category: 'food', detail: '25.12.2026.', amount: 1400 },
+  { item: site.demo.items.juice, category: 'drinks', detail: `25.12.2026. · ${bs.add.calculation('2', formatKm(300))}`, amount: 600 },
+];
+
+/** What comes out of "jučer burek 5 i kafa 2". */
+export const YESTERDAY_ROWS: PictureRow[] = [
+  { item: site.demo.items.burek, category: 'food', detail: dayWithDate(YESTERDAY, TODAY), amount: 500 },
+  { item: site.demo.items.coffee, category: 'drinks', detail: dayWithDate(YESTERDAY, TODAY), amount: 200 },
+];
 
 export function ManualPicture({ className }: { className?: string }) {
   return (
@@ -411,24 +447,6 @@ export function ManualPicture({ className }: { className?: string }) {
       <Box label={bs.expenses.date}>
         27.12.2026. <CalendarDays className="size-4 text-muted-foreground" />
       </Box>
-    </Decor>
-  );
-}
-
-export function TotalsPicture({ className }: { className?: string }) {
-  const totals = [
-    [bs.home.today, sum(decemberExpenses.filter(({ date }) => date === TODAY))],
-    [bs.home.week, sum(decemberExpenses.filter(({ date }) => date >= WEEK_START))],
-    [bs.home.month, spent],
-  ] as const;
-  return (
-    <Decor className={cn('flex flex-col gap-3', className)}>
-      {totals.map(([label, amount], index) => (
-        <div key={label} className="piece flex items-center justify-between gap-3 px-5 py-4">
-          <span className="text-[15px] text-muted-foreground">{label}</span>
-          <span className={cn('font-semibold tracking-tight tabular-nums', index === 2 ? 'text-2xl text-pale' : 'text-xl')}>{formatKm(amount)}</span>
-        </div>
-      ))}
     </Decor>
   );
 }
@@ -454,14 +472,14 @@ export function CsvPicture({ className }: { className?: string }) {
   return (
     <Decor className={cn('relative', className)}>
       <div className="piece overflow-clip text-[13px]">
-        <div className="grid grid-cols-[1fr_1.4fr_1.1fr_.9fr] gap-2 bg-secondary px-4 py-2.5 font-medium">
+        <div className="grid grid-cols-[1.25fr_1.3fr_1fr_.8fr] gap-2 bg-secondary px-4 py-2.5 font-medium">
           {[bs.expenses.date, bs.expenses.item, bs.expenses.category, 'KM'].map((name) => (
             <span key={name}>{name}</span>
           ))}
         </div>
         {decemberExpenses.slice(0, 5).map(({ id, date, item, category, amount }) => (
-          <div key={id} className="grid grid-cols-[1fr_1.4fr_1.1fr_.9fr] gap-2 border-t px-4 py-2.5 text-muted-foreground tabular-nums">
-            <span>{dayName(date)}</span>
+          <div key={id} className="grid grid-cols-[1.25fr_1.3fr_1fr_.8fr] gap-2 border-t px-4 py-2.5 text-muted-foreground tabular-nums">
+            <span>{dayLabel(date, TODAY)}</span>
             <span className="truncate text-foreground">{item}</span>
             <span className="truncate">{bs.categories[category]}</span>
             <span>{formatKm(amount).replace(' KM', '')}</span>

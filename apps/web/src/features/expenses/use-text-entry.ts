@@ -1,9 +1,10 @@
 'use client';
 
 import { suggestionsSchema, type Suggestions } from '@money-tracker/shared';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { failureCode, request, type FailureCode } from '@/lib/api';
 import { useAction } from '@/lib/use-action';
+import { useEntryText } from './entry-text';
 
 /** The API answers within 25 seconds, also when it has to ask the AI twice. */
 const TIMEOUT_MS = 30_000;
@@ -18,7 +19,7 @@ export type Step =
 
 /** From the text to the preview, or to the manual form. The text stays until its expenses are saved. */
 export function useTextEntry() {
-  const [text, setText] = useState('');
+  const { text, setText, takeRequest } = useEntryText();
   const [step, setStep] = useState<Step>({ name: 'text' });
   const { busy, error, run, clearError } = useAction();
 
@@ -50,6 +51,12 @@ export function useTextEntry() {
       }
     });
   }
+
+  // Sent from the field on Početna. The newest "read" is needed, but only when the page opens.
+  const readRef = useRef(read);
+  useEffect(() => {
+    if (takeRequest()) void readRef.current();
+  }, [takeRequest]);
 
   return { text, changeText, step, open, read, busy, error };
 }

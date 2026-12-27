@@ -91,10 +91,10 @@ describe('draftOfSuggestion', () => {
 describe('totalOf', () => {
   it('adds up in KM', () => {
     const euros = { ...draft, amount: '15', currency: 'EUR' as const };
-    expect(totalOf([draft, euros])).toEqual({ total: '32,34 KM', complete: true });
+    expect(totalOf([draft, euros])).toEqual({ sum: 3234, total: '32,34 KM', complete: true });
   });
 
   it('says when an amount is missing', () => {
-    expect(totalOf([draft, { ...draft, amount: '' }])).toEqual({ total: '3,00 KM', complete: false });
+    expect(totalOf([draft, { ...draft, amount: '' }])).toEqual({ sum: 300, total: '3,00 KM', complete: false });
   });
 });

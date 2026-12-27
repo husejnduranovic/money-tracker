@@ -74,10 +74,10 @@ export function understoodAmount(draft: ExpenseDraft): string | null {
 }
 
 /** The sum of all rows with a clear amount, and whether some rows are missing from it. */
-export function totalOf(drafts: ExpenseDraft[]): { total: string; complete: boolean } {
+export function totalOf(drafts: ExpenseDraft[]): { sum: number; total: string; complete: boolean } {
   const amounts = drafts.map(feningaOf);
   const sum = amounts.reduce<number>((total, amount) => total + (amount ?? 0), 0);
-  return { total: formatKm(sum), complete: !amounts.includes(null) };
+  return { sum, total: formatKm(sum), complete: !amounts.includes(null) };
 }
 
 function amountProblem(text: string): string {

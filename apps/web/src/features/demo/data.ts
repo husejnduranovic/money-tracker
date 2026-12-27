@@ -1,4 +1,5 @@
 import type { Category } from '@money-tracker/shared';
+import { bs, site } from '@/text/bs';
 
 // Invented data for the demo, the pictures on the public pages and the design previews.
 // Amounts are in feninga, as in the real app.
@@ -9,7 +10,12 @@ export interface DemoExpense {
   item: string;
   category: Category;
   amount: number;
+  space: DemoSpaceId;
+  /** Who added it. Only in groups. */
+  by?: string;
 }
+
+export type DemoSpaceId = 'privatno' | 'kuca' | 'dvoje';
 
 /** The demo always takes place on this day, a Sunday. */
 export const TODAY = '2026-12-27';
@@ -20,7 +26,7 @@ export const DAYS_LEFT = 5; // today is one of them
 export const BUDGET = 110_000;
 export const GOAL = 15_000;
 
-type Row = [day: number, item: string, category: Category, amount: number];
+type Row = [day: number, item: string, category: Category, amount: number, by?: string];
 
 const december: Row[] = [
   [1, 'Kafa', 'drinks', 250],
@@ -93,14 +99,68 @@ const november: Row[] = [
   [30, 'Gorivo', 'transport', 5000],
 ];
 
-const toExpenses = (month: string, rows: Row[]): DemoExpense[] =>
-  rows.map(([day, item, category, amount], index) => {
+const { amra, emir, lejla } = site.app.groups.people;
+
+const houseDecember: Row[] = [
+  [1, 'Kirija', 'bills', 45000, emir],
+  [3, 'Namirnice', 'food', 8640, amra],
+  [6, 'Deterdžent', 'shopping', 1240, amra],
+  [9, 'Grijanje', 'bills', 14600, emir],
+  [13, 'Namirnice', 'food', 7315, emir],
+  [17, 'Sveske', 'shopping', 2360, amra],
+  [20, 'Pijaca', 'food', 3180, amra],
+  [23, 'Namirnice', 'food', 9490, emir],
+  [26, 'Hljeb i mlijeko', 'food', 580, amra],
+];
+const houseNovember: Row[] = [
+  [1, 'Kirija', 'bills', 45000, emir],
+  [5, 'Namirnice', 'food', 7925, amra],
+  [12, 'Grijanje', 'bills', 8800, emir],
+  [21, 'Namirnice', 'food', 8260, emir],
+];
+const coupleDecember: Row[] = [
+  [6, 'Kino', 'entertainment', 1400, lejla],
+  [12, 'Večera', 'food', 4650, amra],
+  [19, 'Gorivo za izlet', 'transport', 5000, lejla],
+  [20, 'Ručak na Vlašiću', 'food', 3850, amra],
+];
+
+const toExpenses = (space: DemoSpaceId, month: string, rows: Row[]): DemoExpense[] =>
+  rows.map(([day, item, category, amount, by], index) => {
     const date = `${month}-${String(day).padStart(2, '0')}`;
-    return { id: `${date}-${index}`, date, item, category, amount };
+    return { id: `${space}-${date}-${index}`, date, item, category, amount, space, by };
   });
 
-export const decemberExpenses = toExpenses('2026-12', december);
-export const demoExpenses = [...toExpenses('2026-11', november), ...decemberExpenses];
+/** The private expenses of December. The pictures on the public pages use them too. */
+export const decemberExpenses = toExpenses('privatno', '2026-12', december);
+export const demoExpenses = [
+  ...toExpenses('privatno', '2026-11', november),
+  ...toExpenses('kuca', '2026-11', houseNovember),
+  ...decemberExpenses,
+  ...toExpenses('kuca', '2026-12', houseDecember),
+  ...toExpenses('dvoje', '2026-12', coupleDecember),
+];
+
+export const demoSpaces: { id: DemoSpaceId; type: 'private' | 'group'; name: string }[] = [
+  { id: 'privatno', type: 'private', name: bs.spaces.private },
+  { id: 'kuca', type: 'group', name: site.app.groups.family },
+  { id: 'dvoje', type: 'group', name: site.app.groups.couple },
+];
+
+export const inSpace = (list: DemoExpense[], space: DemoSpaceId) => list.filter((expense) => expense.space === space);
+
+/** Danas, Ova sedmica, Ovaj mjesec and the categories, as the real API gives them. */
+export function summaryOf(list: DemoExpense[]) {
+  const month = inMonth(list, TODAY.slice(0, 7));
+  const categories = totalsByCategory(month);
+  return {
+    today: sum(month.filter(({ date }) => date === TODAY)),
+    week: sum(list.filter(({ date }) => date >= WEEK_START && date <= TODAY)),
+    month: sum(month),
+    categories,
+    largest: categories[0],
+  };
+}
 
 export const sum = (list: { amount: number }[]) => list.reduce((total, { amount }) => total + amount, 0);
 
@@ -147,6 +207,6 @@ export const monthTotals = [
   { month: 7, amount: 114_890 },
   { month: 8, amount: 96_820 },
   { month: 9, amount: 103_470 },
-  { month: 10, amount: sum(inMonth(demoExpenses, '2026-11')) },
+  { month: 10, amount: sum(inMonth(inSpace(demoExpenses, 'privatno'), '2026-11')) },
   { month: 11, amount: sum(decemberExpenses) },
 ];

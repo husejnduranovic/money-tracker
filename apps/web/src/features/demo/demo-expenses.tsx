@@ -1,6 +1,6 @@
 'use client';
 
-import { addMonths, categorySchema, formatDate, formatKm, type Category } from '@money-tracker/shared';
+import { addMonths, categorySchema, formatKm, type Category } from '@money-tracker/shared';
 import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { BigAmount, percentOf } from '@/components/app/amount';
@@ -9,8 +9,8 @@ import { Field } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { amountToDraft, DemoEdit } from './demo-edit';
-import { bs, expenseCount, site } from '@/text/bs';
-import { inMonth, sum, TODAY, totalsByCategory, YESTERDAY, type DemoExpense } from './data';
+import { bs, dayLabel, expenseCount, site } from '@/text/bs';
+import { inMonth, sum, TODAY, totalsByCategory, type DemoExpense } from './data';
 import { DemoFrame } from './demo-frame';
 import { useDemo } from './demo-provider';
 import { byDay } from './list';
@@ -19,7 +19,7 @@ const text = site.demo;
 const FIRST = '2026-11';
 const LAST = '2026-12';
 
-const dayTitle = (date: string) => (date === TODAY ? site.app.today : date === YESTERDAY ? site.app.yesterday : formatDate(date));
+const dayTitle = (date: string) => dayLabel(date, TODAY);
 const editButtonId = (id: string) => `promijeni-${id}`;
 
 export function DemoExpenses() {
@@ -149,7 +149,7 @@ export function DemoExpenses() {
                             }}
                             className="group flex min-w-0 flex-1 items-center rounded-2xl pl-4 text-left outline-none hover:bg-sage/[0.05] focus-visible:ring-3 focus-visible:ring-ring"
                           >
-                            <Row category={expense.category} title={expense.item} detail={bs.categories[expense.category]} amount={expense.amount} className="min-w-0 flex-1 py-3" />
+                            <Row category={expense.category} title={expense.item} detail={[bs.categories[expense.category], expense.by].filter(Boolean).join(' · ')} amount={expense.amount} className="min-w-0 flex-1 py-3" />
                             <Pencil className="mx-3 size-[18px] shrink-0 text-muted-foreground group-hover:text-mint" aria-hidden />
                           </button>
                           <Button variant="ghost" size="icon" className="hidden rounded-full text-muted-foreground hover:text-destructive md:inline-flex" aria-label={text.remove(expense.item)} onClick={() => erase(expense)}>

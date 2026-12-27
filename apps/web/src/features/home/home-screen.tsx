@@ -1,73 +1,166 @@
 'use client';
 
-import { expensePageSchema, formatKm, summarySchema } from '@money-tracker/shared';
+import { expensePageSchema, formatDate, formatKm, summarySchema, weekday, type SpaceSummary } from '@money-tracker/shared';
+import { useRouter } from 'next/navigation';
+import { ScreenHeader } from '@/components/app/app-frame';
+import { Chip, Composer } from '@/components/app/composer';
+import { SpaceCard, SpaceCards, type CardSpace } from '@/components/app/space-cards';
+import { CategoryBars, Tiles } from '@/components/app/tiles';
 import { LinkButton } from '@/components/link-button';
-import { Empty, LoadError, Loading } from '@/components/message';
+import { ErrorMessage, LoadError, Skeleton } from '@/components/message';
+import { useEntryText } from '@/features/expenses/entry-text';
 import { ExpenseRow } from '@/features/expenses/expense-row';
-import { useCurrentSpace } from '@/features/session/session';
-import { SpaceSwitcher } from '@/features/session/space-switcher';
+import { spaceName, useCurrentSpace, useMe } from '@/features/session/session';
+import { SpaceList } from '@/features/session/space-list';
+import { useSwitchSpace } from '@/features/session/use-switch-space';
 import { useApi } from '@/lib/use-api';
+import { useToday } from '@/lib/use-today';
 import { bs } from '@/text/bs';
+import { HomeSection, HomeView } from './home-view';
+
+const summaryPath = (spaceId: string) => `/spaces/${spaceId}/summary`;
 
 export function HomeScreen() {
+  const { spaces } = useMe();
   const space = useCurrentSpace();
+  const today = useToday();
+  const { change, error: switchError } = useSwitchSpace();
+  const summary = useApi(summarySchema, summaryPath(space.id));
+  const latest = useApi(expensePageSchema, `/spaces/${space.id}/expenses?limit=5`);
+
+  const cards = spaces.map((one) => ({ id: one.id, type: one.type, name: spaceName(one) }));
+  const { data } = summary;
+  const isNew = latest.data?.expenses.length === 0;
+  const failed = !data && summary.error !== undefined;
+  const month = bs.months[Number(today.slice(5, 7)) - 1] ?? '';
+
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
-      <h1 className="text-2xl font-semibold">{bs.home.title}</h1>
-      <SpaceSwitcher />
-      <Totals spaceId={space.id} />
-      <Latest spaceId={space.id} isGroup={space.type === 'group'} />
-    </div>
+    <>
+      <ScreenHeader title={bs.home.title} detail={`${bs.weekdays[weekday(today)]}, ${formatDate(today)}`}>
+        <SpaceList spaces={cards} currentId={space.id} onChange={change} />
+      </ScreenHeader>
+      <ErrorMessage error={switchError} />
+      <div className="pt-3">
+        <HomeView
+          cards={
+            <SpaceCards
+              spaces={cards}
+              currentId={space.id}
+              onChange={change}
+              peek={(one) => <PeekTotal spaceId={one.id} />}
+              front={(one) => (
+                <SpaceCard space={one} month={month} spent={data?.month} categories={data?.selected.categories ?? []}>
+                  {failed && <LoadError error={summary.error} retry={() => void Promise.all([summary.mutate(), latest.mutate()])} />}
+                </SpaceCard>
+              )}
+            />
+          }
+          entry={<Entry isNew={isNew} />}
+          tiles={!isNew && !failed && <Tiles totals={data && { today: data.today, week: data.week, month: data.month, largest: data.selected.categories[0] }} />}
+        >
+          {isNew ? (
+            <Empty space={space} />
+          ) : (
+            <>
+              <HomeSection
+                title={bs.home.latest}
+                action={
+                  latest.data && (
+                    <LinkButton href="/troskovi" variant="outline" aria-label={bs.home.allLabel} className="-mr-1 rounded-full bg-transparent px-4 text-[15px]">
+                      {bs.home.all}
+                    </LinkButton>
+                  )
+                }
+              >
+                {!latest.data && (latest.error ? <LoadError error={latest.error} retry={() => void latest.mutate()} /> : <Skeleton rows={5} />)}
+                <ul>
+                  {latest.data?.expenses.map((expense) => (
+                    <li key={expense.id}>
+                      <ExpenseRow expense={expense} showAuthor={space.type === 'group'} today={today} />
+                    </li>
+                  ))}
+                </ul>
+              </HomeSection>
+              {!failed && (
+                <HomeSection title={bs.expenses.byCategory}>
+                  {!data ? (
+                    <Skeleton rows={4} />
+                  ) : data.selected.categories.length === 0 ? (
+                    <p className="py-4 text-muted-foreground">{bs.home.nothingYet}</p>
+                  ) : (
+                    <div className="pt-3">
+                      <CategoryBars categories={data.selected.categories} total={data.selected.total} />
+                    </div>
+                  )}
+                </HomeSection>
+              )}
+            </>
+          )}
+        </HomeView>
+      </div>
+    </>
   );
 }
 
-function Totals({ spaceId }: { spaceId: string }) {
-  const { data, error, mutate } = useApi(summarySchema, `/spaces/${spaceId}/summary`);
-  if (!data) return error ? <LoadError error={error} retry={() => void mutate()} /> : <Loading />;
+/** The month's total on a card behind. Without an answer it stays empty. */
+function PeekTotal({ spaceId }: { spaceId: CardSpace['id'] }) {
+  const { data } = useApi(summarySchema, summaryPath(spaceId));
+  return data ? formatKm(data.month) : null;
+}
+
+/** The field for a sentence. "Dodaj trošak" opens with the same text, reads it and shows the preview. */
+function Entry({ isNew }: { isNew: boolean }) {
+  const router = useRouter();
+  const { text, setText, askToRead } = useEntryText();
   return (
-    <dl className="grid grid-cols-2 gap-3">
-      <div className="col-span-2 rounded-lg border p-4">
-        <dt className="text-sm text-muted-foreground">{bs.home.today}</dt>
-        <dd className="text-2xl font-semibold wrap-anywhere">{formatKm(data.today)}</dd>
-      </div>
-      <div className="rounded-lg border p-4">
-        <dt className="text-sm text-muted-foreground">{bs.home.week}</dt>
-        <dd className="font-semibold wrap-anywhere">{formatKm(data.week)}</dd>
-      </div>
-      <div className="rounded-lg border p-4">
-        <dt className="text-sm text-muted-foreground">{bs.home.month}</dt>
-        <dd className="font-semibold wrap-anywhere">{formatKm(data.month)}</dd>
-      </div>
-    </dl>
+    <>
+      <Composer
+        label={bs.add.text}
+        sendLabel={bs.add.read}
+        compact
+        hint={bs.add.textHint}
+        examples={bs.add.examples}
+        value={text}
+        onChange={setText}
+        onSubmit={() => {
+          if (text.trim() === '') return;
+          askToRead();
+          router.push('/dodaj');
+        }}
+      />
+      {isNew && (
+        <div role="group" aria-label={bs.home.empty.examplesLabel} className="flex flex-wrap gap-x-2 pt-2 pl-1">
+          {bs.home.empty.examples.map((example) => (
+            <Chip key={example} active={text === example} onClick={() => setText(example)}>
+              {example}
+            </Chip>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
-function Latest({ spaceId, isGroup }: { spaceId: string; isGroup: boolean }) {
-  const { data, error, mutate } = useApi(expensePageSchema, `/spaces/${spaceId}/expenses?limit=5`);
+/** For someone without expenses: what will be here, as the empty shapes of it. */
+function Empty({ space }: { space: SpaceSummary }) {
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="font-medium">{bs.home.latest}</h2>
-      {!data && (error ? <LoadError error={error} retry={() => void mutate()} /> : <Loading />)}
-      {data?.expenses.length === 0 && (
-        <>
-          <Empty>{bs.home.empty}</Empty>
-          <LinkButton href="/dodaj">{bs.expenses.addTitle}</LinkButton>
-        </>
-      )}
-      {data && data.expenses.length > 0 && (
-        <>
-          <ul className="divide-y">
-            {data.expenses.map((expense) => (
-              <li key={expense.id}>
-                <ExpenseRow expense={expense} showAuthor={isGroup} showDate />
-              </li>
-            ))}
-          </ul>
-          <LinkButton href="/troskovi" variant="outline">
-            {bs.home.all}
-          </LinkButton>
-        </>
-      )}
+    <section className="flex flex-col gap-6 rounded-[1.75rem] border border-sage/15 bg-card/60 p-6 @2xl:col-span-12 @2xl:grid @2xl:grid-cols-2 @2xl:items-center @2xl:p-8">
+      <div>
+        <h2 className="text-xl leading-7 font-medium tracking-[-0.015em]">{space.type === 'group' ? bs.home.empty.group : bs.home.empty.title}</h2>
+        <p className="max-w-[40ch] pt-2 text-[17px] leading-7 text-pretty text-muted-foreground">{bs.home.empty.text}</p>
+      </div>
+      <div aria-hidden className="flex flex-col gap-4 opacity-80">
+        {['bg-pastel-teal', 'bg-pastel-green', 'bg-pastel-sand'].map((tone, index) => (
+          <div key={tone} className="flex items-center gap-3.5" style={{ opacity: 1 - index * 0.28 }}>
+            <span className={`size-[42px] rounded-full ${tone}`} />
+            <span className="flex flex-1 flex-col gap-2">
+              <span className="h-2.5 rounded-full bg-sage/25" style={{ width: `${60 - index * 12}%` }} />
+              <span className="h-2 w-1/4 rounded-full bg-sage/15" />
+            </span>
+            <span className="h-2.5 w-14 rounded-full bg-sage/25" />
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

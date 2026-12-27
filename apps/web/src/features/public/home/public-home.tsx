@@ -9,7 +9,7 @@ import { Heading, Panel, Points, Section } from '@/components/public/section';
 import { Soon } from '@/components/public/soon';
 import { site } from '@/text/bs';
 import { GoogleButton } from '../google-button';
-import { BudgetPicture, CategoriesPicture, CategoryRingPicture, DevicesPicture, GroupPicture, LinePicture, ListPicture, MonthsPicture, PrivacyPicture, PrivateRowsPicture, SentencePicture } from '../pictures';
+import { BudgetPicture, CategoriesPicture, CategoryRingPicture, DevicesPicture, GroupPicture, ListPicture, MonthsPicture, PrivacyPicture, PrivateRowsPicture, SentencePicture, TilesPicture } from '../pictures';
 import { PublicShell } from '../public-shell';
 import { Hero } from './hero';
 
@@ -68,7 +68,7 @@ function Basics() {
           <SentencePicture className="mt-auto px-6 pb-7 md:px-8 md:pb-9" />
         </Panel>
         <Panel title={time.title} text={time.text} className="md:col-span-2 lg:col-span-5">
-          <LinePicture className="flex-1" />
+          <TilesPicture className="mx-5 mt-auto mb-6 md:mx-6" />
         </Panel>
         <Panel title={categories.title} text={categories.text} className="lg:col-span-4">
           <CategoriesPicture className="mx-6 mt-auto mb-7 md:mx-8" />

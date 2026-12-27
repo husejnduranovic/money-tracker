@@ -1,4 +1,4 @@
-import type { Category, ErrorCode } from '@money-tracker/shared';
+import { addDays, formatDate, type Category, type ErrorCode } from '@money-tracker/shared';
 
 /** All text shown to users. Bosnian, Latin script, ijekavica, informal "ti". */
 export const bs = {
@@ -84,14 +84,29 @@ export const bs = {
     today: 'Danas',
     week: 'Ova sedmica',
     month: 'Ovaj mjesec',
+    largest: 'Najveća kategorija',
+    none: 'Još nema',
+    spentIn: (month: string) => `Potrošeno, ${month}`,
+    mostly: (category: string, percent: string) => `Najviše: ${category}, ${percent}`,
+    ringLabel: (parts: string) => `Po kategorijama: ${parts}`,
+    nothingYet: 'Ovaj mjesec još nema troškova.',
+    more: (count: number, amount: string) => `Još ${count} ${count === 1 ? 'kategorija' : 'kategorije'}, ${amount}`,
     latest: 'Posljednji troškovi',
-    all: 'Svi troškovi',
-    empty: 'Još nema troškova. Dodaj prvi.',
+    all: 'Vidi sve',
+    allLabel: 'Vidi sve troškove',
+    empty: {
+      title: 'Ovdje će biti tvoj mjesec',
+      group: 'Ovdje će biti troškovi grupe',
+      text: 'Napiši prvi trošak u polje iznad. Prije čuvanja sve provjeriš.',
+      examples: ['kafa 2', 'gorivo 60', 'jučer ručak 12'],
+      examplesLabel: 'Probaj s primjerom',
+    },
   },
 
   add: {
     text: 'Napiši troškove',
-    textPlaceholder: 'npr. kafa 3 KM, gorivo 60',
+    /** Typed one after another in the empty field. */
+    examples: ['npr. kafa 3 KM, gorivo 60', 'npr. jučer ručak 12', 'npr. 3 piva po 4'],
     textHint: 'Možeš napisati više troškova odjednom i reći kad su bili, npr. „jučer ručak 12”.',
     read: 'Pretvori u troškove',
     reading: 'Čitam…',
@@ -102,22 +117,27 @@ export const bs = {
     back: 'Nazad na pisanje',
     yourText: 'Tvoj tekst',
     preview: 'Pregled',
-    previewText: 'Još ništa nije sačuvano. Provjeri i po potrebi ispravi.',
+    previewText: 'Još ništa nije sačuvano. Provjeri, a trošak dodirni da ga ispraviš.',
     unusedNumbers: (numbers: string) =>
       `Broj iz teksta koji nije ni u jednom trošku: ${numbers}. Provjeri da li nešto nedostaje.`,
     row: (number: number) => `Trošak ${number}`,
+    done: 'Gotovo',
+    noAmount: 'bez iznosa',
+    amountIn: (currency: string) => `Iznos u ${currency}`,
     remove: 'Ukloni',
     removeLabel: (number: number) => `Ukloni trošak ${number}`,
     calculation: (quantity: string, price: string) => `${quantity} × ${price}`,
     total: 'Ukupno',
     totalIncomplete: 'Bez troškova kojima nedostaje iznos.',
-    saved: (items: string, total: string, space: string) =>
-      `Sačuvano: ${items}. Ukupno ${total} (${space}). Možeš dodati još.`,
+    savedTitle: 'Sačuvano:',
+    monthNow: (space: string) => `Ovaj mjesec, ${space}`,
+    another: 'Dodaj još',
+    home: 'Vidi na početnoj',
     problems: {
       amount: 'Nedostaje iznos. Upiši ga.',
       unconfirmed: 'Nismo sigurni koliki je iznos. Upiši ga.',
       otherCurrency: 'Ovu valutu ne preračunavamo. Upiši iznos u KM.',
-      date: 'Nije jasno koji je dan. Izaberi datum.',
+      date: 'Nije jasno koji je dan. Upiši datum.',
     },
   },
 
@@ -134,8 +154,8 @@ export const bs = {
     equals: (amount: string) => `= ${amount}`,
     category: 'Kategorija',
     date: 'Datum',
-    saved: (item: string, amount: string, space: string) =>
-      `Sačuvano: ${item}, ${amount} (${space}). Možeš dodati još.`,
+    datePlaceholder: '27.12.2026.',
+    openCalendar: 'Otvori kalendar',
     editTitle: 'Uredi trošak',
     editLabel: (item: string) => `Uredi: ${item}`,
     deleteLabel: (item: string) => `Obriši: ${item}`,
@@ -156,7 +176,7 @@ export const bs = {
       amount: 'Upiši iznos veći od nule, npr. 12,50.',
       amountTooLarge: 'Najveći iznos je 1.000.000,00.',
       category: 'Izaberi kategoriju.',
-      date: 'Izaberi datum koji nije u budućnosti.',
+      date: 'Upiši datum kao 27.12.2026., ali ne iz budućnosti.',
       space: 'Izaberi prostor.',
     },
   },
@@ -187,6 +207,8 @@ export const bs = {
     'novembar',
     'decembar',
   ],
+
+  weekdays: ['ponedjeljak', 'utorak', 'srijeda', 'četvrtak', 'petak', 'subota', 'nedjelja'],
 
   groups: {
     title: 'Grupe',
@@ -274,6 +296,18 @@ export function expenseCount(count: number): string {
   const teen = count % 100 >= 11 && count % 100 <= 14;
   if (last === 1 && !teen) return `${count} trošak`;
   return `${count} ${last >= 2 && last <= 4 && !teen ? 'troška' : 'troškova'}`;
+}
+
+/** "Danas", "Jučer", or "24.12.2026." */
+export function dayLabel(date: string, today: string): string {
+  if (date === today) return 'Danas';
+  return date === addDays(today, -1) ? 'Jučer' : formatDate(date);
+}
+
+/** "Jučer, 26.12.2026." For the preview, where the day must be checked. */
+export function dayWithDate(date: string, today: string): string {
+  const label = dayLabel(date, today);
+  return label === formatDate(date) ? label : `${label}, ${formatDate(date)}`;
 }
 
 /**
@@ -573,16 +607,13 @@ export const site = {
     exit: 'Izađi iz dema',
     reset: 'Kreni ispočetka',
     addTitle: 'Dodaj trošak',
-    addText: 'U demu biraš gotove rečenice s gotovim odgovorima. Kad se prijaviš, pišeš svoje.',
-    choose: 'Izaberi rečenicu',
-    chosen: 'Tvoja rečenica',
-    preview: 'Pregled',
-    previewText: 'Još ništa nije dodano. Provjeri, pa dodaj.',
-    empty: 'Izaberi rečenicu i ovdje će se pojaviti troškovi.',
-    confirm: 'Dodaj u demo',
-    added: (items: string, total: string) => `Dodano u demo: ${items}. Ukupno ${total}.`,
+    choose: 'Drugi primjeri',
+    chosen: 'Napiši troškove',
+    show: 'Pokaži troškove',
+    own: 'Svoje rečenice pišeš kad se prijaviš.',
+    previewText: 'Još ništa nije sačuvano.',
     seeHome: 'Vidi na početnoj',
-    another: 'Izaberi drugu',
+    another: 'Još jedan primjer',
     real: 'Želiš upisati svoje troškove?',
     removed: (item: string) => `Obrisano iz dema: ${item}.`,
     undo: 'Vrati',
@@ -604,25 +635,15 @@ export const site = {
   /** Inside the pictures of the app, the demo and the design previews. */
   app: {
     budget: 'Budžet',
-    budgetOf: (amount: string) => `Budžet ${amount}`,
     left: 'Ostalo',
     daysLeft: (days: number) => `još ${days} dana`,
-    budgetLabel: (percent: string, amount: string) => `Ostalo je ${percent} budžeta od ${amount}.`,
     goal: (amount: string) => `Cilj ${amount}: možeš potrošiti `,
     perDay: ' na dan',
-    goalMissed: 'Za ovaj mjesec cilj više nije moguć.',
     spent: 'Potrošeno',
     spentByCategory: 'Potrošeno po kategorijama',
     byDay: 'Po danima',
-    byDayLabel: (from: string, to: string) => `Potrošeno po danima, od ${from} do ${to}`,
-    average: (amount: string) => `prosjek ${amount} na dan`,
-    seeAll: 'Vidi sve',
     today: 'Danas',
-    yesterday: 'Jučer',
-    todayLong: 'nedjelja, 27. decembar',
-    space: 'Prostor: Privatno. Promijeni prostor',
     placeholder: 'npr. kafa 3 KM, gorivo 60',
-    onlyLook: 'Ovo je samo izgled. Trošak se ne čuva.',
     name: 'Naziv',
     total: 'Ukupno',
     times: (quantity: number, price: string) => `${quantity} × ${price}`,
@@ -630,15 +651,12 @@ export const site = {
     inviteUntil: 'Važi do 03.01.2027.',
     link: '/poziv/primjer',
     monthsLabel: 'Ukupno po mjesecima, od jula do decembra',
-    lineLabel: 'Ukupno potrošeno od početka decembra',
     suggestion: 'Kafa vani: dva puta sedmično manje',
     receipt: 'Račun iz trgovine',
     waiting: 'Na čekanju',
     invoice: 'Račun za struju',
     listening: 'Slušam…',
     file: 'troskovi.csv',
-    hidden: 'Drugi ne vide',
-    amountInput: 'Iznos u KM',
     groups: {
       couple: 'Nas dvoje',
       family: 'Kuća',
@@ -708,7 +726,7 @@ export const legal = {
         id: 'claude',
         title: 'Čitanje rečenica',
         text: [
-          'Kad klikneš „Pretvori u troškove”, tekst iz polja šaljemo firmi Anthropic, čiji model Claude vrati prijedlog troškova. Šaljemo samo taj tekst i naša uputstva. Ne šaljemo tvoje ime, email, grupe ni druge troškove. Ako u rečenicu napišeš nečije ime ili drugi lični podatak, i to ide s tekstom.',
+          'Kad pošalješ tekst iz polja „Napiši troškove”, šaljemo ga firmi Anthropic, čiji model Claude vrati prijedlog troškova. Šaljemo samo taj tekst i naša uputstva. Ne šaljemo tvoje ime, email, grupe ni druge troškove. Ako u rečenicu napišeš nečije ime ili drugi lični podatak, i to ide s tekstom.',
           'Rečenicu ne čuvamo u svojoj bazi. Čuvaju se samo troškovi koje potvrdiš. Koliko dugo Anthropic čuva tekst i u kojoj ga zemlji obrađuje: [[provjeriti ugovor i uslove]].',
           'Ako ne želiš da se tekst šalje, koristi ručni unos.',
         ],

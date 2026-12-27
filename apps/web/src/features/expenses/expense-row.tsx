@@ -1,19 +1,20 @@
-import { formatDate, formatKm, type Expense } from '@money-tracker/shared';
+import { formatKm, type Expense } from '@money-tracker/shared';
 import { Pencil, Trash2 } from 'lucide-react';
+import { CategoryIcon } from '@/components/app/category-icon';
 import { Button } from '@/components/ui/button';
-import { bs } from '@/text/bs';
+import { bs, dayLabel } from '@/text/bs';
 
-/** One expense. In a group it also says who added it. */
+/** One expense. In a group it also says who added it. With "today" it also says the day. */
 export function ExpenseRow({
   expense,
   showAuthor,
-  showDate = false,
+  today,
   onEdit,
   onDelete,
 }: {
   expense: Expense;
   showAuthor: boolean;
-  showDate?: boolean;
+  today?: string;
   onEdit?: () => void;
   onDelete?: () => void;
 }) {
@@ -21,35 +22,26 @@ export function ExpenseRow({
   const author = createdBy ? (createdBy.isMe ? bs.common.me : createdBy.name) : bs.common.formerMember;
   const euros = `${formatKm(originalAmount).replace(' KM', '')} ${bs.expenses.currencies.EUR}`;
   const details = [
-    showDate && formatDate(date),
+    today !== undefined && dayLabel(date, today),
     bs.categories[category],
     showAuthor && author,
     originalCurrency === 'EUR' && bs.expenses.entered(euros),
   ].filter((detail) => detail !== false);
 
   return (
-    <div className="flex items-center gap-2 py-2">
+    <div className="flex items-center gap-3.5 py-3">
+      <CategoryIcon category={category} />
       <div className="min-w-0 flex-1">
-        <p className="font-medium wrap-anywhere">{item}</p>
-        <p className="text-sm text-muted-foreground wrap-anywhere">{details.join(' · ')}</p>
+        <p className="line-clamp-3 text-[17px] leading-6 wrap-anywhere">{item}</p>
+        <p className="text-[15px] leading-5 text-muted-foreground wrap-anywhere">{details.join(' · ')}</p>
       </div>
       <p className="font-medium whitespace-nowrap tabular-nums">{formatKm(amount)}</p>
       {onEdit && onDelete && expense.canEdit && (
-        <div className="flex">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={bs.expenses.editLabel(item)}
-            onClick={onEdit}
-          >
+        <div className="-mr-2 flex max-sm:flex-col">
+          <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground" aria-label={bs.expenses.editLabel(item)} onClick={onEdit}>
             <Pencil aria-hidden />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={bs.expenses.deleteLabel(item)}
-            onClick={onDelete}
-          >
+          <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground" aria-label={bs.expenses.deleteLabel(item)} onClick={onDelete}>
             <Trash2 aria-hidden />
           </Button>
         </div>

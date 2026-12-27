@@ -1,15 +1,17 @@
 'use client';
 
-import { formatKm, type Expense } from '@money-tracker/shared';
+import type { Expense } from '@money-tracker/shared';
+import { ArrowLeft, PencilLine } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Field } from '@/components/field';
+import { ScreenHeader } from '@/components/app/app-frame';
+import { Chip, Composer } from '@/components/app/composer';
+import { LinkButton } from '@/components/link-button';
 import { ErrorMessage } from '@/components/message';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { spaceName } from '@/features/session/session';
 import { bs } from '@/text/bs';
 import { ManualExpense } from './manual-expense';
 import { Preview } from './preview';
+import { SavedExpenses } from './saved-expenses';
 import { useSpaceChoice } from './space-choice';
 import { useManualExpense } from './use-manual-expense';
 import { useTextEntry } from './use-text-entry';
@@ -19,95 +21,99 @@ export function AddExpense() {
   const spaceChoice = useSpaceChoice();
   const entry = useTextEntry();
   const manual = useManualExpense(spaceChoice.space);
-  const [savedText, setSavedText] = useState('');
-  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [savedFromText, setSavedFromText] = useState<Expense[] | null>(null);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
   const { step, text } = entry;
+  const saved = step.name === 'text' ? savedFromText : step.name === 'manual' && manual.saved ? [manual.saved] : null;
 
-  function finish(expenses: Expense[]) {
-    const space = spaceChoice.spaces.find(({ id }) => id === expenses[0]?.spaceId);
-    const items = expenses.map(({ item }) => item).join(', ');
-    const total = formatKm(expenses.reduce((sum, { amount }) => sum + amount, 0));
-    setSavedText(bs.add.saved(items, total, space ? spaceName(space) : ''));
-    entry.changeText('');
-    titleRef.current?.focus(); // the preview with the pressed button is gone
+  function addAnother() {
+    setSavedFromText(null);
+    manual.clearSaved();
+    // The manual form focuses its first field itself.
+    if (step.name === 'text') requestAnimationFrame(() => fieldRef.current?.focus());
   }
 
   return (
-    <div className="flex max-w-md flex-col gap-5">
-      <h1 ref={titleRef} tabIndex={-1} className="text-2xl font-semibold outline-none">
-        {bs.expenses.addTitle}
-      </h1>
+    <div className="mx-auto flex max-w-[560px] flex-col gap-4">
+      <ScreenHeader title={bs.expenses.addTitle} />
 
-      {step.name === 'text' && (
+      {saved && (
+        <SavedExpenses key={saved[0]?.id} expenses={saved} space={spaceChoice.spaces.find(({ id }) => id === saved[0]?.spaceId)}>
+          <Button className="h-13! flex-1 rounded-full text-base" onClick={addAnother}>
+            {bs.add.another}
+          </Button>
+          <LinkButton href="/" variant="outline" className="h-13! flex-1 rounded-full bg-transparent text-base">
+            {bs.add.home}
+          </LinkButton>
+        </SavedExpenses>
+      )}
+
+      {!saved && step.name === 'text' && (
         <>
-          <p role="status" className="empty:hidden rounded-lg border p-3 text-sm wrap-anywhere">
-            {savedText}
-          </p>
-          <form
-            noValidate
-            className="flex flex-col gap-5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setSavedText('');
-              void entry.read();
-            }}
+          <Composer
+            fieldRef={fieldRef}
+            label={bs.add.text}
+            sendLabel={bs.add.read}
+            hint={bs.add.textHint}
+            examples={bs.add.examples}
+            value={text}
+            busy={entry.busy}
+            onChange={entry.changeText}
+            onSubmit={() => void entry.read()}
           >
-            <Field label={bs.add.text} hint={bs.add.textHint}>
-              {(field) => (
-                <Textarea
-                  {...field}
-                  value={text}
-                  placeholder={bs.add.textPlaceholder}
-                  readOnly={entry.busy} // the preview must match what is written here
-                  onChange={(event) => entry.changeText(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-                      event.preventDefault();
-                      event.currentTarget.form?.requestSubmit();
-                    }
-                  }}
-                />
-              )}
-            </Field>
-            <p role="status" className="empty:hidden text-sm">
+            <Chip disabled={entry.busy} onClick={() => entry.open({ name: 'manual' })}>
+              <PencilLine className="size-4 text-muted-foreground" aria-hidden /> {bs.add.manual}
+            </Chip>
+          </Composer>
+          <div className="px-3.5">
+            <p role="status" className="text-[15px] leading-6 not-empty:pb-2">
               {entry.busy && bs.add.readingLong}
               {step.nothingFound && bs.add.nothingFound}
             </p>
             <ErrorMessage error={entry.error} />
-            <Button type="submit" disabled={entry.busy || text.trim() === ''}>
-              {entry.busy ? bs.add.reading : bs.add.read}
-            </Button>
-          </form>
-          <Button variant="outline" disabled={entry.busy} onClick={() => entry.open({ name: 'manual' })}>
-            {bs.add.manual}
-          </Button>
+            {!entry.busy && !entry.error && !step.nothingFound && (
+              <p aria-hidden className="text-[15px] leading-6 text-pretty text-muted-foreground">
+                {bs.add.textHint}
+              </p>
+            )}
+          </div>
         </>
       )}
 
       {step.name === 'preview' && (
-        <Preview
-          suggestions={step.suggestions}
-          spaceChoice={spaceChoice}
-          onSaved={finish}
-          onCancel={() => entry.open({ name: 'text' })}
-        />
+        <>
+          <YourText text={text} />
+          <Preview
+            suggestions={step.suggestions}
+            spaceChoice={spaceChoice}
+            onCancel={() => entry.open({ name: 'text' })}
+            onSaved={(expenses) => {
+              setSavedFromText(expenses);
+              entry.changeText('');
+            }}
+          />
+        </>
       )}
 
-      {step.name === 'manual' && (
+      {!saved && step.name === 'manual' && (
         <>
           <ErrorMessage error={step.reason} />
-          {text.trim() !== '' && (
-            <section aria-label={bs.add.yourText} className="rounded-lg border p-3 text-sm">
-              <h2 className="text-muted-foreground">{bs.add.yourText}</h2>
-              <p className="whitespace-pre-wrap wrap-anywhere">{text}</p>
-            </section>
-          )}
-          <Button variant="outline" onClick={() => entry.open({ name: 'text' })}>
-            {bs.add.back}
+          {text.trim() !== '' && <YourText text={text} />}
+          <Button variant="ghost" className="-ml-2 gap-2 self-start rounded-full" onClick={() => entry.open({ name: 'text' })}>
+            <ArrowLeft aria-hidden /> {bs.add.back}
           </Button>
           <ManualExpense form={manual} spaceChoice={spaceChoice} />
         </>
       )}
     </div>
+  );
+}
+
+function YourText({ text }: { text: string }) {
+  return (
+    <section aria-label={bs.add.yourText} className="glass px-5 py-4">
+      <h2 className="text-[15px] text-muted-foreground">{bs.add.yourText}</h2>
+      <p className="pt-1 text-lg leading-7 whitespace-pre-wrap wrap-anywhere">{text}</p>
+    </section>
   );
 }

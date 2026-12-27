@@ -12,12 +12,14 @@ export function Field({
   label,
   hint,
   problem,
+  problemClass = 'text-destructive',
   className = '',
   children,
 }: {
   label: string;
   hint?: ReactNode;
   problem?: string;
+  problemClass?: string;
   className?: string;
   children: (props: FieldProps) => ReactNode;
 }) {
@@ -33,7 +35,7 @@ export function Field({
         'aria-describedby': note ? noteId : undefined,
       })}
       {note && (
-        <p id={noteId} className={`text-sm ${problem ? 'text-destructive' : 'text-muted-foreground'}`}>
+        <p id={noteId} className={`text-sm ${problem ? problemClass : 'text-muted-foreground'}`}>
           {note}
         </p>
       )}

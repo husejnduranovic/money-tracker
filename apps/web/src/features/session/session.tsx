@@ -55,7 +55,7 @@ function Session({ children }: { children: ReactNode }) {
     <SessionContext value={me}>
       {/* The page stays open when the login expires, so that nothing typed is lost. */}
       {loggedOut && (
-        <p role="alert" className="border-b bg-muted px-4 py-3 text-sm">
+        <p role="alert" className="relative z-20 border-b bg-muted px-4 py-3 text-sm lg:pl-64">
           {bs.session.expired}{' '}
           <a href="/api/auth/google" target="_blank" className="font-medium underline">
             {bs.session.loginAgain}

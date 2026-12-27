@@ -22,7 +22,7 @@ export function WelcomePreview() {
   }
 
   return (
-    <div className="design relative flex min-h-dvh flex-col overflow-x-clip bg-background text-foreground antialiased">
+    <div className="relative flex min-h-dvh flex-col overflow-x-clip">
       <div aria-hidden className="absolute inset-0 overflow-clip">
         <div className="glow-ring top-[6.5rem] left-1/2 w-[1100px] -translate-x-1/2 md:top-[2.5rem] md:w-[1700px]" />
       </div>
@@ -83,7 +83,7 @@ export function WelcomePreview() {
         <p className="mx-auto mt-10 flex max-w-[44ch] items-center gap-3 text-left text-[15px] leading-6 text-foreground/80">
           <Users className="size-5 shrink-0 text-mint" aria-hidden /> {text.group}
         </p>
-        <LinkButton href="/design" className="mx-auto mt-4 bg-transparent px-5 text-[15px] text-foreground hover:bg-muted">
+        <LinkButton href="/demo" className="mx-auto mt-4 bg-transparent px-5 text-[15px] text-foreground hover:bg-muted">
           {text.later}
         </LinkButton>
       </main>
