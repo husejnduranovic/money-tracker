@@ -1,6 +1,7 @@
 import { categorySchema, MAX_ITEM_LENGTH, MAX_ROWS } from '@money-tracker/shared';
 import { z } from 'zod';
-import { amountProblem } from './numbers.js';
+import { currencyProblem, findAmount, saysQuantity, sharesPrice, type Span } from './numbers.js';
+import { toThousandths } from './quantity.js';
 
 // The shape of the model's answer. The API forces the model to follow it ("structured outputs").
 // The model only reports what was said: it never multiplies, converts or works out a date.
@@ -58,14 +59,27 @@ const LIST_FIELDS = new Set(['said', 'priceFor', 'currency', 'category']);
 
 /** Rules the schema can't express. The most important one: an amount must really be in the message. */
 function findProblems({ expenses }: z.infer<typeof textAnswerSchema>, message: string): string[] {
-  return expenses.flatMap(({ amountText, amount, day }, index) => {
+  /** Where the message says the amount of each expense that costs a total. */
+  const totals: Span[][] = [];
+  const all = expenses.flatMap(({ amountText, amount, priceFor, quantity, currency, day }, index) => {
     const problems: string[] = [];
     const add = (problem: string) => problems.push(`expenses[${index}].${problem}`);
     if ((amount === null) !== (amountText === null)) {
       add('amount and amountText must both have a value, or both be null');
     } else if (amount !== null && amountText !== null) {
-      const problem = amountProblem(amountText, amount, message);
-      if (problem) add(problem);
+      const { spans, problem } = findAmount(amountText, amount, message);
+      if (problem) {
+        add(problem);
+      } else {
+        const wrongCurrency = currencyProblem(currency, message, spans);
+        if (wrongCurrency) add(wrongCurrency);
+        // The quantity is multiplied with the price, so an invented one gives an invented amount.
+        const pieces = toThousandths(quantity);
+        if (priceFor === 'total') totals.push(spans);
+        else if (pieces !== 1000 && !saysQuantity(pieces, message, spans)) {
+          add('quantity is not in the message. Use "1" if no number of pieces was said');
+        }
+      }
     }
     if ((day.said === 'days_ago' || day.said === 'weeks_ago') && day.count === null) {
       add('day.count is missing');
@@ -73,6 +87,17 @@ function findProblems({ expenses }: z.infer<typeof textAnswerSchema>, message: s
     if (day.said === 'date' && day.day === null) add('day.day is missing');
     return problems;
   });
+
+  // "Kafa i kisela 5,5" is one expense. As two, the same 5,50 would be counted twice.
+  const key = ({ start }: Span) => start;
+  const usedTwice = totals.some((spans) => {
+    const places = new Set(spans.map(key));
+    return totals.filter((other) => other.every((span) => places.has(key(span)))).length > places.size;
+  });
+  if (usedTwice && !sharesPrice(message)) {
+    all.push('The same price is used for more than one expense. One price for several things is one expense');
+  }
+  return all;
 }
 
 /** Checks the answer again on our side. The problems are written for the model, which gets one more try. */

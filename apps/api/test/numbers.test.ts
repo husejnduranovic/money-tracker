@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { parseAmount } from '@money-tracker/shared';
 import { describe, expect, it } from 'vitest';
-import { amountProblem, findNumbers, simplify } from '../src/ai/numbers.js';
+import { findAmount, findNumbers, simplify } from '../src/ai/numbers.js';
 
+const amountProblem = (quote: string, amount: string, message: string) => findAmount(quote, amount, message).problem;
 const values = (text: string) => findNumbers(simplify(text)).map((number) => number.values);
 
 describe('reads amounts the way people write them', () => {
@@ -13,7 +16,12 @@ describe('reads amounts the way people write them', () => {
     ['dvadeset pet', 2500], ['dvadeset i pet', 2500], ['dvadesetpet', 2500], ['pedesetak', 5000], ['devedeset devet', 9900],
     ['sto', 10_000], ['sto dvadeset i pet', 12_500], ['dvjesto', 20_000], ['dvije stotine', 20_000], ['petsto pedeset', 55_000],
     ['hiljadu', 100_000], ['hiljadu i dvjesto', 120_000], ['dvije hiljade', 200_000], ['2,5 hiljade', 250_000], ['2 hiljade i 300', 230_000], ['3 soma', 300_000],
-    ['twenty five', 2500], ['two hundred', 20_000],
+    ['twenty five', 2500], ['two hundred', 20_000], ['a hundred', 10_000],
+    ['hiljadu i po', 150_000], ['hiljadu ipo', 150_000], ['hiljadu i po maraka', 150_000], ['dvije hiljade i po', 250_000],
+    ['som i po', 150_000], ['2 soma i po', 250_000], ['stotinu i po', 15_000], ['dvije stotine i po', 25_000],
+    ['hiljadu i dvjesto i po', 120_050], ['pola hiljade', 50_000], ['1000 i po', 100_050],
+    ['stotinjak', 10_000], ['četristo', 40_000], ['iljadu', 100_000], ['2 hilj', 200_000], ['cetrespet', 4500],
+    ['dvaipo', 250], ['petipo', 550], ['stotku', 10_000], ['pedeseticu', 5000],
   ])('%s', (text, value) => {
     expect(values(`kafa ${text}`)).toEqual([[value]]);
     expect(values(`${text} za rucak`)).toEqual([[value]]);
@@ -22,11 +30,16 @@ describe('reads amounts the way people write them', () => {
   it.each<[string, number[][]]>([
     ['3 piva po 4', [[300], [400]]],
     ['4 pive po 3,5 i ćevapi 11', [[400], [350], [1100]]],
-    ['kafa 5 i po 2 soka', [[500], [200]]], // "each", not a half
+    ['burek 5 i po 2 jogurta 3', [[500, 550], [200], [300]]], // "each", or a half
+    ['hljeb 5 i pola kile sira', [[500, 550]]],
+    ['patike sto i po', [[15_000, 10_050]]],
+    ['auto 1,5k', [[150, 150_000]]],
+    ['mlijeko 2 500 ml', [[200], [50_000]]],
+    ['kafa 2, hiljadu cigli', [[200], [100_000]]],
     ['kafa 3,gorivo 60', [[300], [6000]]],
     ['kafa tri, pet jaja', [[300], [500]]],
     ['kafa dvadeset\npet jaja', [[2000], [500]]],
-    ['kafa dva i pedeset', [[200, 5000, 250]]], // not certain, so every reading is allowed
+    ['kafa dva i pedeset', [[250]]], // or two numbers, see below
     ['u petak kafa', []],
     ['petoro djece', []],
     ['24.12.2026', [[]]],
@@ -53,6 +66,9 @@ describe('an amount from the model', () => {
     ['kafa 5 i po', '5', '5'],
     ['gorivo dvadeset pet', 'pet', '5'],
     ['kafa 3, sok 4', '3', '4'],
+    ['laptop hiljadu i po', 'hiljadu i po', '1000.50'],
+    ['za 4 120 KM', '120', '20'],
+    ['dvadeset i jedan', 'jedan', '20'],
   ])('in %j, quote %j as %s is refused', (message, quote, amount) => {
     expect(amountProblem(quote, amount, message)).not.toBeNull();
   });
@@ -65,7 +81,31 @@ describe('an amount from the model', () => {
     ['Taksi DVADESETAK maraka', 'dvadesetak maraka', '20'],
     ['stanarina 1 200', '1 200', '1200'],
     ['prije 3 dana gorivo 30', '30', '30'],
+    // Can be read in more than one way
+    ['ručak za 4 120 KM', '120 KM', '120'],
+    ['ručak za 4 120 KM', '4 120 KM', '4120'],
+    ['patike Air Max 90 250 KM', '250 KM', '250'],
+    ['rata 5 350 KM', '350 KM', '350'],
+    ['ručak dvadeset i jedan sok tri', 'dvadeset', '20'],
+    ['ručak dvadeset i jedan', 'dvadeset i jedan', '21'],
+    ['burek 5 i po 2 jogurta 3', '5 i po', '5.50'],
+    ['som 12 KM', '12 KM', '12'],
+    ['som 12', '12', '12'],
+    ['kafa dva i pedeset', 'dva i pedeset', '2.50'],
   ])('in %j, quote %j as %s is accepted', (message, quote, amount) => {
     expect(amountProblem(quote, amount, message)).toBeNull();
   });
+});
+
+it('every amount in the eval sentences can be read', () => {
+  const file = readFileSync(new URL('../evals/sentences.json', import.meta.url), 'utf8');
+  const sentences = JSON.parse(file) as { text: string; expect: { amount: string | null }[] }[];
+  const priceOfOne: Record<string, string> = { '12 of 3 piva po 4': '4', '14 of sinoć 4 pive po 3,5 i ćevapi 11': '3,5', '4,80 of dva kila jabuka po 2,40': '2,40' };
+  for (const { text, expect: expenses } of sentences) {
+    for (const { amount } of expenses) {
+      if (amount === null) continue;
+      const wanted = priceOfOne[`${amount} of ${text}`] ?? amount;
+      expect(values(text).flat(), text).toContain(parseAmount(wanted));
+    }
+  }
 });

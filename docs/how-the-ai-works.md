@@ -69,8 +69,11 @@ The right shape doesn't mean the right content, so we check in this order:
 1. **Why did the model stop?** (`stop_reason`) `max_tokens` means the answer was cut off, and `refusal` that the model declined. Both are failures, even if the text looks fine.
 2. **Is the shape right?** Checked again with our own rules (zod). For example, the API can return `Drinks` instead of `drinks`, so we ignore capital letters there.
 3. **Is the amount really in your text?** The model must copy the words it took the amount from (`amountText`). Our code (`numbers.ts`) also reads the numbers in your text by itself, in digits and in words: "12,50", "5 i po", "dvanes", "80 feninga", "1 200". The amount must be the number that stands where the quote is. So "kafa 3 KM" can't become 9 or 300, and "3 piva po 4" can't become 12 before our code multiplies.
+4. **Are the other numbers right?** The number of pieces must be in your text too, because our code multiplies with it. The currency must be the one written next to the amount, and euros must be mentioned. One price can't be used for two expenses, unless you wrote something like "po 3" or "isto".
 
-This doesn't catch everything. The model can still pick a wrong category, give an amount to the wrong item, or take another number from your text, such as the 3 in "prije 3 dana". That is why there is a preview. And if you write a number in a way our code doesn't know, a correct answer is refused too, and the manual form opens. We chose that over trusting an amount we can't check.
+Some texts can be read in more than one way: "ručak za 4 120 KM" is 120 KM, but could be 4.120. Then our code accepts every reading that is really written there, and leaves the choice to the model and to you.
+
+This doesn't catch everything. The model can still pick a wrong category, give an amount to the wrong item, or take another number from your text, such as the 3 in "prije 3 dana". It can also say that a total is the price of one piece. That is why there is a preview. And if you write a number in a way our code doesn't know, a correct answer is refused too, and the manual form opens. We chose that over trusting an amount we can't check.
 
 **If a check fails**, the model gets its answer back once, with a list of what was wrong. If the second answer fails too, the manual form opens and your text stays on the screen. We don't try forever, because every try costs money and time. If Claude is busy or the connection breaks, the same call is made once more, and it counts as a call too.
 
@@ -110,8 +113,13 @@ After every change to the prompt or model we run them again, because a change th
 To compare another model or effort for one run:
 
 ```powershell
-$env:AI_TEXT_MODEL = 'claude-sonnet-5-6'; npm run eval; Remove-Item Env:AI_TEXT_MODEL
+$env:AI_TEXT_MODEL = 'claude-sonnet-5-6'; $env:EVAL_MAX_USD = '1'
+npm run eval:cost
+npm run eval
+Remove-Item Env:AI_TEXT_MODEL, Env:EVAL_MAX_USD
 ```
+
+Sonnet costs about 20 times more than Haiku. A run stops at $0.10 unless `EVAL_MAX_USD` says otherwise.
 
 ### Results
 

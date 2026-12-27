@@ -7,6 +7,7 @@ import {
   startOfWeek,
   type SuggestedExpense,
 } from '@money-tracker/shared';
+import { toThousandths } from './quantity.js';
 import type { AnsweredExpense, SaidDay } from './text-answer.js';
 
 // Everything the model must not do: multiplying and working out dates. Plain code, no AI.
@@ -64,12 +65,6 @@ export function dateOf(said: SaidDay, today: string): string | null {
       return thisWeek < today ? thisWeek : addDays(thisWeek, -7);
     }
   }
-}
-
-/** "1.5" -> 1500 thousandths, so that no decimal numbers are used in calculations with money. */
-function toThousandths(quantity: string): number {
-  const [whole = '', fraction = ''] = quantity.split('.');
-  return Number(whole) * 1000 + Number(fraction.padEnd(3, '0'));
 }
 
 /** Price of one × quantity, in feninga or cents. Half rounds up. */

@@ -137,6 +137,22 @@ describe('when Claude cannot be reached', () => {
     expect(await calls()).toHaveLength(4);
   });
 
+  it('repeats a call once when the connection breaks', async () => {
+    create.mockRejectedValueOnce(new Anthropic.APIConnectionError({ message: 'broken' })).mockResolvedValueOnce(good());
+    expect((await extract()).status).toBe(200);
+    expect(await calls()).toHaveLength(2);
+  });
+
+  it('never makes more than three calls for one message', async () => {
+    create
+      .mockRejectedValueOnce(Anthropic.APIError.generate(529, {}, 'busy', headers))
+      .mockResolvedValueOnce(invented())
+      .mockResolvedValue(invented());
+    expect((await extract()).status).toBe(422);
+    expect(create).toHaveBeenCalledTimes(3);
+    expect((await calls()).map(({ result }) => result)).toEqual(['error', 'invalid', 'invalid']);
+  });
+
   it('the real client never repeats a call by itself, because that would not be counted', () => {
     expect(createAnthropic()).toMatchObject({ maxRetries: 0, logLevel: 'off' });
   });

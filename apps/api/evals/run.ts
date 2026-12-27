@@ -80,6 +80,10 @@ console.log(`Expected cost about ${usd(estimate)}. The run stops before it passe
 console.log(`Spent in all runs until now: ${usd(spentBefore())}`);
 
 if (!process.argv.includes('--cost')) {
+  if (estimate > MAX_COST_USD * 1_000_000) {
+    throw new Error('The expected cost is above the limit, so the run would stop halfway. See EVAL_MAX_USD');
+  }
+  mkdirSync(resultsFolder, { recursive: true }); // before the first call, so that the cost is always written down
   let spent = 0;
   try {
     await run((microUsd) => (spent += microUsd));
@@ -138,7 +142,6 @@ async function run(addCost: (microUsd: number) => number): Promise<void> {
   const summary = summarize(outcomes, addCost(0));
   showSummary(summary, previous());
   showCalls(reports);
-  mkdirSync(resultsFolder, { recursive: true });
   const file = `${resultsFolder}${new Date().toISOString().replaceAll(':', '-')}.json`;
   writeFileSync(file, JSON.stringify({ summary, outcomes }, null, 2));
   console.log(`Saved in ${file}`);

@@ -4,7 +4,9 @@ import { said } from './setup/claude.js';
 
 const read = (expenses: object[], message: string) =>
   readTextAnswer(JSON.stringify({ expenses }), message);
-const amount = (amountText: string | null, value: string | null) => said({ amountText, amount: value });
+/** With the currency that is in the quote, because that is checked too. */
+const amount = (amountText: string | null, value: string | null) =>
+  said({ amountText, amount: value, currency: /eur|€/.test(amountText ?? '') ? 'eur' : 'not_said' });
 
 describe('an amount must really be in the message', () => {
   it.each([
@@ -40,6 +42,80 @@ describe('an amount must really be in the message', () => {
 
   it('no amount is fine', () => {
     expect(read([amount(null, null)], 'kupio sam hljeb').problems).toBeNull();
+  });
+});
+
+describe('the number of pieces must be in the message', () => {
+  const pieces = (amountText: string, value: string, quantity: string) =>
+    said({ amountText, amount: value, quantity, priceFor: 'one', currency: 'not_said' });
+
+  it.each([
+    ['3 piva po 4', '4', '4', '3'],
+    ['tri kafe po 3', '3', '3', '3'],
+    ['dva kila jabuka po 2,40', '2,40', '2.40', '2'],
+    ['1,5 kg mesa po 14', '14', '14', '1.5'],
+    ['kilo i po mesa po 14', '14', '14', '1.5'],
+    ['dvije kile i po mesa po 14', '14', '14', '2.5'],
+    ['pola kile sira po 16', '16', '16', '0.5'],
+    ['0,350 kg sira po 16', '16', '16', '0.35'],
+    ['tuce jaja po 0,40', '0,40', '0.40', '12'],
+    ['kafa po 3', '3', '3', '1'],
+  ])('%j with %j as %s, %s pieces, is accepted', (message, quote, value, quantity) => {
+    expect(read([pieces(quote, value, quantity)], message).problems).toBeNull();
+  });
+
+  it.each([
+    ['kafa 3', '3', '3', '9'],
+    ['kafa 3', '3', '3', '3'], // the only 3 is the price
+    ['par cipela 80', '80', '80', '2'],
+    ['3 piva po 4', '4', '4', '4'],
+    ['3 piva po 4', '4', '4', '2.5'],
+  ])('%j with %j as %s, %s pieces, is refused', (message, quote, value, quantity) => {
+    expect(read([pieces(quote, value, quantity)], message).problems).toHaveLength(1);
+  });
+});
+
+describe('the currency must be the one in the message', () => {
+  it.each([
+    ['kafa 3 KM', '3', 'km'],
+    ['kafa 3 KM', '3', 'not_said'], // the same as KM
+    ['kafa 3', '3', 'not_said'],
+    ['kafa 3', '3', 'km'],
+    ['kafa €3', '3', 'eur'],
+    ['kafa 3e', '3', 'eur'],
+    ['u eurima: kafa 3, sok 4', '3', 'eur'],
+    ['sok 2 eura, kafa 3', '3', 'not_said'],
+    ['majica 3 dolara', '3', 'other'],
+    ['majica 3 jena', '3', 'other'], // not in our list
+  ] as const)('%j with %j as %s is accepted', (message, amountText, currency) => {
+    expect(read([said({ amountText, currency })], message).problems).toBeNull();
+  });
+
+  it.each([
+    ['kafa 3 KM', '3', 'eur'],
+    ['kafa 3', '3', 'eur'],
+    ['kafa 3 eura', '3', 'not_said'],
+    ['kafa 3 eura', '3', 'km'],
+    ['majica 3 dolara', '3', 'not_said'],
+    ['majica $3', '3', 'km'],
+    ['sok 2 eura kafa 3 KM', '3', 'eur'],
+  ] as const)('%j with %j as %s is refused', (message, amountText, currency) => {
+    expect(read([said({ amountText, currency })], message).problems).toHaveLength(1);
+  });
+});
+
+describe('one price is used once', () => {
+  const two = (first: string, second: string) => [first, second].map((quote) => amount(quote, '3'));
+
+  it.each([
+    ['kafa i kisela 3', '3', '3'],
+    ['kafa i kisela 3 KM', '3', '3 KM'],
+  ])('%j as two expenses is refused', (message, first, second) => {
+    expect(read(two(first, second), message).problems).toHaveLength(1);
+  });
+
+  it.each(['kafa 3, sok 3', 'kafa i sok po 3', 'kafa 3, sok isto'])('%j as two expenses is accepted', (message) => {
+    expect(read(two('3', '3'), message).problems).toBeNull();
   });
 });
 
