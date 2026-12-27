@@ -76,13 +76,13 @@ export function ResultCard({
       }}
     >
       <div className="@container px-2 pt-2 pb-4 sm:px-2.5">
-        <h2 ref={titleRef} tabIndex={-1} className="text-[17px] font-medium outline-none">
+        <h2 ref={titleRef} tabIndex={-1} className="text-[1.0625rem] font-semibold outline-none">
           {title}
         </h2>
         <div aria-live="polite" className="pt-2">
           <span className="sr-only">{bs.add.total}: </span>
           <BigAmount amount={rows.sum} fit={60} className="leading-none" />
-          <p className="pt-2 text-[15px] leading-5 text-muted-foreground">
+          <p className="pt-2 text-[0.9375rem] leading-5 text-muted-foreground">
             {expenseCount(rows.rows.length)}
             {!rows.complete && <span className="font-medium text-foreground">. {bs.add.totalIncomplete}</span>}
           </p>
@@ -114,12 +114,12 @@ export function ResultCard({
         ))}
       </ul>
       {children && <div className="flex flex-col gap-3 px-2 pt-5 empty:hidden sm:px-2.5">{children}</div>}
-      <p className="px-2 pt-4 pb-3 text-[15px] leading-5 text-pretty text-muted-foreground sm:px-2.5">{text}</p>
-      <Button type="submit" className="h-14! rounded-full text-[17px]" disabled={busy}>
+      <p className="px-2 pt-4 pb-3 text-[0.9375rem] leading-5 text-pretty text-muted-foreground sm:px-2.5">{text}</p>
+      <Button type="submit" className="h-14! rounded-full text-[1.0625rem]" disabled={busy}>
         {busy ? bs.common.saving : bs.common.save}
       </Button>
       {onCancel && (
-        <Button type="button" variant="ghost" className="mt-1 rounded-full text-[15px]" disabled={busy} onClick={onCancel}>
+        <Button type="button" variant="ghost" className="mt-1 rounded-full text-[0.9375rem]" disabled={busy} onClick={onCancel}>
           {bs.common.cancel}
         </Button>
       )}
@@ -188,12 +188,12 @@ function Result({
         {draft.category && <CategoryIcon category={draft.category} tone="ink" size="md" />}
         <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
           <span className="min-w-0 flex-[1_1_6rem]">
-            <span className="block text-[17px] leading-6 font-medium wrap-anywhere">
-              {draft.item} <span className="ml-0.5 text-[14px] font-normal text-muted-foreground">{category}</span>
+            <span className="block text-[1.0625rem] leading-6 font-medium wrap-anywhere">
+              {draft.item} <span className="ml-0.5 text-[0.875rem] font-normal text-muted-foreground">{category}</span>
             </span>
-            <span className="block text-[14px] leading-5 text-muted-foreground wrap-anywhere">{details.join(' · ')}</span>
+            <span className="block text-[0.875rem] leading-5 text-muted-foreground wrap-anywhere">{details.join(' · ')}</span>
           </span>
-          {amount && <Km text={amount} className="ml-auto text-right text-[17px] font-semibold" />}
+          {amount && <Km text={amount} className="ml-auto text-right text-[1.0625rem] font-semibold" />}
         </span>
         <ChevronRight className="-mr-1 size-5 shrink-0 text-muted-foreground" aria-hidden />
       </button>

@@ -2,7 +2,6 @@
 
 import {
   addMonths,
-  categorySchema,
   EARLIEST_DATE,
   formatDate,
   formatKm,
@@ -15,11 +14,12 @@ import {
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Km } from '@/components/app/amount';
+import { categoryFilter } from '@/components/app/category-options';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Field } from '@/components/field';
 import { Empty, LoadError, Loading } from '@/components/message';
+import { Picker } from '@/components/picker';
 import { Button } from '@/components/ui/button';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useCurrentSpace } from '@/features/session/session';
 import { SpaceSwitcher } from '@/features/session/space-switcher';
 import { command, failureCode } from '@/lib/api';
@@ -49,25 +49,12 @@ export function ExpensesScreen() {
   const [category, setCategory] = useState<Category | ''>('');
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <h1 className="text-2xl font-semibold">{bs.expenses.title}</h1>
+      <h1 className="text-2xl font-bold">{bs.expenses.title}</h1>
       <div className="grid gap-4 sm:grid-cols-2">
         <SpaceSwitcher />
         <Field label={bs.expenses.category}>
           {(field) => (
-            <NativeSelect
-              {...field}
-              value={category}
-              onChange={(event) =>
-                setCategory(event.target.value && categorySchema.parse(event.target.value))
-              }
-            >
-              <NativeSelectOption value="">{bs.expenses.allCategories}</NativeSelectOption>
-              {categorySchema.options.map((option) => (
-                <NativeSelectOption key={option} value={option}>
-                  {bs.categories[option]}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <Picker {...field} title={bs.expenses.category} value={category || 'all'} options={categoryFilter} onChange={(next) => setCategory(next === 'all' ? '' : next)} />
           )}
         </Field>
       </div>
@@ -114,7 +101,7 @@ function MonthByCategory({ spaceId, month }: { spaceId: string; month: string })
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap justify-between gap-x-3">
-        <h2 className="font-medium">{bs.expenses.total}</h2>
+        <h2 className="font-semibold">{bs.expenses.total}</h2>
         <Km amount={selected.total} className="ml-auto text-right font-semibold" />
       </div>
       {selected.categories.length > 0 && (
@@ -161,7 +148,7 @@ function ExpenseList({
   }
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="font-medium">{bs.expenses.list}</h2>
+      <h2 className="font-semibold">{bs.expenses.list}</h2>
       {list.error !== undefined && <LoadError error={list.error} retry={list.reload} />}
       {list.expenses.length === 0 && <Empty>{bs.expenses.empty}</Empty>}
       {groupByDay(list.expenses).map(([date, expenses]) => (

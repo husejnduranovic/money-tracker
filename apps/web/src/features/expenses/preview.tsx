@@ -28,7 +28,7 @@ export function Preview({
       scroll
       notice={
         suggestions.unusedNumbers.length > 0 && (
-          <p className="mb-2 flex gap-2.5 rounded-[1.25rem] bg-note p-3.5 text-[15px] leading-6 text-note-text ring-1 ring-note-line/60 wrap-anywhere">
+          <p className="mb-2 flex gap-2.5 rounded-[1.25rem] bg-note p-3.5 text-[0.9375rem] leading-6 text-note-text ring-1 ring-note-line/60 wrap-anywhere">
             <TriangleAlert className="mt-0.5 size-[18px] shrink-0" aria-hidden />
             {bs.add.unusedNumbers([...new Set(suggestions.unusedNumbers)].join('; '))}
           </p>

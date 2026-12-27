@@ -30,8 +30,8 @@ export function WelcomePreview() {
         <Symbol className="size-8" /> {bs.appName}
       </p>
       <main className="relative mx-auto flex w-full max-w-[620px] flex-1 flex-col justify-center px-4 pt-60 pb-10 text-center md:pt-64">
-        <h1 className="text-[2.75rem] leading-[1.04] font-medium tracking-[-0.04em] sm:text-6xl">{text.greeting(site.app.groups.people.amra)}</h1>
-        <p className="mx-auto max-w-[36ch] pt-4 text-[17px] leading-7 text-balance text-foreground/80 md:text-lg">{text.text}</p>
+        <h1 className="text-[min(2.75rem,13vw)] leading-[1.04] font-bold tracking-[-0.04em] sm:text-6xl">{text.greeting(site.app.groups.people.amra)}</h1>
+        <p className="mx-auto max-w-[36ch] pt-4 text-[1.0625rem] leading-7 text-balance text-foreground/80 md:text-lg">{text.text}</p>
         <form
           className="pt-10"
           onSubmit={(event) => {
@@ -51,7 +51,7 @@ export function WelcomePreview() {
               placeholder={site.app.placeholder}
               autoComplete="off"
               aria-describedby="prvi-trosak-pomoc"
-              className="h-15! rounded-full border-mint/40 bg-card pr-16 pl-6 text-[17px] md:text-[17px]"
+              className="h-15! rounded-full border-mint/40 bg-card pr-16 pl-6 text-[1.0625rem] md:text-[1.0625rem]"
             />
             <Button type="submit" size="icon" aria-label={bs.add.read} disabled={sentence.trim() === ''} className="absolute top-2 right-2 rounded-full">
               <ArrowUp className="size-5" aria-hidden />
@@ -63,7 +63,7 @@ export function WelcomePreview() {
                 key={example}
                 type="button"
                 variant="secondary"
-                className="rounded-full border-sage/15 px-5 text-[15px]"
+                className="rounded-full border-sage/15 px-5 text-[0.9375rem]"
                 onClick={() => {
                   write(example);
                   inputRef.current?.focus();
@@ -73,17 +73,17 @@ export function WelcomePreview() {
               </Button>
             ))}
           </div>
-          <p id="prvi-trosak-pomoc" className="mx-auto max-w-[40ch] pt-4 text-[15px] leading-6 text-pretty text-muted-foreground">
+          <p id="prvi-trosak-pomoc" className="mx-auto max-w-[40ch] pt-4 text-[0.9375rem] leading-6 text-pretty text-muted-foreground">
             {text.hint}
           </p>
-          <p role="status" className="text-[15px] text-note-text not-empty:pt-3">
+          <p role="status" className="text-[0.9375rem] text-note-text not-empty:pt-3">
             {note && text.note}
           </p>
         </form>
-        <p className="mx-auto mt-10 flex max-w-[44ch] items-center gap-3 text-left text-[15px] leading-6 text-foreground/80">
+        <p className="mx-auto mt-10 flex max-w-[44ch] items-center gap-3 text-left text-[0.9375rem] leading-6 text-foreground/80">
           <Users className="size-5 shrink-0 text-mint" aria-hidden /> {text.group}
         </p>
-        <LinkButton href="/demo" className="mx-auto mt-4 bg-transparent px-5 text-[15px] text-foreground hover:bg-muted">
+        <LinkButton href="/demo" className="mx-auto mt-4 bg-transparent px-5 text-[0.9375rem] text-foreground hover:bg-muted">
           {text.later}
         </LinkButton>
       </main>

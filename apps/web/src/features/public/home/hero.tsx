@@ -24,12 +24,12 @@ export function Hero() {
     <section className="relative">
       <Glow />
       <div className="relative mx-auto max-w-[1200px] px-4 pt-14 text-center md:px-8 md:pt-24">
-        <h1 className="text-[3rem] leading-[1.02] font-medium tracking-[-0.045em] text-balance min-[400px]:text-[3.4rem] sm:text-7xl lg:text-[5.75rem]">
+        <h1 className="text-[min(3rem,14.5vw)] leading-[1.02] font-bold tracking-[-0.045em] text-balance min-[400px]:text-[min(3.4rem,14.5vw)] sm:text-7xl lg:text-[5.75rem]">
           {text.title[0]}
           <br />
           <span className="text-sage/80">{text.title[1]}</span>
         </h1>
-        <p className="mx-auto max-w-[44ch] pt-6 text-[17px] leading-7 text-pretty text-foreground/80 md:text-xl md:leading-8">{text.text}</p>
+        <p className="mx-auto max-w-[44ch] pt-6 text-[1.0625rem] leading-7 text-pretty text-foreground/80 md:text-xl md:leading-8">{text.text}</p>
         <div className="flex flex-col items-center justify-center gap-3 pt-8 sm:flex-row">
           <GoogleButton className="max-sm:w-full max-sm:max-w-80" />
           <PillLink href="/demo" className="max-sm:w-full max-sm:max-w-80">

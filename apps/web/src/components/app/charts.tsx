@@ -12,7 +12,7 @@ export function MonthBars({ months, className }: { months: { month: number; amou
       <div className={cn('bars-rise flex h-44 items-end justify-between gap-2 border-b', className)}>
         {months.map(({ month, amount }, index) => (
           <div key={month} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-            <span className={cn('text-[11px] tabular-nums sm:text-xs', index === months.length - 1 ? 'font-medium text-foreground' : 'text-muted-foreground')}>{short(amount)}</span>
+            <span className={cn('text-[0.6875rem] tabular-nums sm:text-xs', index === months.length - 1 ? 'font-medium text-foreground' : 'text-muted-foreground')}>{short(amount)}</span>
             <span
               className={cn('w-full max-w-9 rounded-t-md', index === months.length - 1 ? 'bg-mint' : 'bg-forest')}
               style={{ height: `${(amount * 78) / largest}%` }}
@@ -20,7 +20,7 @@ export function MonthBars({ months, className }: { months: { month: number; amou
           </div>
         ))}
       </div>
-      <div className="flex justify-between gap-2 pt-2 text-[11px] text-muted-foreground sm:text-xs">
+      <div className="flex justify-between gap-2 pt-2 text-[0.6875rem] text-muted-foreground sm:text-xs">
         {months.map(({ month }) => (
           <span key={month} className="flex-1 text-center">
             {bs.months[month]?.slice(0, 3)}

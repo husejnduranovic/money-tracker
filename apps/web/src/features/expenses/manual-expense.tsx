@@ -20,7 +20,7 @@ export function ManualExpense({ form, spaceChoice }: { form: ReturnType<typeof u
       ref={formRef}
       noValidate
       aria-label={bs.add.manualTitle}
-      className="flex flex-col gap-5 rounded-[1.75rem] bg-card p-5"
+      className="flex flex-col gap-5 layer rounded-[1.75rem] p-5"
       onSubmit={(event) => {
         event.preventDefault();
         void form.submit().then((done) => {
@@ -31,7 +31,7 @@ export function ManualExpense({ form, spaceChoice }: { form: ReturnType<typeof u
       <ExpenseFields draft={form.draft} problems={form.problems} onChange={form.change} itemRef={itemRef} />
       <SpaceField choice={spaceChoice} />
       <ErrorMessage error={form.error} />
-      <Button type="submit" className="h-14! rounded-full text-[17px]" disabled={form.busy}>
+      <Button type="submit" className="h-14! rounded-full text-[1.0625rem]" disabled={form.busy}>
         {form.busy ? bs.common.saving : bs.common.save}
       </Button>
     </form>

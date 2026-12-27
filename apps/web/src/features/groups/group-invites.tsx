@@ -34,7 +34,7 @@ export function GroupInvites({ groupId }: { groupId: string }) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="font-medium">{bs.groups.invites}</h2>
+      <h2 className="font-semibold">{bs.groups.invites}</h2>
       <p className="text-sm text-muted-foreground">{bs.groups.invitesText}</p>
       <Button disabled={busy} onClick={() => void create()}>
         {bs.groups.createInvite}
@@ -42,7 +42,7 @@ export function GroupInvites({ groupId }: { groupId: string }) {
       <ErrorMessage error={error} />
       {shown && (
         <div className="flex flex-col gap-2 rounded-lg border p-4">
-          <h3 className="font-medium">{bs.groups.newInvite}</h3>
+          <h3 className="font-semibold">{bs.groups.newInvite}</h3>
           <p className="text-sm">{bs.groups.newInviteText}</p>
           <CopyLink key={shown.id} url={shown.url} label={bs.groups.newInvite} />
         </div>

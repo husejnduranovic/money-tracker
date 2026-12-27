@@ -12,7 +12,7 @@ function Tile({ tone, icon: Icon, label, className, children }: { tone: string; 
       <span className="grid size-9 place-items-center rounded-full bg-ink text-light">
         <Icon className="size-[18px]" strokeWidth={2.2} aria-hidden />
       </span>
-      <dt className="order-last pt-1 text-[14px] leading-5 text-muted-foreground">{label}</dt>
+      <dt className="order-last pt-1 text-[0.875rem] leading-5 text-muted-foreground">{label}</dt>
       <dd className="mt-auto pt-3">{children}</dd>
     </div>
   );
@@ -55,10 +55,10 @@ export function CategoryBars({ categories, total }: { categories: { category: Ca
         <li key={category} className="flex items-center gap-3.5">
           <CategoryIcon category={category} />
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap justify-between gap-x-3 text-[16px] leading-6">
+            <div className="flex flex-wrap justify-between gap-x-3 text-[1rem] leading-6">
               <span>{bs.categories[category]}</span>
               <span className="ml-auto max-w-full text-right tabular-nums">
-                <Km amount={amount} /> <span className="inline-block min-w-11 text-right text-[15px] text-muted-foreground">{percentOf(amount, total)}</span>
+                <Km amount={amount} /> <span className="inline-block min-w-11 text-right text-[0.9375rem] text-muted-foreground">{percentOf(amount, total)}</span>
               </span>
             </div>
             <div aria-hidden className="mt-1.5 h-1.5 rounded-full bg-(--track)">
@@ -67,7 +67,7 @@ export function CategoryBars({ categories, total }: { categories: { category: Ca
           </div>
         </li>
       ))}
-      {rest.length > 0 && <li className="pl-14 text-[15px] leading-6 text-muted-foreground">{bs.home.more(rest.length, formatKm(rest.reduce((sum, { amount }) => sum + amount, 0)))}</li>}
+      {rest.length > 0 && <li className="pl-14 text-[0.9375rem] leading-6 text-muted-foreground">{bs.home.more(rest.length, formatKm(rest.reduce((sum, { amount }) => sum + amount, 0)))}</li>}
     </ul>
   );
 }

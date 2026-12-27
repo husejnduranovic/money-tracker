@@ -90,7 +90,7 @@ export function Composer({
         onSubmit();
       }}
     >
-      <label htmlFor={id} className="px-3.5 pt-2.5 text-[15px] text-muted-foreground">
+      <label htmlFor={id} className="px-3.5 pt-2.5 text-[0.9375rem] text-muted-foreground">
         {label}
       </label>
       <div className="relative flex grow flex-col">
@@ -129,7 +129,7 @@ export function Composer({
           type="submit"
           aria-label={sendLabel}
           disabled={busy || value.trim() === ''}
-          className="ml-auto grid size-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors outline-none hover:bg-pale focus-visible:ring-3 focus-visible:ring-ring disabled:bg-secondary disabled:text-muted-foreground"
+          className="ml-auto grid size-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground outline-none enabled:main-button press focus-visible:ring-3 focus-visible:ring-ring disabled:bg-secondary disabled:text-muted-foreground"
         >
           {busy ? <LoaderCircle className="size-5 motion-safe:animate-spin" aria-hidden /> : <ArrowUp className="size-5.5" strokeWidth={2.4} aria-hidden />}
         </button>
@@ -146,10 +146,10 @@ export function Composer({
 /** A small chip. It looks small, but the part that can be tapped is 44 px high. */
 export function Chip({ active = false, className, children, ...props }: React.ComponentProps<'button'> & { active?: boolean }) {
   return (
-    <button type="button" {...props} className={cn('group flex h-control shrink-0 items-center outline-none disabled:opacity-50', className)}>
+    <button type="button" {...props} className={cn('press group flex h-control shrink-0 items-center outline-none disabled:opacity-50', className)}>
       <span
         className={cn(
-          'flex h-9 items-center gap-1.5 rounded-full border border-sage/20 bg-sage/[0.07] px-3.5 text-[15px] whitespace-nowrap text-foreground/90 group-hover:border-mint/50 group-focus-visible:ring-3 group-focus-visible:ring-ring',
+          'raised flex h-9 items-center gap-1.5 rounded-full border border-sage/20 bg-sage/[0.07] px-3.5 text-[0.9375rem] whitespace-nowrap text-foreground/90 group-hover:border-mint/50 group-focus-visible:ring-3 group-focus-visible:ring-ring',
           active && 'border-mint/50 bg-mint/15 text-foreground',
         )}
       >

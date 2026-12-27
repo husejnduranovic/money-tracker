@@ -23,7 +23,7 @@ export function ProfileScreen() {
 
   return (
     <div className="flex max-w-md flex-col gap-8">
-      <h1 className="text-2xl font-semibold">{bs.profile.title}</h1>
+      <h1 className="text-2xl font-bold">{bs.profile.title}</h1>
       <section className="flex flex-col gap-3">
         <div>
           <p className="font-medium wrap-anywhere">{me.name}</p>
@@ -35,12 +35,12 @@ export function ProfileScreen() {
         </Button>
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">{bs.profile.export}</h2>
+        <h2 className="font-semibold">{bs.profile.export}</h2>
         <p className="text-sm text-muted-foreground">{bs.profile.exportText}</p>
         <ExportLink />
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">{bs.profile.delete}</h2>
+        <h2 className="font-semibold">{bs.profile.delete}</h2>
         <p className="text-sm text-muted-foreground">{bs.profile.deleteText}</p>
         <Button variant="destructive" onClick={() => setDeleting(true)}>
           {bs.profile.deleteButton}

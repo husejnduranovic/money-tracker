@@ -34,8 +34,8 @@ export function ExpenseRow({
       <CategoryIcon category={category} />
       <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
         <div className="min-w-0 flex-[1_1_5.5rem]">
-          <p className="line-clamp-3 text-[17px] leading-6 wrap-anywhere">{item}</p>
-          <p className="text-[15px] leading-5 text-muted-foreground wrap-anywhere">{details.join(' · ')}</p>
+          <p className="line-clamp-3 text-[1.0625rem] leading-6 wrap-anywhere">{item}</p>
+          <p className="text-[0.9375rem] leading-5 text-muted-foreground wrap-anywhere">{details.join(' · ')}</p>
         </div>
         <Km amount={amount} className="ml-auto text-right font-medium" />
       </div>

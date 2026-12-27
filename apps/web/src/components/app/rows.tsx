@@ -25,16 +25,16 @@ export function Row({
   children?: ReactNode;
 }) {
   return (
-    <div className={cn('flex items-center', small ? 'gap-3 py-2 text-[14px] leading-5' : 'gap-4 py-4 text-[17px] leading-[22px]', className)}>
+    <div className={cn('flex items-center', small ? 'gap-3 py-2 text-[0.875rem] leading-5' : 'gap-4 py-4 text-[1.0625rem] leading-[1.375rem]', className)}>
       <CategoryIcon category={category} size={small ? 'sm' : 'md'} />
       <div className="flex min-w-0 flex-1 flex-wrap justify-between gap-x-3">
-        <div className="min-w-0 flex-[1_1_5.5rem]">
+        <div className={cn('min-w-0', small ? 'flex-[1_1_3.5rem]' : 'flex-[1_1_5.5rem]')}>
           <p className="truncate">{title}</p>
-          {detail && <p className={cn('truncate text-muted-foreground', small ? 'text-[12px] leading-4' : 'text-[15px] leading-5')}>{detail}</p>}
+          {detail && <p className={cn('truncate text-muted-foreground', small ? 'text-[0.75rem] leading-4' : 'text-[0.9375rem] leading-5')}>{detail}</p>}
         </div>
         <div className="ml-auto max-w-full shrink-0 text-right">
           <Km amount={amount} className="block" />
-          {share && <p className={cn('text-muted-foreground', small ? 'text-[12px] leading-4' : 'text-[15px] leading-5')}>{share}</p>}
+          {share && <p className={cn('text-muted-foreground', small ? 'text-[0.75rem] leading-4' : 'text-[0.9375rem] leading-5')}>{share}</p>}
         </div>
       </div>
       {children}

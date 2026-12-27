@@ -19,7 +19,7 @@ export function GroupsScreen() {
   return (
     <div className="flex max-w-md flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">{bs.groups.title}</h1>
+        <h1 className="text-2xl font-bold">{bs.groups.title}</h1>
         <p className="text-muted-foreground">{bs.groups.intro}</p>
       </header>
       {groups.length === 0 ? (
@@ -70,7 +70,7 @@ function CreateGroup() {
         void submit();
       }}
     >
-      <h2 className="font-medium">{bs.groups.newTitle}</h2>
+      <h2 className="font-semibold">{bs.groups.newTitle}</h2>
       <Field label={bs.groups.name} problem={problem}>
         {(field) => (
           <Input

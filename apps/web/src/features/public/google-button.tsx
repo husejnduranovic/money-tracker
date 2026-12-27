@@ -34,7 +34,7 @@ export function GoogleButton({ label = site.cta.google, direct = false, classNam
     <LinkButton
       external
       href={inApp && !direct ? '/prijava' : '/api/auth/google'}
-      className={cn('h-13! gap-3 rounded-full bg-foreground pr-6 pl-2 text-base text-ink shadow-[0_0_44px_-6px_--alpha(var(--mint)/55%)] hover:bg-white', className)}
+      className={cn('press h-13! gap-3 rounded-full bg-foreground pr-6 pl-2 text-base text-ink shadow-[0_0_44px_-6px_--alpha(var(--mint)/55%)] hover:bg-white', className)}
     >
       <span className="grid size-9 place-items-center rounded-full bg-white shadow-[0_0_0_1px_--alpha(var(--ink)/10%)]">
         <GoogleMark />

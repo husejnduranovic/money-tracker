@@ -42,7 +42,7 @@ In components use the names (`bg-card`, `text-muted-foreground`, `border-sage/15
 
 - The class `.pastel` together with a colour, for example `pastel bg-pastel-mint`. It turns text, fields, buttons, notes and errors inside it dark, so normal components work there without changes. The main button on a pastel card is ink, not mint.
 - They are for the few most important things on a screen: the spaces, the four numbers, the result, the message after saving. Lists stay on dark `bg-card`. If everything is pastel, nothing stands out.
-- Flat colour, no gradient. They lie straight, never tilted.
+- A very gentle light from above lies on the flat colour. They lie straight, never tilted.
 - Icons on them stand in an ink circle (`CategoryIcon tone="ink"`).
 - The colours have no meaning of their own. A space keeps its colour, whichever card is in front.
 
@@ -62,12 +62,14 @@ Some pairs look close to a colour-blind person, so a category colour never stand
 
 ## Text
 
-- One font, Geist, with Bosnian letters. Weights: 400, 500 for headings and buttons, 600 for amounts.
+- One font, Red Hat Display, for everything. The file is in `apps/web/src/fonts` with its licence, so nothing is loaded from Google. Urbanist was tried first: its digits aren't equally wide, so amounts didn't line up, and the version from Google has no đ.
+- It is drawn lighter than most fonts, so `theme.css` makes every weight a little stronger. Use the usual names: `font-bold` for page titles, section titles and big numbers, `font-semibold` for small headings and buttons, `font-medium` for amounts in lists.
+- Sizes are in rem, never in px, so text grows with the browser's setting. Check with text at 200 %.
 - Page title 44 px on a phone, 72 px on a computer. Section title 36 / 56 px. Tight letter spacing (-0.035em).
 - A section title is two short lines: the first bright, the second in sage (`Heading`).
 - Running text 17 px, details 15 px, never under 12 px. Lines at most about 60 characters.
-- Amounts always with `tabular-nums`. In a large amount the feninga and "KM" are smaller (`BigAmount`). With `fit`, a very long amount gets smaller instead of being cut off.
-- Dates always look like 27.12.2026., whatever language the browser uses. Close ones are "Danas" and "Jučer" (`dayLabel`); in the preview the date stands beside them, because the day must be checked there (`dayWithDate`). A date is typed into `DateField`, never into the browser's own date field.
+- Amounts always with `tabular-nums`. In a large amount the feninga and "KM" are smaller (`BigAmount`). With `fit`, a very long amount gets smaller instead of being cut off. Every other amount uses `Km`, which may break after a dot but is never cut off.
+- Dates always look like 27.12.2026., whatever language the browser uses. Close ones are "Danas" and "Jučer" (`dayLabel`); in the preview the date stands beside them, because the day must be checked there (`dayWithDate`). A date is typed into `DateField` or chosen in our own `Calendar`, never in the browser's own date field.
 
 ## Space and shape
 
@@ -75,6 +77,27 @@ Some pairs look close to a colour-blind person, so a category colour never stand
 - Corners: large cards 28 px (`.panel`), pastel and glass cards 28 px, tiles 24 px, rows inside a pastel card 20 px, pieces in pictures 18 px (`.piece`), fields 12 px. Buttons are pills on the public pages.
 - The focused button is never behind the bar at the bottom (`.bottom-bar` with `scroll-padding` in `theme.css`).
 - Everything you can tap is at least 44 px high (`h-control`); the main buttons are 52 to 56 px. A `Chip` looks smaller, but its touch area is 44 px.
+
+## Depth
+
+Light comes from above. From back to front: the page, a card, a button on the card, and a menu or question above everything. Each is a little lighter than the one behind it.
+
+| Class | For |
+|---|---|
+| `layer` | a dark card: thin light edge on top, wide soft shadow |
+| `raised` | a second button or a chip |
+| `main-button` | the one mint button |
+| `floating`, `.sheet` | questions, menus, the calendar |
+| `press` | a button gives in a little under the finger. Off with reduced motion |
+
+Fields are the other way round: a little darker than their card (`bg-field`). While something is open above the page, the page is covered with `scrim`. No blur, no strong glow inside the app, no 3D.
+
+## Dropdowns and calendar
+
+- `Picker` replaces every browser dropdown. Never use `<select>`. On a phone it is a panel from the bottom with rows of at least 56 px, on a computer a small menu under the field. Options have an icon where one helps, and a tick on the chosen one. With `chip` it is a small pill, as beside the title of Početna.
+- Ready options: `categoryOptions`, `categoryFilter` and `spaceOptions`.
+- `Calendar` is in Bosnian and starts on Monday. Days in the future are off. "Danas" and "Jučer" are one tap.
+- Keyboard: arrows, Enter, Escape and the first letters in a list; in the calendar also Home, End, Page Up and Page Down. After closing, the focus is back on the field.
 
 ## Public pages on a phone
 

@@ -1,13 +1,14 @@
 'use client';
 
-import { addMonths, categorySchema, formatKm, type Category } from '@money-tracker/shared';
+import { addMonths, formatKm, type Category } from '@money-tracker/shared';
 import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { BigAmount, Km, percentOf } from '@/components/app/amount';
+import { categoryFilter } from '@/components/app/category-options';
 import { Row, SplitBar } from '@/components/app/rows';
 import { Field } from '@/components/field';
+import { Picker } from '@/components/picker';
 import { Button } from '@/components/ui/button';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { amountToDraft, DemoEdit } from './demo-edit';
 import { bs, dayLabel, expenseCount, site } from '@/text/bs';
 import { inMonth, sum, TODAY, totalsByCategory, type DemoExpense } from './data';
@@ -66,12 +67,12 @@ export function DemoExpenses() {
   return (
     <DemoFrame current="expenses" title={bs.expenses.title}>
       <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[1.5fr_1fr]">
-        <section aria-label={bs.expenses.total} className="rounded-2xl bg-card p-5 md:sticky md:top-20 md:order-2">
+        <section aria-label={bs.expenses.total} className="layer rounded-[1.75rem] p-5 md:sticky md:top-20 md:order-2">
           <div className="flex items-center justify-between pb-4">
             <Button variant="secondary" size="icon" className="rounded-full" aria-label={bs.expenses.previousMonth} disabled={month === FIRST} onClick={() => show(() => setMonth(addMonths(month, -1)))}>
               <ChevronLeft className="size-5" aria-hidden />
             </Button>
-            <h2 aria-live="polite" className="text-[17px] font-medium">
+            <h2 aria-live="polite" className="text-[1.0625rem] font-semibold">
               {bs.months[Number(month.slice(5)) - 1]} {month.slice(0, 4)}.
             </h2>
             <Button variant="secondary" size="icon" className="rounded-full" aria-label={bs.expenses.nextMonth} disabled={month === LAST} onClick={() => show(() => setMonth(addMonths(month, 1)))}>
@@ -95,23 +96,16 @@ export function DemoExpenses() {
         <div className="min-w-0">
           <Field label={bs.expenses.category} className="pb-5">
             {(field) => (
-              <NativeSelect {...field} value={category} onChange={({ target }) => show(() => setCategory(target.value && categorySchema.parse(target.value)))}>
-                <NativeSelectOption value="">{bs.expenses.allCategories}</NativeSelectOption>
-                {categorySchema.options.map((one) => (
-                  <NativeSelectOption key={one} value={one}>
-                    {bs.categories[one]}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+              <Picker {...field} title={bs.expenses.category} value={category || 'all'} options={categoryFilter} onChange={(next) => show(() => setCategory(next === 'all' ? '' : next))} />
             )}
           </Field>
           <div role="status" className="not-empty:mb-5">
             {/* After "Kreni ispočetka" there is nothing to put back. */}
             {note && changed && (
-              <div className="appear flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-mint/35 bg-chosen py-1.5 pr-2 pl-4 text-[15px]">
+              <div className="appear flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-mint/35 bg-chosen py-1.5 pr-2 pl-4 text-[0.9375rem]">
                 <p className="min-w-0 wrap-anywhere">{note.text}</p>
                 {note.undo && (
-                  <Button ref={undoRef} variant="ghost" className="rounded-full text-[15px] text-mint" onClick={note.undo}>
+                  <Button ref={undoRef} variant="ghost" className="rounded-full text-[0.9375rem] text-mint" onClick={note.undo}>
                     {text.undo}
                   </Button>
                 )}
@@ -122,10 +116,10 @@ export function DemoExpenses() {
           <div className="flex flex-col gap-6">
             {days.map(([date, list]) => (
               <section key={date} aria-label={dayTitle(date)}>
-                <h3 className="flex flex-wrap justify-between gap-x-3 px-1 pb-2 text-[15px] text-muted-foreground tabular-nums">
+                <h3 className="flex flex-wrap justify-between gap-x-3 px-1 pb-2 text-[0.9375rem] text-muted-foreground tabular-nums">
                   {dayTitle(date)} <Km amount={sum(list)} className="ml-auto text-right" />
                 </h3>
-                <ul className="divide-y divide-sage/10 rounded-2xl bg-card">
+                <ul className="layer divide-y divide-sage/10 rounded-[1.5rem]">
                   {list.map((expense) => (
                     <li key={expense.id}>
                       {editing === expense.id ? (

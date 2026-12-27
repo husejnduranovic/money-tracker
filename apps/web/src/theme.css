@@ -9,6 +9,7 @@
     --color-ink: var(--ink);
     --color-light: var(--light);
     --color-field: var(--field);
+    --color-scrim: var(--scrim);
     --shadow-front: var(--front);
     --color-moss: var(--moss);
     --color-teal: var(--teal);
@@ -32,6 +33,11 @@
     --color-note-text: var(--note-text);
     --font-heading: var(--font-sans);
     --font-sans: var(--font-sans);
+    /* Red Hat Display is drawn lighter than most fonts, so every weight here is a little stronger than usual. */
+    --font-weight-normal: 460;
+    --font-weight-medium: 580;
+    --font-weight-semibold: 680;
+    --font-weight-bold: 800;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -124,8 +130,20 @@
     --pastel-green: #d8efc0;
     --pastel-sand: #ebe1c4;
     --light: #f1f5ec; /* an icon on a dark circle, also on a pastel card, where "foreground" is dark */
-    --field: rgb(255 255 255 / 70%); /* a field on a pastel card */
     --front: 0 -14px 30px -18px rgb(0 0 0 / 55%); /* the front card on the ones behind it */
+
+    /*
+     * Depth. The page is the darkest, a card is lighter, a button on it lighter still. Each layer has a thin light
+     * edge at the top, as if the light came from above, and a wide soft shadow. Fields are the other way round: a
+     * little darker than what they lie in.
+     */
+    --edge: rgb(241 245 236 / 9%);
+    --edge-strong: rgb(241 245 236 / 16%);
+    --shine: rgb(255 255 255 / 20%);
+    --field: rgb(4 7 6 / 38%);
+    --shade: 0 28px 56px -30px rgb(0 0 0 / 90%);
+    --shade-button: 0 10px 20px -12px rgb(0 0 0 / 75%);
+    --scrim: rgb(3 6 5 / 68%); /* over the page while a panel or a question is open */
 
     /* Behind the top of an app screen. */
     --glow:
@@ -144,6 +162,21 @@
     --category-tobacco: #7d9c22;
     --category-entertainment: #7a78d8;
     --category-other: #98a08c;
+}
+
+/* A card on the page. */
+@utility layer {
+    background-image: linear-gradient(180deg, #1a231e, #131a16 60%);
+    box-shadow: inset 0 1px 0 var(--edge), var(--shade);
+}
+/* A button or a chip on a card or on the page. Its colour comes from bg-secondary and similar. */
+@utility raised {
+    box-shadow: inset 0 1px 0 var(--edge-strong), var(--shade-button);
+}
+/* The most important button. "enabled:main-button" works too, so it is a utility. */
+@utility main-button {
+    background-image: linear-gradient(180deg, var(--shine), transparent 62%);
+    box-shadow: inset 0 1px 0 var(--shine), var(--shade-button);
 }
 
 @layer components {
@@ -187,9 +220,45 @@
         --note: #fff3c9;
         --note-line: #8a6a12;
         --note-text: #553f04;
+        --edge: rgb(255 255 255 / 45%);
+        --edge-strong: rgb(255 255 255 / 45%);
+        --shine: rgb(255 255 255 / 9%);
+        --field: rgb(255 255 255 / 62%);
+        --shade-button: 0 8px 18px -14px rgb(14 24 19 / 60%);
         color: var(--foreground);
         border-radius: 1.75rem;
+        /* A very gentle light from above, on the flat colour of the card. */
+        background-image: linear-gradient(172deg, rgb(255 255 255 / 24%), transparent 46%, rgb(14 24 19 / 5%));
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 60%), var(--shade);
     }
+    /* What lies above everything: a menu, the calendar, a question. */
+    .floating {
+        background: linear-gradient(180deg, #202a24, #17201b 40%);
+        box-shadow: inset 0 1px 0 var(--edge-strong), 0 0 0 1px rgb(191 197 164 / 10%), 0 32px 70px -20px rgb(0 0 0 / 95%);
+    }
+
+    /*
+     * A list or a calendar that opens from a field: on a computer a small menu under it, on a phone a panel at the
+     * bottom of the screen. Base UI writes the place of the menu into "style", so the phone needs !important.
+     */
+    .sheet-place { z-index: 50; outline: none; }
+    .sheet-backdrop { position: fixed; inset: 0; z-index: 50; }
+    .sheet {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        outline: none;
+        border-radius: 1.25rem;
+        color: var(--popover-foreground);
+        background: linear-gradient(180deg, #202a24, #17201b 40%);
+        box-shadow: inset 0 1px 0 var(--edge-strong), 0 0 0 1px rgb(191 197 164 / 10%), 0 32px 70px -20px rgb(0 0 0 / 95%);
+    }
+    @media (width < 40rem) {
+        .sheet-place { position: fixed !important; inset: auto 0 0 !important; width: auto !important; transform: none !important; }
+        .sheet-backdrop { background: var(--scrim); }
+        .sheet { max-height: 82dvh; border-radius: 1.75rem 1.75rem 0 0; padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+    }
+
     /* Soft glass: a light edge at the top and light inside. Without backdrop-filter, which is slow on phones. */
     .glass {
         border: 1px solid rgb(191 197 164 / 22%);
@@ -201,7 +270,7 @@
             var(--card);
         box-shadow:
             inset 0 1px 0 rgb(241 245 236 / 16%),
-            0 24px 48px -28px rgb(0 0 0 / 90%);
+            var(--shade);
     }
 
     /* The glow: a coloured ring, sharp on the inside and soft on the outside. No blur filter, so it is cheap on phones. */
@@ -275,8 +344,20 @@
     /* The front card after switching spaces, and the parts of the message after saving. */
     .come-forward { animation: come-forward 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
     .settle { animation: settle 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    /* A button gives in a little under the finger. */
+    .press { transition: transform 0.14s ease-out, filter 0.14s, background-color 0.14s, border-color 0.14s; }
+    .press:active:not(:disabled, [aria-disabled='true']) { transform: scale(0.965); }
+    /* The menu grows out of its field, the panel on a phone comes up from the bottom. */
+    .sheet { transition: transform 0.16s ease-out, opacity 0.16s ease-out; transform-origin: var(--transform-origin); }
+    .sheet[data-starting-style], .sheet[data-ending-style] { opacity: 0; transform: scale(0.97); }
+    .sheet-backdrop { transition: opacity 0.22s; }
+    .sheet-backdrop[data-starting-style], .sheet-backdrop[data-ending-style] { opacity: 0; }
+    @media (width < 40rem) {
+        .sheet { transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        .sheet[data-starting-style], .sheet[data-ending-style] { opacity: 1; transform: translateY(100%); }
+    }
     .draw { stroke-dasharray: 1; animation: draw 0.45s ease-out 0.25s both; }
-    .press { animation: press 0.45s ease-in-out var(--wait, 0s) both; }
+    .press-once { animation: press-once 0.45s ease-in-out var(--wait, 0s) both; }
 
     @supports (animation-timeline: view()) {
         .reveal {
@@ -298,7 +379,7 @@
 @keyframes caret { 50% { opacity: 0; } }
 @keyframes appear { from { opacity: 0; transform: translateY(10px); } }
 @keyframes arrive { from { opacity: 0; grid-template-rows: 0fr; } to { opacity: 1; grid-template-rows: 1fr; } }
-@keyframes press { 50% { transform: scale(0.95); filter: brightness(1.25); } }
+@keyframes press-once { 50% { transform: scale(0.95); filter: brightness(1.25); } }
 @keyframes pulse { 50% { opacity: 0.45; } }
 @keyframes come-forward { from { opacity: 0.4; transform: translateY(-28px) scale(0.965); } }
 @keyframes settle { from { opacity: 0; transform: scale(0.6); } }
@@ -314,7 +395,11 @@
     @apply bg-background text-foreground antialiased;
     }
   html {
-    @apply font-sans;
+    @apply font-sans font-normal;
+    }
+  /* The spaces of this font are narrow, which shows in large text with tight letters. */
+  h1, h2, h3 {
+    word-spacing: 0.05em;
     }
   /* The focused button never ends up behind the bar at the bottom or the note of the demo at the top. */
   html:has(.bottom-bar) {

@@ -16,7 +16,7 @@ const LINKS = [
 ];
 
 const linkClass =
-  'flex h-control items-center rounded-full px-4 text-[15px] text-foreground/80 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:bg-secondary aria-[current=page]:text-foreground';
+  'flex h-control items-center rounded-full px-4 text-[0.9375rem] text-foreground/80 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:bg-secondary aria-[current=page]:text-foreground';
 
 export function Header() {
   const pathname = usePathname();
@@ -53,7 +53,7 @@ export function Header() {
           <Link href="/prijava" aria-current={current('/prijava')} className={cn(linkClass, 'whitespace-nowrap')}>
             {site.nav.login}
           </Link>
-          <LinkButton href="/prijava" className="rounded-full px-5 text-[15px]">
+          <LinkButton href="/prijava" className="rounded-full px-5 text-[0.9375rem]">
             {site.nav.start}
           </LinkButton>
         </div>

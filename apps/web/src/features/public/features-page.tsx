@@ -32,8 +32,8 @@ function Wide({ title, words, points, flip = false, glow, children }: { title: s
     <article className="panel reveal grid grid-cols-1 items-center gap-6 p-5 md:gap-9 md:p-10 lg:grid-cols-[1fr_1.2fr] lg:gap-14 lg:p-12">
       <div aria-hidden className={cn('glow-corner', glow)} />
       <div className={cn('relative', flip && 'lg:order-2')}>
-        <h2 className="text-[1.75rem] leading-9 font-medium tracking-[-0.025em] md:text-4xl md:leading-[1.15]">{title}</h2>
-        <p className="max-w-[42ch] pt-3 text-[17px] leading-7 text-pretty text-foreground/75 md:pb-7">{words}</p>
+        <h2 className="text-[1.75rem] leading-9 font-bold tracking-[-0.025em] md:text-4xl md:leading-[1.15]">{title}</h2>
+        <p className="max-w-[42ch] pt-3 text-[1.0625rem] leading-7 text-pretty text-foreground/75 md:pb-7">{words}</p>
         {/* On a phone the picture and two sentences are enough. */}
         <Points points={points} className="max-md:hidden" />
       </div>
@@ -56,7 +56,7 @@ export function FeaturesPage() {
     <>
       <Section lit arc className="pt-14 md:pt-24">
         <Heading as="h1" lines={text.title}>
-          <p className="max-w-[44ch] pt-6 text-[17px] leading-7 text-pretty text-foreground/80 md:text-xl md:leading-8">{text.intro}</p>
+          <p className="max-w-[44ch] pt-6 text-[1.0625rem] leading-7 text-pretty text-foreground/80 md:text-xl md:leading-8">{text.intro}</p>
         </Heading>
         <div className="grid grid-cols-1 gap-4 md:gap-5">
           <Wide title={write.title} words={write.text} points={write.points} glow="[--x:100%] [--y:106%]">
@@ -108,17 +108,17 @@ export function FeaturesPage() {
 
       <Section>
         <Heading lines={text.later}>
-          <p className="max-w-[46ch] pt-5 text-[17px] leading-7 text-pretty text-muted-foreground">{text.laterText}</p>
+          <p className="max-w-[46ch] pt-5 text-[1.0625rem] leading-7 text-pretty text-muted-foreground">{text.laterText}</p>
         </Heading>
         <div className="grid grid-cols-1 max-md:divide-y max-md:divide-dashed max-md:divide-sage/25 max-md:rounded-[1.75rem] max-md:border max-md:border-dashed max-md:border-sage/25 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
           {later.map(({ title, text: words, picture }) => (
             <article key={title} className="reveal flex flex-col md:rounded-[1.75rem] md:border md:border-dashed md:border-sage/25 md:bg-sage/[0.03]">
               <div className="hidden h-64 items-center justify-center px-8 pt-8 md:flex">{picture}</div>
               <div className="px-5 py-4 md:mt-auto md:p-8">
-                <h3 className="flex flex-wrap items-center gap-3 text-[17px] md:text-xl leading-7 font-medium tracking-[-0.015em]">
+                <h3 className="flex flex-wrap items-center gap-3 text-[1.0625rem] md:text-xl leading-7 font-bold tracking-[-0.015em]">
                   {title} <Soon />
                 </h3>
-                <p className="pt-1 text-[15px] md:pt-2 leading-6 text-pretty text-muted-foreground">{words}</p>
+                <p className="pt-1 text-[0.9375rem] md:pt-2 leading-6 text-pretty text-muted-foreground">{words}</p>
               </div>
             </article>
           ))}

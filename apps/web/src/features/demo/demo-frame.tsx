@@ -26,7 +26,7 @@ export function DemoFrame({ current, title, detail, children }: { current: AppPa
       pages={PAGES}
       links={DEMO_LINKS}
       banner={
-        <div role="note" className="sticky top-0 z-20 border-b border-note-line/60 bg-note text-[14px] leading-5 text-note-text">
+        <div role="note" className="sticky top-0 z-20 border-b border-note-line/60 bg-note text-[0.875rem] leading-5 text-note-text">
           <div className="mx-auto flex min-h-13 max-w-[1240px] items-center gap-1 px-4 md:px-8">
             <FlaskConical className="mr-2 size-[18px] shrink-0" aria-hidden />
             <p className="flex-1 py-2 text-balance">{text.banner}</p>
@@ -46,7 +46,7 @@ export function DemoFrame({ current, title, detail, children }: { current: AppPa
       aside={
         <div className="rounded-2xl border border-sage/15 bg-sage/[0.05] p-3.5">
           <p className="pb-3 text-sm leading-5 text-foreground/85">{text.real}</p>
-          <GoogleButton className="h-control! w-full gap-1.5 pr-3 pl-1 text-[13px] shadow-none" />
+          <GoogleButton className="h-control! w-full gap-1.5 pr-3 pl-1 text-[0.8125rem] shadow-none" />
         </div>
       }
     >
@@ -59,7 +59,7 @@ export function DemoFrame({ current, title, detail, children }: { current: AppPa
       </div>
       {/* The side navigation has this on a computer. */}
       <div className="mt-10 flex flex-col items-center gap-4 rounded-[1.75rem] border border-sage/15 bg-sage/[0.05] p-5 text-center md:flex-row md:justify-between md:text-left lg:hidden">
-        <p className="text-[17px]">{text.real}</p>
+        <p className="text-[1.0625rem]">{text.real}</p>
         <GoogleButton />
       </div>
     </AppFrame>

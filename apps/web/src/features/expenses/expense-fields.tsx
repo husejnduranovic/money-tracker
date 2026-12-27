@@ -1,17 +1,15 @@
-import {
-  categorySchema,
-  currencySchema,
-  MAX_ITEM_LENGTH,
-} from '@money-tracker/shared';
+import { currencySchema, MAX_ITEM_LENGTH, type Currency } from '@money-tracker/shared';
 import type { Ref } from 'react';
+import { categoryOptions } from '@/components/app/category-options';
 import { DateField } from '@/components/date-field';
 import { Field } from '@/components/field';
+import { Picker, type PickerOption } from '@/components/picker';
 import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { bs } from '@/text/bs';
 import { understoodAmount, type DraftProblems, type ExpenseDraft } from './expense-draft';
 
 const text = bs.expenses;
+const CURRENCIES: PickerOption<Currency>[] = currencySchema.options.map((currency) => ({ value: currency, label: text.currencies[currency] }));
 
 /** The fields of one expense, used for adding and for editing. */
 export function ExpenseFields({
@@ -67,36 +65,13 @@ export function ExpenseFields({
         </Field>
         <Field label={text.currency}>
           {(field) => (
-            <NativeSelect
-              {...field}
-              value={draft.currency}
-              onChange={(event) => onChange({ currency: currencySchema.parse(event.target.value) })}
-            >
-              {currencySchema.options.map((currency) => (
-                <NativeSelectOption key={currency} value={currency}>
-                  {text.currencies[currency]}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <Picker {...field} title={text.currency} value={draft.currency} options={CURRENCIES} onChange={(currency) => onChange({ currency })} />
           )}
         </Field>
       </div>
       <Field label={text.category} problem={problems.category}>
         {(field) => (
-          <NativeSelect
-            {...field}
-            value={draft.category}
-            onChange={(event) => onChange({ category: categorySchema.parse(event.target.value) })}
-          >
-            <NativeSelectOption value="" disabled>
-              {bs.common.choose}
-            </NativeSelectOption>
-            {categorySchema.options.map((category) => (
-              <NativeSelectOption key={category} value={category}>
-                {bs.categories[category]}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <Picker {...field} title={text.category} value={draft.category} options={categoryOptions} onChange={(category) => onChange({ category })} />
         )}
       </Field>
       <Field label={text.date} problem={problems.date}>

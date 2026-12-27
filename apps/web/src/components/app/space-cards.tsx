@@ -75,7 +75,7 @@ export function SpaceCards({
             tabIndex={-1} // the list in the header is for the keyboard
             aria-hidden
             onClick={() => onChange?.(space.id)}
-            className={cn('pastel relative -mb-8 flex cursor-pointer flex-wrap items-start justify-between gap-x-3 px-5 pt-3 pb-11 text-left text-[15px] leading-6 font-medium outline-none', toneOf(one), nearest ? 'mx-3 w-[calc(100%-1.5rem)]' : 'mx-6 w-[calc(100%-3rem)]')}
+            className={cn('pastel relative -mb-8 flex cursor-pointer flex-wrap items-start justify-between gap-x-3 px-5 pt-3 pb-11 text-left text-[0.9375rem] leading-6 font-medium outline-none', toneOf(one), nearest ? 'mx-3 w-[calc(100%-1.5rem)]' : 'mx-6 w-[calc(100%-3rem)]')}
           >
             {/* The cards behind are a little darker, so that the front one stands out. */}
             <span className={cn('absolute inset-0 rounded-[1.75rem] bg-ink', nearest ? 'opacity-10' : 'opacity-22')} />
@@ -120,8 +120,8 @@ export function SpaceCard({ space, month, spent, categories, children }: { space
             <Icon className="size-5" strokeWidth={2.2} aria-hidden />
           </span>
           <div className="min-w-0">
-            <h2 className="line-clamp-2 text-[17px] leading-6 font-semibold wrap-anywhere">{space.name}</h2>
-            <p className="text-[14px] leading-5 text-muted-foreground">{space.type === 'private' ? bs.spaces.privateHint : bs.spaces.groupHint}</p>
+            <h2 className="line-clamp-2 text-[1.0625rem] leading-6 font-semibold wrap-anywhere">{space.name}</h2>
+            <p className="text-[0.875rem] leading-5 text-muted-foreground">{space.type === 'private' ? bs.spaces.privateHint : bs.spaces.groupHint}</p>
           </div>
         </div>
         {spent !== undefined && largest && (
@@ -134,9 +134,9 @@ export function SpaceCard({ space, month, spent, categories, children }: { space
       </div>
       {children || (
         <>
-          <p className="pt-3 text-[15px] leading-5 text-muted-foreground">{bs.home.spentIn(month)}</p>
+          <p className="pt-3 text-[0.9375rem] leading-5 text-muted-foreground">{bs.home.spentIn(month)}</p>
           {spent === undefined ? <span className="pulse mt-2 block h-12 w-52 max-w-full rounded-xl bg-muted" /> : <BigAmount amount={spent} fit={56} className="pt-1 leading-none" />}
-          <p className="min-h-5 pt-3 text-[15px] leading-5 text-muted-foreground">
+          <p className="min-h-5 pt-3 text-[0.9375rem] leading-5 text-muted-foreground">
             {spent !== undefined && (largest ? bs.home.mostly(bs.categories[largest.category], percentOf(largest.amount, spent)) : bs.home.nothingYet)}
           </p>
         </>

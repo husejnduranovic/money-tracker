@@ -21,7 +21,7 @@ export function LoginButton({ returnTo }: { returnTo?: string }) {
     <div className="flex flex-col gap-4">
       {inApp && (
         <section className="flex flex-col gap-3 rounded-lg border p-4">
-          <h2 className="font-medium">{bs.session.inApp.title}</h2>
+          <h2 className="font-semibold">{bs.session.inApp.title}</h2>
           <p className="text-sm">{bs.session.inApp[inApp]}</p>
           <CopyLink url={window.location.href} label={bs.session.inApp.title} />
         </section>

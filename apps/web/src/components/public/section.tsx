@@ -25,7 +25,7 @@ export function Section({ className, children, label, id, lit = false, arc = fal
 export function Heading({ lines, as: Tag = 'h2', className, children }: { lines: string[]; as?: 'h1' | 'h2'; className?: string; children?: ReactNode }) {
   return (
     <div className={cn('reveal pb-7 md:pb-14', className)}>
-      <Tag className={cn('font-medium tracking-[-0.035em] text-balance', Tag === 'h1' ? 'text-[2.75rem] leading-[1.04] sm:text-6xl lg:text-7xl' : 'text-[2.25rem] leading-[1.08] sm:text-5xl lg:text-[3.5rem]')}>
+      <Tag className={cn('font-bold tracking-[-0.03em] text-balance', Tag === 'h1' ? 'text-[min(2.75rem,13vw)] leading-[1.04] sm:text-6xl lg:text-7xl' : 'text-[min(2.25rem,11vw)] leading-[1.08] sm:text-5xl lg:text-[3.5rem]')}>
         {lines[0]}
         <br />
         <span className="text-sage/75">{lines[1]}</span>
@@ -39,8 +39,8 @@ export function Heading({ lines, as: Tag = 'h2', className, children }: { lines:
 export function Panel({ title, text, className, bodyClass, children, first = false, as: Tag = 'h3' }: { title: string; text: string; className?: string; bodyClass?: string; children?: ReactNode; first?: boolean; as?: 'h2' | 'h3' }) {
   const words = (
     <div className={cn('relative z-10 p-5 md:p-8', bodyClass)}>
-      <Tag className="text-xl leading-7 font-medium tracking-[-0.015em]">{title}</Tag>
-      <p className="max-w-[46ch] pt-2 text-[15px] leading-6 text-pretty text-muted-foreground">{text}</p>
+      <Tag className="text-xl leading-7 font-bold tracking-[-0.015em]">{title}</Tag>
+      <p className="max-w-[46ch] pt-2 text-[0.9375rem] leading-6 text-pretty text-muted-foreground">{text}</p>
     </div>
   );
   return (
@@ -54,7 +54,7 @@ export function Panel({ title, text, className, bodyClass, children, first = fal
 
 export function Points({ points, className }: { points: readonly (string | { text: string; soon?: boolean })[]; className?: string }) {
   return (
-    <ul className={cn('flex flex-col gap-3 text-[15px] leading-6', className)}>
+    <ul className={cn('flex flex-col gap-3 text-[0.9375rem] leading-6', className)}>
       {points.map((point) => {
         const { text, soon = false } = typeof point === 'string' ? { text: point } : point;
         return (

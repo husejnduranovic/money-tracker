@@ -37,7 +37,7 @@ export function Footer() {
             <Symbol className="size-10" />
             {bs.appName}
           </p>
-          <p className="max-w-[28ch] pt-4 text-[17px] leading-7 text-pretty text-muted-foreground">{site.footer.pitch}</p>
+          <p className="max-w-[28ch] pt-4 text-[1.0625rem] leading-7 text-pretty text-muted-foreground">{site.footer.pitch}</p>
         </div>
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
           {GROUPS.map(({ title, links }) => (
@@ -46,7 +46,7 @@ export function Footer() {
               <ul>
                 {links.map(({ href, label }) => (
                   <li key={href}>
-                    <Link href={href} className="flex h-control w-fit items-center rounded-lg text-[17px] outline-none hover:text-mint focus-visible:ring-3 focus-visible:ring-ring">
+                    <Link href={href} className="flex h-control w-fit items-center rounded-lg text-[1.0625rem] outline-none hover:text-mint focus-visible:ring-3 focus-visible:ring-ring">
                       {label}
                     </Link>
                   </li>

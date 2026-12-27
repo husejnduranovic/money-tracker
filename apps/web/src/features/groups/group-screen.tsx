@@ -22,7 +22,7 @@ export function GroupScreen({ groupId }: { groupId: string }) {
       {!group && (error ? <LoadError error={error} retry={() => void mutate()} /> : <Loading />)}
       {group && (
         <>
-          <h1 className="text-2xl font-semibold wrap-anywhere">{group.name}</h1>
+          <h1 className="text-2xl font-bold wrap-anywhere">{group.name}</h1>
           <GroupMembers group={group} />
           {group.isOwner && <GroupInvites groupId={group.id} />}
           <GroupSettings key={group.name} group={group} />

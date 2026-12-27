@@ -16,9 +16,9 @@ export function InAppNotice() {
   );
   if (!inApp) return null;
   return (
-    <section className="mb-5 flex flex-col gap-3 rounded-2xl border border-sage/25 bg-card p-4">
-      <h2 className="font-medium">{bs.session.inApp.title}</h2>
-      <p className="text-[15px] leading-6">{bs.session.inApp[inApp]}</p>
+    <section className="mb-5 flex flex-col gap-3 layer rounded-2xl p-4">
+      <h2 className="font-semibold">{bs.session.inApp.title}</h2>
+      <p className="text-[0.9375rem] leading-6">{bs.session.inApp[inApp]}</p>
       <CopyLink url={window.location.href} label={bs.session.inApp.title} />
     </section>
   );

@@ -16,7 +16,7 @@ export function GroupMembers({ group }: { group: SpaceDetails }) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="font-medium">{bs.groups.members}</h2>
+      <h2 className="font-semibold">{bs.groups.members}</h2>
       <ul className="divide-y rounded-lg border">
         {group.members.map((person) => (
           <li key={person.id} className="flex flex-col gap-2 px-4 py-3">

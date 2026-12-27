@@ -24,7 +24,7 @@ export function DemoHome() {
           </Link>
         }
         seeAll={
-          <LinkButton href={DEMO_LINKS.expenses} variant="outline" aria-label={bs.home.allLabel} className="-mr-1 rounded-full bg-transparent px-4 text-[15px]">
+          <LinkButton href={DEMO_LINKS.expenses} variant="outline" aria-label={bs.home.allLabel} className="-mr-1 rounded-full bg-transparent px-4 text-[0.9375rem]">
             {bs.home.all}
           </LinkButton>
         }

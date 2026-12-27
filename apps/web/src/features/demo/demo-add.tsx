@@ -102,7 +102,7 @@ function Example({ answer, first, onPlay, onSave }: { answer: Answer; first: boo
           setShown(true);
         }}
       >
-        <p className="pl-2 text-[14px] leading-5 text-muted-foreground">{text.own}</p>
+        <p className="pl-2 text-[0.875rem] leading-5 text-muted-foreground">{text.own}</p>
       </Composer>
       {/* One row. On a phone it can be moved sideways, and the chip cut at the edge shows that. */}
       <div data-scroll role="group" aria-label={text.choose} className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">

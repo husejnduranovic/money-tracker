@@ -66,13 +66,13 @@ export function AddExpense() {
             </Chip>
           </Composer>
           <div className="px-3.5">
-            <p role="status" className="text-[15px] leading-6 not-empty:pb-2">
+            <p role="status" className="text-[0.9375rem] leading-6 not-empty:pb-2">
               {entry.busy && bs.add.readingLong}
               {step.nothingFound && bs.add.nothingFound}
             </p>
             <ErrorMessage error={entry.error} />
             {!entry.busy && !entry.error && !step.nothingFound && (
-              <p aria-hidden className="text-[15px] leading-6 text-pretty text-muted-foreground">
+              <p aria-hidden className="text-[0.9375rem] leading-6 text-pretty text-muted-foreground">
                 {bs.add.textHint}
               </p>
             )}
@@ -112,7 +112,7 @@ export function AddExpense() {
 function YourText({ text }: { text: string }) {
   return (
     <section aria-label={bs.add.yourText} className="glass px-5 py-4">
-      <h2 className="text-[15px] text-muted-foreground">{bs.add.yourText}</h2>
+      <h2 className="text-[0.9375rem] text-muted-foreground">{bs.add.yourText}</h2>
       <p className="pt-1 text-lg leading-7 whitespace-pre-wrap wrap-anywhere">{text}</p>
     </section>
   );

@@ -3,8 +3,9 @@
 import type { SpaceSummary } from '@money-tracker/shared';
 import { useState } from 'react';
 import { Field } from '@/components/field';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Picker } from '@/components/picker';
 import { spaceName, useCurrentSpace, useMe } from '@/features/session/session';
+import { spaceOptions } from '@/features/session/space-options';
 import { bs } from '@/text/bs';
 
 /** Where the next expenses go. Starts with the current space. */
@@ -30,22 +31,7 @@ export function SpaceField({ choice }: { choice: SpaceChoice }) {
       hint={space && hint(space)}
     >
       {(field) => (
-        <NativeSelect
-          {...field}
-          value={space?.id ?? ''}
-          onChange={(event) => changeSpace(event.target.value)}
-        >
-          {!space && (
-            <NativeSelectOption value="" disabled>
-              {bs.common.choose}
-            </NativeSelectOption>
-          )}
-          {spaces.map((option) => (
-            <NativeSelectOption key={option.id} value={option.id}>
-              {spaceName(option)}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+        <Picker {...field} title={bs.spaces.label} value={space?.id ?? ''} options={spaceOptions(spaces.map((option) => ({ ...option, name: spaceName(option) })))} onChange={changeSpace} />
       )}
     </Field>
   );

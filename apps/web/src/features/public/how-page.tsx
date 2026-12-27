@@ -25,7 +25,7 @@ export function HowPage() {
     <>
       <Section lit arc className="pt-14 md:pt-24">
         <Heading as="h1" lines={text.title}>
-          <p className="max-w-[44ch] pt-6 text-[17px] leading-7 text-pretty text-foreground/80 md:text-xl md:leading-8">{text.intro}</p>
+          <p className="max-w-[44ch] pt-6 text-[1.0625rem] leading-7 text-pretty text-foreground/80 md:text-xl md:leading-8">{text.intro}</p>
         </Heading>
         {/* One line runs through all four steps. */}
         <ol className="relative flex flex-col gap-16 before:absolute before:top-6 before:bottom-0 before:left-[27px] before:w-px before:bg-linear-to-b before:from-mint before:via-teal before:to-transparent md:gap-28 lg:before:left-1/2">
@@ -35,8 +35,8 @@ export function HowPage() {
                 {index + 1}
               </span>
               <div className={index % 2 === 1 ? 'lg:order-2' : ''}>
-                <h2 className="text-[1.75rem] leading-9 font-medium tracking-[-0.025em] text-balance md:text-4xl md:leading-[1.15]">{title}</h2>
-                <p className="max-w-[46ch] pt-3 text-[17px] leading-7 text-pretty text-muted-foreground">{words}</p>
+                <h2 className="text-[1.75rem] leading-9 font-bold tracking-[-0.025em] text-balance md:text-4xl md:leading-[1.15]">{title}</h2>
+                <p className="max-w-[46ch] pt-3 text-[1.0625rem] leading-7 text-pretty text-muted-foreground">{words}</p>
               </div>
               <div className="min-w-0 max-lg:-ml-20 max-lg:pt-1 max-lg:md:ml-0">{pictures[index]}</div>
             </li>
@@ -48,11 +48,11 @@ export function HowPage() {
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
           <div>
             <Heading lines={text.examples.title} className="pb-5 md:pb-5" />
-            <p className="max-w-[38ch] pb-7 text-[17px] leading-7 text-pretty text-muted-foreground">{text.examples.text}</p>
+            <p className="max-w-[38ch] pb-7 text-[1.0625rem] leading-7 text-pretty text-muted-foreground">{text.examples.text}</p>
             <PillLink href="/demo/dodaj">{site.cta.demo}</PillLink>
           </div>
           <div className="panel reveal">
-            <table className="w-full text-left text-[17px]">
+            <table className="w-full text-left text-[1.0625rem]">
               <thead className="text-sm text-muted-foreground max-sm:sr-only">
                 <tr>
                   <th className="px-6 pt-5 pb-3 font-medium md:px-8">{text.examples.write}</th>
@@ -87,7 +87,7 @@ export function HowPage() {
                   {q}
                   <Plus className="size-5 shrink-0 text-mint transition-transform group-open:rotate-45 motion-reduce:transition-none" aria-hidden />
                 </summary>
-                <p className="max-w-[62ch] pr-8 pb-7 text-[17px] leading-7 text-pretty text-foreground/75">{a}</p>
+                <p className="max-w-[62ch] pr-8 pb-7 text-[1.0625rem] leading-7 text-pretty text-foreground/75">{a}</p>
               </details>
             ))}
           </div>

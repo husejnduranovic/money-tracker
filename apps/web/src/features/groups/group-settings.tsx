@@ -16,7 +16,7 @@ import { bs } from '@/text/bs';
 export function GroupSettings({ group }: { group: SpaceDetails }) {
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="font-medium">{bs.groups.settings}</h2>
+      <h2 className="font-semibold">{bs.groups.settings}</h2>
       {group.isOwner && <RenameGroup group={group} />}
       <LeaveGroup group={group} />
       {group.isOwner && <DeleteGroup group={group} />}

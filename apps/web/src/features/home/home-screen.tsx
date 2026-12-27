@@ -66,7 +66,7 @@ export function HomeScreen() {
                 title={bs.home.latest}
                 action={
                   latest.data && (
-                    <LinkButton href="/troskovi" variant="outline" aria-label={bs.home.allLabel} className="-mr-1 rounded-full bg-transparent px-4 text-[15px]">
+                    <LinkButton href="/troskovi" variant="outline" aria-label={bs.home.allLabel} className="-mr-1 rounded-full bg-transparent px-4 text-[0.9375rem]">
                       {bs.home.all}
                     </LinkButton>
                   )
@@ -144,10 +144,10 @@ function Entry({ isNew }: { isNew: boolean }) {
 /** For someone without expenses: what will be here, as the empty shapes of it. */
 function Empty({ space }: { space: SpaceSummary }) {
   return (
-    <section className="flex flex-col gap-6 rounded-[1.75rem] border border-sage/15 bg-card/60 p-6 @2xl:col-span-12 @2xl:grid @2xl:grid-cols-2 @2xl:items-center @2xl:p-8">
+    <section className="flex flex-col gap-6 layer rounded-[1.75rem] p-6 @2xl:col-span-12 @2xl:grid @2xl:grid-cols-2 @2xl:items-center @2xl:p-8">
       <div>
-        <h2 className="text-xl leading-7 font-medium tracking-[-0.015em]">{space.type === 'group' ? bs.home.empty.group : bs.home.empty.title}</h2>
-        <p className="max-w-[40ch] pt-2 text-[17px] leading-7 text-pretty text-muted-foreground">{bs.home.empty.text}</p>
+        <h2 className="text-xl leading-7 font-bold tracking-[-0.015em]">{space.type === 'group' ? bs.home.empty.group : bs.home.empty.title}</h2>
+        <p className="max-w-[40ch] pt-2 text-[1.0625rem] leading-7 text-pretty text-muted-foreground">{bs.home.empty.text}</p>
       </div>
       <div aria-hidden className="flex flex-col gap-4 opacity-80">
         {['bg-pastel-teal', 'bg-pastel-green', 'bg-pastel-sand'].map((tone, index) => (

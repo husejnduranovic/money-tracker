@@ -17,18 +17,18 @@ export default function NotFound() {
         <div className="glow-ring top-[12.5rem] left-1/2 w-[1000px] -translate-x-1/2 md:top-[14rem] md:w-[1500px]" />
       </div>
       <div className="relative mx-auto flex max-w-[1200px] flex-col items-center px-4 pt-20 pb-24 text-center md:px-8 md:pt-28">
-        <h1 className="relative text-[2.75rem] leading-[1.04] font-medium tracking-[-0.04em] sm:text-7xl">
+        <h1 className="relative text-[min(2.75rem,13vw)] leading-[1.04] font-bold tracking-[-0.04em] sm:text-7xl">
           {text.title[0]} <span className="text-sage/80">{text.title[1]}</span>
         </h1>
-        <p className="relative max-w-[36ch] pt-5 text-[17px] leading-7 text-pretty text-foreground/80 md:text-lg">{text.text}</p>
+        <p className="relative max-w-[36ch] pt-5 text-[1.0625rem] leading-7 text-pretty text-foreground/80 md:text-lg">{text.text}</p>
         {/* The missing page, written down like an expense. */}
-        <div aria-hidden className="piece relative mt-40 flex w-full max-w-[420px] items-center gap-4 px-5 py-4 text-left text-[17px] md:mt-48">
+        <div aria-hidden className="piece relative mt-40 flex w-full max-w-[420px] items-center gap-4 px-5 py-4 text-left text-[1.0625rem] md:mt-48">
           <span className="grid size-[42px] shrink-0 place-items-center rounded-full bg-sage/20">
             <SearchX className="size-5" />
           </span>
           <span className="flex-1">
             {text.item}
-            <span className="block text-[15px] text-muted-foreground">{text.detail}</span>
+            <span className="block text-[0.9375rem] text-muted-foreground">{text.detail}</span>
           </span>
           <span className="tabular-nums">{formatKm(0)}</span>
         </div>

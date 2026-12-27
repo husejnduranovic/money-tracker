@@ -35,14 +35,14 @@ function Decor({ className, children }: { className?: string; children: ReactNod
 function Box({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
   return (
     <div className={className}>
-      <p className="pb-1.5 text-[12px] text-muted-foreground">{label}</p>
-      <div className="flex h-10 items-center justify-between gap-2 rounded-lg border border-sage/20 bg-ink/50 px-3 text-[14px] whitespace-nowrap">{children}</div>
+      <p className="pb-1.5 text-[0.75rem] text-muted-foreground">{label}</p>
+      <div className="flex h-10 items-center justify-between gap-2 rounded-lg border border-sage/20 bg-ink/50 px-3 text-[0.875rem] whitespace-nowrap">{children}</div>
     </div>
   );
 }
 
 function Pill({ className, children }: { className?: string; children: ReactNode }) {
-  return <span className={cn('inline-flex h-9 items-center justify-center gap-2 rounded-full bg-secondary px-4 text-[13px] font-medium whitespace-nowrap', className)}>{children}</span>;
+  return <span className={cn('inline-flex h-9 items-center justify-center gap-2 rounded-full bg-secondary px-4 text-[0.8125rem] font-medium whitespace-nowrap', className)}>{children}</span>;
 }
 
 const WORDS: { word: string; mark?: 'day' | 'item' | 'price' }[] = [
@@ -70,7 +70,7 @@ export function SentencePicture({ className }: { className?: string }) {
             {mark && (
               <>
                 <span className={cn('mt-1.5 block h-[3px] rounded-full', MARKS[mark].line)} />
-                <span className="block pt-1.5 text-[12px] tracking-normal text-muted-foreground">{MARKS[mark].label}</span>
+                <span className="block pt-1.5 text-[0.75rem] tracking-normal text-muted-foreground">{MARKS[mark].label}</span>
               </>
             )}
           </span>
@@ -120,7 +120,7 @@ function Avatars({ people }: { people: Person[] }) {
   return (
     <span className="flex -space-x-1.5">
       {people.map((person) => (
-        <span key={person} className="grid size-8 place-items-center rounded-full text-[13px] font-semibold text-ink ring-3 ring-card" style={{ background: PEOPLE[person].color }}>
+        <span key={person} className="grid size-8 place-items-center rounded-full text-[0.8125rem] font-semibold text-ink ring-3 ring-card" style={{ background: PEOPLE[person].color }}>
           {PEOPLE[person].name[0]}
         </span>
       ))}
@@ -132,7 +132,7 @@ export function GroupPicture({ name, people, rows, className }: { name: string; 
   return (
     <Decor className={cn('piece px-4 pt-4 pb-2', className)}>
       <div className="flex items-center justify-between gap-3 border-b pb-3">
-        <p className="flex items-center gap-2 text-[15px] font-medium">
+        <p className="flex items-center gap-2 text-[0.9375rem] font-medium">
           <Users className="size-4 text-mint" /> {name}
         </p>
         <Avatars people={people} />
@@ -157,10 +157,10 @@ export function DevicesPicture({ className }: { className?: string }) {
         </div>
       </Window>
       <Phone className="absolute top-8 right-5 h-80 w-44 rounded-[1.9rem] p-1.5 [&>div]:rounded-[1.6rem]">
-        <p className="px-3 pt-7 pb-1 text-[14px] font-semibold">{bs.nav.expenses}</p>
+        <p className="px-3 pt-7 pb-1 text-[0.875rem] font-semibold">{bs.nav.expenses}</p>
         <div className="px-3">
           {latest.slice(0, 5).map(({ id, item, category, amount }) => (
-            <div key={id} className="flex items-center gap-2 py-1.5 text-[12px]">
+            <div key={id} className="flex items-center gap-2 py-1.5 text-[0.75rem]">
               <CategoryIcon category={category} size="sm" className="size-6 [&>svg]:size-3" />
               <span className="flex-1 truncate">{item}</span>
               <span className="tabular-nums">{formatKm(amount).replace(' KM', '')}</span>
@@ -176,24 +176,24 @@ export function DevicesPicture({ className }: { className?: string }) {
 export function PrivacyPicture({ className }: { className?: string }) {
   return (
     <Decor className={cn('relative', className)}>
-      <div className="piece mx-5 flex items-center gap-3 px-4 pt-3.5 pb-9 text-[14px] opacity-70">
+      <div className="piece mx-5 flex items-center gap-3 px-4 pt-3.5 pb-9 text-[0.875rem] opacity-70">
         <span className="grid size-8 place-items-center rounded-full bg-secondary">
           <Users className="size-4" />
         </span>
         <span className="flex-1">
           {text.groups.family}
-          <span className="block text-[12px] text-muted-foreground">{bs.spaces.groupHint}</span>
+          <span className="block text-[0.75rem] text-muted-foreground">{bs.spaces.groupHint}</span>
         </span>
         <Avatars people={['amra', 'emir', 'lejla']} />
       </div>
       <div className="piece relative -mt-6 border-mint/35 p-4">
-        <div className="flex items-center gap-3 border-b pb-3.5 text-[15px] font-medium">
+        <div className="flex items-center gap-3 border-b pb-3.5 text-[0.9375rem] font-medium">
           <span className="grid size-10 place-items-center rounded-full bg-mint text-ink">
             <LockKeyhole className="size-5" strokeWidth={2.4} />
           </span>
           <span className="flex-1">
             {bs.spaces.private}
-            <span className="block text-[13px] font-normal text-muted-foreground">{bs.spaces.privateHint}</span>
+            <span className="block text-[0.8125rem] font-normal text-muted-foreground">{bs.spaces.privateHint}</span>
           </span>
           <span className="grid size-5 place-items-center rounded-full bg-mint/20 text-mint">
             <Check className="size-3.5" strokeWidth={3} />
@@ -213,10 +213,10 @@ export function PrivateRowsPicture({ className }: { className?: string }) {
   return (
     <Decor className={cn('piece px-4 pt-4 pb-2', className)}>
       <div className="flex items-center justify-between gap-3 border-b pb-3">
-        <p className="flex h-8 items-center gap-2 text-[15px] font-medium">
+        <p className="flex h-8 items-center gap-2 text-[0.9375rem] font-medium">
           <LockKeyhole className="size-4 text-mint" /> {bs.spaces.private}
         </p>
-        <span className="text-[13px] text-muted-foreground">{bs.spaces.privateHint}</span>
+        <span className="text-[0.8125rem] text-muted-foreground">{bs.spaces.privateHint}</span>
       </div>
       {newestFirst(decemberExpenses)
         .slice(0, 3)
@@ -234,7 +234,7 @@ export function ListPicture({ className, csv = true }: { className?: string; csv
     <Decor className={cn('relative', className)}>
       <Window title={bs.nav.expenses} className="w-full min-w-[34rem]">
         <div className="flex items-center gap-2 border-b px-5 py-4">
-          <p className="mr-auto text-[17px] font-semibold">{bs.months[11]} 2026.</p>
+          <p className="mr-auto text-[1.0625rem] font-semibold">{bs.months[11]} 2026.</p>
           <Pill>
             {bs.expenses.allCategories} <ChevronDown className="size-4" />
           </Pill>
@@ -271,13 +271,13 @@ export function ListPicture({ className, csv = true }: { className?: string; csv
 
 function FileChip({ className }: { className?: string }) {
   return (
-    <div className={cn('piece flex items-center gap-3 border-mint/40 bg-chosen py-3 pr-5 pl-3 text-[14px]', className)}>
+    <div className={cn('piece flex items-center gap-3 border-mint/40 bg-chosen py-3 pr-5 pl-3 text-[0.875rem]', className)}>
       <span className="grid size-11 place-items-center rounded-xl bg-mint/15 text-mint">
         <Download className="size-5" />
       </span>
       <span>
         <span className="block font-medium">{text.file}</span>
-        <span className="block text-[12px] text-muted-foreground">{expenseCount(decemberExpenses.length)}</span>
+        <span className="block text-[0.75rem] text-muted-foreground">{expenseCount(decemberExpenses.length)}</span>
       </span>
     </div>
   );
@@ -288,8 +288,8 @@ export function MonthsPicture({ className }: { className?: string }) {
     <Decor className={cn('piece p-5 md:p-7', className)}>
       <div className="flex items-start justify-between gap-3 pb-6">
         <div>
-          <p className="text-[14px] text-muted-foreground">{text.spent}</p>
-          <BigAmount amount={spent} className="text-[34px] md:text-[40px]" />
+          <p className="text-[0.875rem] text-muted-foreground">{text.spent}</p>
+          <BigAmount amount={spent} className="text-[2.125rem] md:text-[min(2.5rem,11vw)]" />
         </div>
         <Pill>
           {bs.months[11]} <ChevronDown className="size-4" />
@@ -304,10 +304,10 @@ export function CategoryRingPicture({ className }: { className?: string }) {
   return (
     <Decor className={cn('flex flex-wrap items-center justify-center gap-x-8 gap-y-5', className)}>
       <CategoryRing parts={categories} label={text.spentByCategory} size={190} stroke={14}>
-        <p className="text-[13px] text-muted-foreground">{text.spent}</p>
-        <BigAmount amount={spent} className="text-[30px]" />
+        <p className="text-[0.8125rem] text-muted-foreground">{text.spent}</p>
+        <BigAmount amount={spent} className="text-[1.875rem]" />
       </CategoryRing>
-      <ul className="flex flex-col gap-2.5 text-[14px]">
+      <ul className="flex flex-col gap-2.5 text-[0.875rem]">
         {categories.slice(0, 5).map(({ category, amount }) => (
           <li key={category} className="flex items-center gap-2.5">
             <span className="size-2.5 rounded-full" style={{ background: `var(--category-${category})` }} />
@@ -324,12 +324,12 @@ export function BudgetPicture({ className, goal = true }: { className?: string; 
   return (
     <Decor className={cn('flex flex-col items-center', className)}>
       <BudgetRing left={left / BUDGET} label={text.budget} size={210}>
-        <p className="text-[14px]">{text.left}</p>
-        <BigAmount amount={left} className="text-[36px]" />
-        <p className="text-[13px] text-muted-foreground">{text.daysLeft(DAYS_LEFT)}</p>
+        <p className="text-[0.875rem]">{text.left}</p>
+        <BigAmount amount={left} className="text-[min(2.25rem,11vw)]" />
+        <p className="text-[0.8125rem] text-muted-foreground">{text.daysLeft(DAYS_LEFT)}</p>
       </BudgetRing>
       {goal && (
-        <p className="piece -mt-5 px-4 py-2.5 text-center text-[13px] text-foreground/85">
+        <p className="piece -mt-5 px-4 py-2.5 text-center text-[0.8125rem] text-foreground/85">
           {text.goal(formatKm(GOAL).replace(',00', ''))}
           <span className="font-semibold whitespace-nowrap text-foreground">{formatKm(daily)}</span>
           {text.perDay}
@@ -372,9 +372,9 @@ export function ResultPicture({ rows = MISSING, waits, narrow = false, className
   return (
     <div className={cn('pastel flex flex-col bg-pastel-mint p-3', waits && 'appear', className)} style={wait(waits?.card)}>
       <div className="px-2 pt-1.5 pb-3">
-        <p className="text-[15px] font-medium">{bs.add.preview}</p>
-        <BigAmount amount={sum(rows.map(({ amount }) => ({ amount: amount ?? 0 })))} className="pt-1.5 text-[42px] leading-none" />
-        <p className="pt-1.5 text-[13px] text-muted-foreground">
+        <p className="text-[0.9375rem] font-medium">{bs.add.preview}</p>
+        <BigAmount amount={sum(rows.map(({ amount }) => ({ amount: amount ?? 0 })))} className="pt-1.5 text-[2.625rem] leading-none" />
+        <p className="pt-1.5 text-[0.8125rem] text-muted-foreground">
           {expenseCount(rows.length)}
           {rows.some(({ amount }) => amount === null) && <span className="font-medium text-foreground">. {bs.add.totalIncomplete}</span>}
         </p>
@@ -385,16 +385,16 @@ export function ResultPicture({ rows = MISSING, waits, narrow = false, className
             <div className="flex items-center gap-2.5 px-2.5 py-2.5">
               <CategoryIcon category={category} tone="ink" size="sm" className="size-9" />
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] leading-5 font-medium">
-                  {item} {!narrow && <span className="text-[12px] font-normal text-muted-foreground">{bs.categories[category]}</span>}
+                <span className="block text-[0.9375rem] leading-5 font-medium">
+                  {item} {!narrow && <span className="text-[0.75rem] font-normal text-muted-foreground">{bs.categories[category]}</span>}
                 </span>
-                <span className="block text-[12px] leading-4 text-muted-foreground">{detail}</span>
+                <span className="block text-[0.75rem] leading-4 text-muted-foreground">{detail}</span>
               </span>
-              {amount !== null && <span className="text-[15px] font-semibold whitespace-nowrap tabular-nums">{formatKm(amount)}</span>}
+              {amount !== null && <span className="text-[0.9375rem] font-semibold whitespace-nowrap tabular-nums">{formatKm(amount)}</span>}
               {!narrow && <ChevronRight className="-mr-1 size-4 text-muted-foreground" />}
             </div>
             {amount === null && (
-              <div className="flex items-center gap-2 px-3 pb-3 text-[13px] font-medium text-note-text">
+              <div className="flex items-center gap-2 px-3 pb-3 text-[0.8125rem] font-medium text-note-text">
                 <CircleAlert className="size-4 shrink-0" />
                 <span className="flex-1">{bs.add.problems.amount}</span>
                 <span className="flex h-9 w-24 items-center justify-between rounded-lg border border-input bg-field px-2.5 text-muted-foreground">
@@ -405,7 +405,7 @@ export function ResultPicture({ rows = MISSING, waits, narrow = false, className
           </div>
         ))}
       </div>
-      <p className={cn('mt-3 grid h-12 place-items-center rounded-full bg-primary text-[15px] font-medium text-primary-foreground', waits && 'press')} style={wait(waits?.press)}>
+      <p className={cn('mt-3 grid h-12 place-items-center rounded-full bg-primary text-[0.9375rem] font-medium text-primary-foreground', waits && 'press-once')} style={wait(waits?.press)}>
         {bs.common.save}
       </p>
     </div>
@@ -443,7 +443,7 @@ export function ManualPicture({ className }: { className?: string }) {
       <Box label={bs.expenses.currency}>
         {bs.expenses.currencies.EUR} <ChevronDown className="size-4 text-muted-foreground" />
       </Box>
-      <p className="col-span-2 -mt-1 text-[13px] text-mint tabular-nums">{bs.expenses.equals(formatKm(eurCentsToFeninga(1200)))}</p>
+      <p className="col-span-2 -mt-1 text-[0.8125rem] text-mint tabular-nums">{bs.expenses.equals(formatKm(eurCentsToFeninga(1200)))}</p>
       <Box label={bs.expenses.category}>
         {bs.categories.food} <ChevronDown className="size-4 text-muted-foreground" />
       </Box>
@@ -458,12 +458,12 @@ export function InvitePicture({ className }: { className?: string }) {
   return (
     <Decor className={cn('piece p-5', className)}>
       <div className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-[15px] font-medium">
+        <p className="flex items-center gap-2 text-[0.9375rem] font-medium">
           <Link2 className="size-4 text-mint" /> {text.invite}
         </p>
-        <span className="text-[13px] text-muted-foreground">{text.inviteUntil}</span>
+        <span className="text-[0.8125rem] text-muted-foreground">{text.inviteUntil}</span>
       </div>
-      <div className="mt-3 flex items-center gap-2 rounded-xl border bg-ink/50 py-1.5 pr-1.5 pl-3.5 text-[14px]">
+      <div className="mt-3 flex items-center gap-2 rounded-xl border bg-ink/50 py-1.5 pr-1.5 pl-3.5 text-[0.875rem]">
         <span className="flex-1 truncate text-muted-foreground">{text.link}</span>
         <Pill className="bg-primary text-primary-foreground">{bs.common.copy}</Pill>
       </div>
@@ -474,7 +474,7 @@ export function InvitePicture({ className }: { className?: string }) {
 export function CsvPicture({ className }: { className?: string }) {
   return (
     <Decor className={cn('relative', className)}>
-      <div className="piece overflow-clip text-[13px]">
+      <div className="piece overflow-clip text-[0.8125rem]">
         <div className="grid grid-cols-[1.25fr_1.3fr_1fr_.8fr] gap-2 bg-secondary px-4 py-2.5 font-medium">
           {[bs.expenses.date, bs.expenses.item, bs.expenses.category, 'KM'].map((name) => (
             <span key={name}>{name}</span>
@@ -501,15 +501,15 @@ export function AccountPicture({ className }: { className?: string }) {
         <span className="grid size-11 place-items-center rounded-full bg-secondary">
           <UserRound className="size-5" />
         </span>
-        <span className="flex-1 text-[15px] font-medium">{bs.profile.title}</span>
+        <span className="flex-1 text-[0.9375rem] font-medium">{bs.profile.title}</span>
       </div>
-      <p className="flex items-center gap-3 pt-4 text-[14px]">
+      <p className="flex items-center gap-3 pt-4 text-[0.875rem]">
         <span className="grid size-5 place-items-center rounded-md bg-mint text-ink">
           <Check className="size-3.5" strokeWidth={3} />
         </span>
         {bs.profile.deleteExpenses}
       </p>
-      <Pill className="mt-4 h-11 w-full bg-destructive/15 text-[15px] text-destructive">{bs.profile.deleteButton}</Pill>
+      <Pill className="mt-4 h-11 w-full bg-destructive/15 text-[0.9375rem] text-destructive">{bs.profile.deleteButton}</Pill>
     </Decor>
   );
 }
@@ -519,11 +519,11 @@ export function AccountPicture({ className }: { className?: string }) {
 export function GoalPicture({ className }: { className?: string }) {
   return (
     <Decor className={cn('piece p-5', className)}>
-      <BigAmount amount={GOAL} className="text-[34px]" />
+      <BigAmount amount={GOAL} className="text-[2.125rem]" />
       <div className="mt-4 h-2.5 rounded-full bg-(--track)">
         <div className="h-full w-3/5 rounded-full bg-mint" />
       </div>
-      <p className="flex items-center gap-3 pt-4 text-[13px] text-muted-foreground">
+      <p className="flex items-center gap-3 pt-4 text-[0.8125rem] text-muted-foreground">
         <CategoryIcon category="drinks" size="sm" /> {text.suggestion}
       </p>
     </Decor>
@@ -533,7 +533,7 @@ export function GoalPicture({ className }: { className?: string }) {
 export function ReceiptPicture({ className }: { className?: string }) {
   return (
     <Decor className={cn('flex flex-col items-center', className)}>
-      <div className="w-40 -rotate-2 rounded-t-sm bg-paper px-4 pt-4 pb-12 text-[12px] text-ink">
+      <div className="w-40 -rotate-2 rounded-t-sm bg-paper px-4 pt-4 pb-12 text-[0.75rem] text-ink">
         <p className="pb-2 text-center font-semibold">{text.receipt}</p>
         {[38, 60, 46, 54].map((width, index) => (
           <p key={width} className="flex items-center justify-between py-1">
@@ -550,13 +550,13 @@ export function ReceiptPicture({ className }: { className?: string }) {
 export function EmailPicture({ className }: { className?: string }) {
   return (
     <Decor className={cn('piece p-4', className)}>
-      <p className="flex items-center justify-between pb-3 text-[13px] text-muted-foreground">
+      <p className="flex items-center justify-between pb-3 text-[0.8125rem] text-muted-foreground">
         <span className="flex items-center gap-2">
           <Mail className="size-4" /> {text.waiting}
         </span>
-        <span className="grid size-6 place-items-center rounded-full bg-mint text-[12px] font-semibold text-ink">1</span>
+        <span className="grid size-6 place-items-center rounded-full bg-mint text-[0.75rem] font-semibold text-ink">1</span>
       </p>
-      <div className="flex items-center gap-3 rounded-xl border p-3 text-[14px]">
+      <div className="flex items-center gap-3 rounded-xl border p-3 text-[0.875rem]">
         <span className="grid size-9 place-items-center rounded-lg bg-secondary">
           <FileText className="size-4" />
         </span>
@@ -575,7 +575,7 @@ export function VoicePicture({ className }: { className?: string }) {
           <span key={index} className="w-1.5 rounded-full bg-mint" style={{ height, opacity: 0.45 + height / 100 }} />
         ))}
       </div>
-      <p className="piece flex items-center gap-2.5 rounded-full py-2 pr-5 pl-2 text-[14px]">
+      <p className="piece flex items-center gap-2.5 rounded-full py-2 pr-5 pl-2 text-[0.875rem]">
         <span className="grid size-8 place-items-center rounded-full bg-mint text-ink">
           <Mic className="size-4" />
         </span>

@@ -37,8 +37,8 @@ export function ScreenHeader({ title, detail, children }: { title: string; detai
   return (
     <header className="flex min-h-16 items-center justify-between gap-3 pt-3 pb-1 lg:pt-6">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {detail && <p className="text-[15px] text-muted-foreground">{detail}</p>}
+        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+        {detail && <p className="text-[0.9375rem] text-muted-foreground">{detail}</p>}
       </div>
       {children}
     </header>

@@ -37,7 +37,7 @@ function Strip() {
   const list = (copy: boolean) => (
     <ul aria-hidden={copy || undefined} className={copy ? 'flex shrink-0 gap-3 pr-3 motion-reduce:hidden' : 'flex shrink-0 gap-3 pr-3 motion-reduce:shrink motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:pr-0'}>
       {text.strip.sentences.map((sentence) => (
-        <li key={sentence.text} className="flex h-13 motion-reduce:max-md:nth-[n+6]:hidden items-center gap-3 rounded-full border border-sage/15 bg-sage/5 pr-5 pl-2.5 text-[17px] whitespace-nowrap">
+        <li key={sentence.text} className="flex h-13 motion-reduce:max-md:nth-[n+6]:hidden items-center gap-3 rounded-full border border-sage/15 bg-sage/5 pr-5 pl-2.5 text-[1.0625rem] whitespace-nowrap">
           <CategoryIcon category={sentence.category as Category} size="sm" />
           {sentence.text}
         </li>
@@ -119,8 +119,8 @@ function Reports() {
         <article className="panel reveal grid grid-cols-1 items-center gap-6 p-5 md:col-span-2 md:gap-8 md:p-10 lg:grid-cols-[1fr_1.25fr] lg:gap-14">
           <div aria-hidden className="glow-corner [--x:100%] [--y:104%]" />
           <div className="relative max-md:px-1 max-md:pt-1">
-            <h3 className="text-[1.75rem] leading-9 font-medium tracking-[-0.025em] md:text-4xl md:leading-[1.15]">{months.title}</h3>
-            <p className="max-w-[42ch] pt-3 text-[17px] leading-7 text-pretty text-muted-foreground md:pb-7">{months.text}</p>
+            <h3 className="text-[1.75rem] leading-9 font-bold tracking-[-0.025em] md:text-4xl md:leading-[1.15]">{months.title}</h3>
+            <p className="max-w-[42ch] pt-3 text-[1.0625rem] leading-7 text-pretty text-muted-foreground md:pb-7">{months.text}</p>
             <Points points={months.points} className="max-md:hidden" />
           </div>
           <MonthsPicture className="relative" />
@@ -132,10 +132,10 @@ function Reports() {
           <div aria-hidden className="glow-corner opacity-70 [--x:0%] [--y:108%]" />
           <BudgetPicture className="relative px-6 pt-9" />
           <div className="relative mt-auto p-6 md:p-8">
-            <h3 className="flex flex-wrap items-center gap-3 text-xl leading-7 font-medium tracking-[-0.015em]">
+            <h3 className="flex flex-wrap items-center gap-3 text-xl leading-7 font-bold tracking-[-0.015em]">
               {budget.title} <Soon />
             </h3>
-            <p className="max-w-[46ch] pt-2 text-[15px] leading-6 text-pretty text-foreground/75">{budget.text}</p>
+            <p className="max-w-[46ch] pt-2 text-[0.9375rem] leading-6 text-pretty text-foreground/75">{budget.text}</p>
           </div>
         </article>
       </div>
@@ -153,9 +153,9 @@ const RINGS: { size: string; time: string; back?: boolean; icons: [Category, num
 function Orbit() {
   return (
     <Section className="grid items-center gap-8 md:gap-12 lg:grid-cols-[1fr_1.15fr] lg:gap-8">
-      <div className="max-lg:text-center">
+      <div className="min-w-0 max-lg:text-center">
         <Heading lines={text.orbit.title} className="pb-6 md:pb-6" />
-        <p className="max-w-[40ch] pb-6 text-[17px] leading-7 text-pretty text-muted-foreground max-lg:mx-auto md:pb-8 md:text-lg">{text.orbit.text}</p>
+        <p className="max-w-[40ch] pb-6 text-[1.0625rem] leading-7 text-pretty text-muted-foreground max-lg:mx-auto md:pb-8 md:text-lg">{text.orbit.text}</p>
         <PillLink href="/mogucnosti">{site.cta.features}</PillLink>
       </div>
       <Moving className="mx-auto aspect-square w-full max-w-[300px] md:max-w-[560px]" buttonClass="right-0 bottom-0">
@@ -236,12 +236,12 @@ function People() {
         <p className="pt-5 text-lg text-muted-foreground">{text.people.label}</p>
       </Heading>
       {/* On a phone a short list. The cards with groups are higher up on this page. */}
-      <div className="grid grid-cols-1 max-md:divide-y max-md:divide-sage/15 max-md:rounded-[1.75rem] max-md:bg-card max-md:px-5 md:grid-cols-2 md:gap-5 xl:grid-cols-4">
+      <div className="grid grid-cols-1 max-md:divide-y max-md:divide-sage/15 max-md:rounded-[1.75rem] max-md:layer max-md:px-5 md:grid-cols-2 md:gap-5 xl:grid-cols-4">
         {cards.map(({ title: name, text: about, picture }) => (
           <article key={name} className="flex flex-col reveal max-md:py-4">
             <div className="panel hidden h-72 flex-col justify-end md:flex px-4 pt-6 pb-5 max-xl:md:px-8">{picture}</div>
-            <h3 className="text-[17px] leading-6 md:px-1 md:pt-5 md:text-xl font-medium tracking-[-0.015em]">{name}</h3>
-            <p className="max-w-[40ch] pt-1 text-[15px] leading-6 text-pretty text-muted-foreground md:px-1 md:pt-1.5">{about}</p>
+            <h3 className="text-[1.0625rem] leading-6 md:px-1 md:pt-5 md:text-xl font-bold tracking-[-0.015em]">{name}</h3>
+            <p className="max-w-[40ch] pt-1 text-[0.9375rem] leading-6 text-pretty text-muted-foreground md:px-1 md:pt-1.5">{about}</p>
           </article>
         ))}
       </div>
@@ -254,7 +254,7 @@ function Reviews() {
   return (
     <Section>
       <Heading lines={title}>
-        <p className="mt-6 w-fit rounded-2xl border border-dashed border-note-line bg-note px-4 py-2.5 text-[15px] text-note-text">{note}</p>
+        <p className="mt-6 w-fit rounded-2xl border border-dashed border-note-line bg-note px-4 py-2.5 text-[0.9375rem] text-note-text">{note}</p>
       </Heading>
       <div className="grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-3">
         {[0, 1, 2].map((index) => (
@@ -265,10 +265,10 @@ function Reviews() {
             <div className="flex flex-1 flex-col gap-6">
               <blockquote className="text-2xl leading-8 tracking-[-0.015em]">{words}</blockquote>
               <div className="mt-auto flex flex-wrap items-end justify-between gap-5">
-                <figcaption className="text-[15px] text-muted-foreground">{name}</figcaption>
+                <figcaption className="text-[0.9375rem] text-muted-foreground">{name}</figcaption>
                 <p className="text-right">
                   <span className="block text-5xl font-semibold tracking-[-0.04em] text-pale">{number}</span>
-                  <span className="text-[13px] text-muted-foreground">{numberLabel}</span>
+                  <span className="text-[0.8125rem] text-muted-foreground">{numberLabel}</span>
                 </p>
               </div>
             </div>
@@ -284,9 +284,9 @@ function Coffee({ className }: { className?: string }) {
   return (
     <div className={`flex flex-col items-center ${className}`}>
       <CategoryIcon category="drinks" size="lg" className="mb-3" />
-      <p className="text-[17px] leading-6">{site.demo.items.coffee}</p>
+      <p className="text-[1.0625rem] leading-6">{site.demo.items.coffee}</p>
       <BigAmount amount={200} />
-      <p className="text-[15px] leading-6 text-muted-foreground">{site.app.today}</p>
+      <p className="text-[0.9375rem] leading-6 text-muted-foreground">{site.app.today}</p>
     </div>
   );
 }
@@ -303,12 +303,12 @@ export function Closing() {
           <Coffee className="absolute top-[19%] left-1/2 -translate-x-1/2 md:top-[29%] md:left-[33%] lg:left-1/2" />
         </div>
         <div className="relative">
-          <h2 className="text-[2.5rem] leading-[1.05] font-medium tracking-[-0.04em] sm:text-6xl lg:text-7xl">
+          <h2 className="text-[min(2.5rem,11vw)] leading-[1.05] font-bold tracking-[-0.04em] sm:text-6xl lg:text-7xl">
             {title[0]}
             <br />
             <span className="text-sage/85">{title[1]}</span>
           </h2>
-          <p className="max-w-[34ch] pt-5 pb-9 text-[17px] leading-7 text-pretty text-foreground/80 md:text-lg">{words}</p>
+          <p className="max-w-[34ch] pt-5 pb-9 text-[1.0625rem] leading-7 text-pretty text-foreground/80 md:text-lg">{words}</p>
           <GoogleButton />
         </div>
       </div>

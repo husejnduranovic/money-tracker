@@ -14,7 +14,7 @@ import { bs } from '@/text/bs';
 export function InviteScreen({ token }: { token: string }) {
   return (
     <main className="mx-auto flex max-w-md flex-col gap-6 px-4 py-10">
-      <h1 className="text-2xl font-semibold">{bs.invite.title}</h1>
+      <h1 className="text-2xl font-bold">{bs.invite.title}</h1>
       <InviteContent token={token} />
     </main>
   );

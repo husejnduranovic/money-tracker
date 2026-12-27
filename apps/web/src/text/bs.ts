@@ -15,6 +15,7 @@ export const bs = {
     delete: 'Obriši',
     deleting: 'Brišem…',
     choose: 'Izaberi',
+    close: 'Zatvori',
     copy: 'Kopiraj link',
     copied: 'Kopirano',
     copyFailed: 'Kopiranje nije uspjelo. Označi link i kopiraj ga ručno.',
@@ -157,6 +158,7 @@ export const bs = {
     date: 'Datum',
     datePlaceholder: '27.12.2026.',
     openCalendar: 'Otvori kalendar',
+    calendar: 'Kalendar',
     editTitle: 'Uredi trošak',
     editLabel: (item: string) => `Uredi: ${item}`,
     deleteLabel: (item: string) => `Obriši: ${item}`,
@@ -285,7 +287,7 @@ export const bs = {
     deleteExpensesHint:
       'Briše ih u svim grupama, i u onima u kojima više nisi član. Ako ne označiš, troškovi ostaju pod imenom „Bivši član”.',
     newOwner: (group: string) => `Novi vlasnik grupe „${group}”`,
-    longestMember: (name: string) => `${name} (najduže u grupi)`,
+    longestMember: 'Najduže u grupi',
     groupsDeleted: (names: string) =>
       `Nema drugih članova, pa se briše zajedno s troškovima: ${names}.`,
   },

@@ -56,13 +56,13 @@ export function SavedCard({
         <circle cx="24" cy="24" r="24" fill="var(--foreground)" />
         <path className="draw" pathLength={1} d="M15 24.8l6.2 6.2L33.4 18" stroke="var(--pastel-green)" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <p className="pt-4 text-[17px] leading-6 wrap-anywhere">
+      <p className="pt-4 text-[1.0625rem] leading-6 wrap-anywhere">
         <span className="font-medium">{bs.add.savedTitle}</span> {items}, <Km text={total} />
       </p>
-      {month === 'failed' && space && <p className="pt-1 text-[15px] leading-6 text-muted-foreground wrap-anywhere">{bs.add.savedIn(space)}</p>}
+      {month === 'failed' && space && <p className="pt-1 text-[0.9375rem] leading-6 text-muted-foreground wrap-anywhere">{bs.add.savedIn(space)}</p>}
       {month !== 'failed' && (
         <div className="min-h-[5.75rem] pt-5">
-          <p className="pb-1.5 text-[15px] leading-5 text-muted-foreground wrap-anywhere">{bs.add.monthNow(space)}</p>
+          <p className="pb-1.5 text-[0.9375rem] leading-5 text-muted-foreground wrap-anywhere">{bs.add.monthNow(space)}</p>
           {month ? <MonthTotal {...month} /> : <span className="pulse block h-12 w-48 rounded-xl bg-muted" />}
         </div>
       )}
