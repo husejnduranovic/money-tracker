@@ -54,7 +54,7 @@ Money Tracker is a web app for tracking spending, made for people in Bosnia and 
     - every written amount belongs to one expense, so "kafa i sok po 3" opens the preview
     - Claude's first answer passed our checks, without a correction
 
-    Otherwise the preview opens, as now. The evals count how many sentences would be auto-saved, how many of those would be wrong (the target is 0), and which conditions block the most. No condition is loosened without asking the owner.
+    Otherwise the preview opens, as now. The evals count how many sentences would be auto-saved, how many of those would be wrong (the target is 0), and which conditions block the most. No condition is loosened without asking the owner. Before it is turned on, the problems marked for it under "Known problems" in `docs/how-the-ai-works.md` must be solved.
 22. After auto-save the screen shows what was saved and in which space, with "Poništi" and "Uredi". "Poništi" removes everything from that save at once. It stays until the user leaves the screen or adds the next expense. After that, expenses can still be edited and deleted in the list.
 23. Auto-save is only for text the user typed or dictated. Receipt photos always open the preview, and anything from an email always waits for confirmation, whatever the amount.
 24. **Dictation instead of our own voice button.** Until phase 5, people dictate with their phone's keyboard into the normal text field. No speech service and no voice button before that.
