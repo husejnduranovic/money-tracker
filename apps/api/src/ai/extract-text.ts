@@ -5,7 +5,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import type { SuggestedExpense } from '@money-tracker/shared';
 import { costInMicroUsd, type Model } from './models.js';
 import { toSuggestion } from './suggest.js';
-import { readTextAnswer, textAnswerSchema, type AnsweredExpense } from './text-answer.js';
+import { readTextAnswer, textAnswerSchema, type CheckedExpense } from './text-answer.js';
 import { TEXT_PROMPT, wrapMessage } from './text-prompt.js';
 
 // The one place that asks the model to read a message. The API and the evals use the same code,
@@ -36,8 +36,8 @@ const TOTAL_TIMEOUT_MS = 25_000; // for all tries together; the web server gives
 const format = zodOutputFormat(textAnswerSchema);
 
 type Outcome =
-  | { result: 'ok'; expenses: AnsweredExpense[] }
-  | { result: 'invalid'; problems: string[] }
+  | { result: 'ok'; expenses: CheckedExpense[] }
+  | { result: 'invalid'; expenses: CheckedExpense[] | null; problems: string[] }
   | { result: 'refusal' | 'max_tokens' | 'error' };
 
 /** Decides whether an answer can be used. "stop_reason" comes first: a cut-off answer is not an answer. */
@@ -49,7 +49,7 @@ function judge(answer: Anthropic.Message, text: string): Outcome {
   const written = answer.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
   if (answer.stop_reason !== 'end_turn' || written === '') return { result: 'error' };
   const { expenses, problems } = readTextAnswer(written, text);
-  return expenses ? { result: 'ok', expenses } : { result: 'invalid', problems };
+  return expenses && problems.length === 0 ? { result: 'ok', expenses } : { result: 'invalid', expenses, problems };
 }
 
 /** Claude is busy or the connection broke, so the same call may work a moment later. */
@@ -73,6 +73,10 @@ export async function extractText(options: {
 
   let repeated = false; // the same call again, after a passing error
   let corrected = false; // asked to correct an answer
+  /** The last answer with the right shape. Amounts we couldn't confirm are already empty in it. */
+  let usable: CheckedExpense[] | null = null;
+  const suggestions = (expenses: CheckedExpense[]) => expenses.map((said) => toSuggestion(said, today));
+
   for (;;) {
     // No tools and nothing about the user: the model sees only our instructions and this message.
     const request: Anthropic.MessageCreateParamsNonStreaming = {
@@ -84,7 +88,13 @@ export async function extractText(options: {
     };
     // A token is at least one byte, so the size of the request is more than its tokens can be.
     const maxInputTokens = Buffer.byteLength(JSON.stringify(request));
-    const finish = await startCall(costInMicroUsd(model, maxInputTokens, MAX_TOKENS));
+    let finish: Awaited<ReturnType<StartCall>>;
+    try {
+      finish = await startCall(costInMicroUsd(model, maxInputTokens, MAX_TOKENS));
+    } catch (error) {
+      if (usable) return suggestions(usable); // no budget left for the correction
+      throw error;
+    }
     const startedAt = performance.now();
     const durationMs = () => Math.round(performance.now() - startedAt);
 
@@ -101,7 +111,10 @@ export async function extractText(options: {
         costMicroUsd: refused ? 0 : null,
         durationMs: durationMs(),
       });
-      if (repeated || !isPassing(cause)) throw new ExtractionFailed('The call failed', { cause });
+      if (repeated || !isPassing(cause)) {
+        if (usable) return suggestions(usable);
+        throw new ExtractionFailed('The call failed', { cause });
+      }
       repeated = true;
       await sleep(500);
       continue;
@@ -117,9 +130,14 @@ export async function extractText(options: {
       durationMs: durationMs(),
     });
 
-    if (outcome.result === 'ok') return outcome.expenses.map((said) => toSuggestion(said, today));
+    if (outcome.result === 'ok') return suggestions(outcome.expenses);
+    if (outcome.result === 'invalid') usable = outcome.expenses ?? usable;
     // After a refusal or a cut-off answer, asking again would give the same.
-    if (outcome.result !== 'invalid' || corrected) throw new ExtractionFailed('No usable answer');
+    if (outcome.result !== 'invalid' || corrected) {
+      // One amount we can't confirm must not cost the user the other expenses.
+      if (usable) return suggestions(usable);
+      throw new ExtractionFailed('No usable answer');
+    }
 
     // One more try: the model gets its own answer back, unchanged, with what was wrong with it.
     corrected = true;

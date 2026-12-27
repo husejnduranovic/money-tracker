@@ -56,7 +56,7 @@ describe('understoodAmount', () => {
 
 describe('draftOfSuggestion', () => {
   const suggestion: SuggestedExpense = {
-    item: 'gorivo', amount: 6050, currency: 'BAM', category: 'transport', date: today, otherCurrency: false, calculation: null,
+    item: 'gorivo', amount: 6050, currency: 'BAM', category: 'transport', date: today, otherCurrency: false, unconfirmed: false, calculation: null,
   };
 
   it('fills the row, ready to save', () => {
@@ -71,6 +71,12 @@ describe('draftOfSuggestion', () => {
     expect(draft.amount).toBe('');
     expect(problems).toEqual({ amount: bs.add.problems.amount });
     expect(readDraft(draft).input).toBeNull(); // and it can't be saved like that
+  });
+
+  it('an amount that could not be confirmed is empty and marked as such', () => {
+    const { draft, problems } = draftOfSuggestion({ ...suggestion, amount: null, unconfirmed: true });
+    expect(draft).toMatchObject({ item: 'gorivo', amount: '' });
+    expect(problems).toEqual({ amount: bs.add.problems.unconfirmed });
   });
 
   it('asks for KM, a day or a name when they are not clear', () => {

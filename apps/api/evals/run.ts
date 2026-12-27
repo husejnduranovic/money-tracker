@@ -8,13 +8,14 @@
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { APIError } from '@anthropic-ai/sdk';
+import Anthropic, { APIError } from '@anthropic-ai/sdk';
 import type { SuggestedExpense } from '@money-tracker/shared';
 import { createAnthropic } from '../src/ai/anthropic.js';
 import { extractText, ExtractionFailed, type CallReport } from '../src/ai/extract-text.js';
 import { costInMicroUsd } from '../src/ai/models.js';
 import { TEXT_PROMPT } from '../src/ai/text-prompt.js';
 import { env } from '../src/env.js';
+import { readTextAnswer } from '../src/ai/text-answer.js';
 import { EVAL_TODAY, FIELDS, score, sentencesSchema, type Field, type Sentence } from './score.js';
 
 /** One run stops here, whatever happens. Change it for one run with $env:EVAL_MAX_USD. */
@@ -114,6 +115,20 @@ async function run(addCost: (microUsd: number) => number): Promise<void> {
     });
   };
 
+  // Shows what our check refused, also when the second try repaired it. Otherwise we wouldn't see
+  // whether the check is too strict.
+  const refused: string[] = [];
+  const watch = (text: string): Pick<typeof client, 'messages'> => {
+    const create = async (request: Anthropic.MessageCreateParamsNonStreaming, options?: Anthropic.RequestOptions) => {
+      const answer = await client.messages.create(request, options);
+      const written = answer.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
+      const { problems } = readTextAnswer(written, text);
+      if (problems.length > 0) refused.push(`"${text}"\n    ${problems.join('\n    ')}\n    answer: ${written}`);
+      return answer;
+    };
+    return { messages: { create } } as unknown as Pick<typeof client, 'messages'>;
+  };
+
   const outcomes: Outcome[] = [];
   const waiting = [...sentences.entries()];
   async function work(): Promise<void> {
@@ -121,7 +136,7 @@ async function run(addCost: (microUsd: number) => number): Promise<void> {
       const [index, sentence] = next;
       let got: SuggestedExpense[] | null = null;
       try {
-        got = await extractText({ client: client!, model, effort, text: sentence.text, today: EVAL_TODAY, startCall });
+        got = await extractText({ client: watch(sentence.text), model, effort, text: sentence.text, today: EVAL_TODAY, startCall });
       } catch (error) {
         if (!(error instanceof ExtractionFailed)) throw error;
         // A wrong key or an empty account fails for every sentence. Without this the result would be
@@ -139,11 +154,12 @@ async function run(addCost: (microUsd: number) => number): Promise<void> {
   await Promise.all(Array.from({ length: AT_ONCE }, work));
 
   showMistakes(outcomes);
+  console.log(`\n${refused.length} answers our check refused${refused.map((one) => `\n  ${one}`).join('')}`);
   const summary = summarize(outcomes, addCost(0));
   showSummary(summary, previous());
   showCalls(reports);
   const file = `${resultsFolder}${new Date().toISOString().replaceAll(':', '-')}.json`;
-  writeFileSync(file, JSON.stringify({ summary, outcomes }, null, 2));
+  writeFileSync(file, JSON.stringify({ summary, outcomes, refused }, null, 2));
   console.log(`Saved in ${file}`);
 }
 

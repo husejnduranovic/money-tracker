@@ -1,6 +1,13 @@
 import { categorySchema, MAX_ITEM_LENGTH, MAX_ROWS } from '@money-tracker/shared';
 import { z } from 'zod';
-import { currencyProblem, findAmount, saysQuantity, sharesPrice, type Span } from './numbers.js';
+import {
+  currencyProblem,
+  findAmount,
+  saysQuantity,
+  sharesPrice,
+  writtenCurrency,
+  type Span,
+} from './numbers.js';
 import { toThousandths } from './quantity.js';
 
 // The shape of the model's answer. The API forces the model to follow it ("structured outputs").
@@ -57,54 +64,88 @@ export const textAnswerSchema = z.strictObject({
 /** Fields with a fixed list of values. The API can return them with other capital letters. */
 const LIST_FIELDS = new Set(['said', 'priceFor', 'currency', 'category']);
 
-/** Rules the schema can't express. The most important one: an amount must really be in the message. */
-function findProblems({ expenses }: z.infer<typeof textAnswerSchema>, message: string): string[] {
-  /** Where the message says the amount of each expense that costs a total. */
-  const totals: Span[][] = [];
-  const all = expenses.flatMap(({ amountText, amount, priceFor, quantity, currency, day }, index) => {
-    const problems: string[] = [];
+/** An expense after our checks. When its amount couldn't be confirmed, the amount is empty. */
+export type CheckedExpense = AnsweredExpense & { unconfirmed?: true };
+
+/**
+ * Rules the schema can't express. The most important one: an amount must really be in the message.
+ * An expense that breaks a rule stays in the list without its amount, so that the others aren't lost.
+ */
+function check(
+  { expenses }: z.infer<typeof textAnswerSchema>,
+  message: string,
+): { expenses: CheckedExpense[]; problems: string[] } {
+  const problems: string[] = [];
+  /** Where the message says the amount of each expense, as far as we could confirm it. */
+  const places = new Map<number, Span[]>();
+  const unconfirmed = new Map<number, AnsweredExpense['currency']>();
+
+  expenses.forEach(({ amountText, amount, priceFor, quantity, currency, day }, index) => {
     const add = (problem: string) => problems.push(`expenses[${index}].${problem}`);
+    const refuse = (problem: string, keptCurrency = currency) => {
+      add(problem);
+      unconfirmed.set(index, keptCurrency);
+    };
     if ((amount === null) !== (amountText === null)) {
-      add('amount and amountText must both have a value, or both be null');
+      refuse('amount and amountText must both have a value, or both be null');
     } else if (amount !== null && amountText !== null) {
       const { spans, problem } = findAmount(amountText, amount, message);
+      const wrongCurrency = problem ? null : currencyProblem(currency, message, spans);
+      // The quantity is multiplied with the price, so an invented one gives an invented amount.
+      const pieces = toThousandths(quantity);
       if (problem) {
-        add(problem);
-      } else {
-        const wrongCurrency = currencyProblem(currency, message, spans);
-        if (wrongCurrency) add(wrongCurrency);
-        // The quantity is multiplied with the price, so an invented one gives an invented amount.
-        const pieces = toThousandths(quantity);
-        if (priceFor === 'total') totals.push(spans);
-        else if (pieces !== 1000 && !saysQuantity(pieces, message, spans)) {
-          add('quantity is not in the message. Use "1" if no number of pieces was said');
-        }
+        refuse(problem);
+      } else if (wrongCurrency) {
+        refuse(wrongCurrency, writtenCurrency(message, spans) ?? 'not_said');
+      } else if (priceFor === 'one' && pieces !== 1000 && !saysQuantity(pieces, message, spans)) {
+        refuse('quantity is not in the message. Use "1" if no number of pieces was said');
+      } else if (priceFor === 'total') {
+        places.set(index, spans);
       }
     }
+    // Without these the date stays empty.
     if ((day.said === 'days_ago' || day.said === 'weeks_ago') && day.count === null) {
       add('day.count is missing');
     }
     if (day.said === 'date' && day.day === null) add('day.day is missing');
-    return problems;
   });
 
   // "Kafa i kisela 5,5" is one expense. As two, the same 5,50 would be counted twice.
-  const key = ({ start }: Span) => start;
-  const usedTwice = totals.some((spans) => {
-    const places = new Set(spans.map(key));
-    return totals.filter((other) => other.every((span) => places.has(key(span)))).length > places.size;
-  });
-  if (usedTwice && !sharesPrice(message)) {
-    all.push('The same price is used for more than one expense. One price for several things is one expense');
+  const sharing = sharesPrice(message) ? [] : findSharing(places);
+  if (sharing.length > 0) {
+    problems.push(
+      'The same price is used for more than one expense. One price for several things is one expense',
+    );
+    for (const index of sharing) unconfirmed.set(index, expenses[index]!.currency);
   }
-  return all;
+
+  return {
+    problems,
+    expenses: expenses.map((expense, index): CheckedExpense => {
+      const currency = unconfirmed.get(index);
+      if (!currency) return expense;
+      return { ...expense, amountText: null, amount: null, priceFor: 'total', quantity: '1', currency, unconfirmed: true };
+    }),
+  };
 }
 
-/** Checks the answer again on our side. The problems are written for the model, which gets one more try. */
+/** The expenses that use the same price, when there are more of them than places where it is written. */
+function findSharing(places: Map<number, Span[]>): number[] {
+  const all = [...places].map(([index, spans]) => ({ index, starts: spans.map(({ start }) => start) }));
+  return all.flatMap(({ starts }) => {
+    const group = all.filter((other) => other.starts.every((start) => starts.includes(start)));
+    return group.length > starts.length ? group.map((one) => one.index) : [];
+  });
+}
+
+/**
+ * Checks the answer again on our side. The problems are written for the model, which gets one more try.
+ * Without expenses the answer can't be used at all: it doesn't have the right shape.
+ */
 export function readTextAnswer(
   answer: string,
   message: string,
-): { expenses: AnsweredExpense[]; problems: null } | { expenses: null; problems: string[] } {
+): { expenses: CheckedExpense[] | null; problems: string[] } {
   let json: unknown;
   try {
     json = JSON.parse(answer, (key, value: unknown) =>
@@ -118,8 +159,5 @@ export function readTextAnswer(
     const problems = result.error.issues.map(({ path, message: text }) => `${path.join('.')}: ${text}`);
     return { expenses: null, problems };
   }
-  const problems = findProblems(result.data, message);
-  return problems.length > 0
-    ? { expenses: null, problems }
-    : { expenses: result.data.expenses, problems: null };
+  return check(result.data, message);
 }

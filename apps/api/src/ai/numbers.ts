@@ -414,6 +414,13 @@ function currencyAt(text: string, span: Span): Currency | null {
   return taken ? null : kind(before.text);
 }
 
+/** The one currency written next to an amount, or null when there is none or it isn't certain. */
+export function writtenCurrency(message: string, amounts: Span[]): Currency | null {
+  const text = simplify(message);
+  const [first = null, ...others] = new Set(amounts.map((span) => currencyAt(text, span)));
+  return others.length === 0 ? first : null;
+}
+
 /** Why the currency can't be right, or null. */
 export function currencyProblem(
   currency: Currency | 'not_said',

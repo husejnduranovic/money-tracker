@@ -90,8 +90,31 @@ describe('an answer that fails our checks', () => {
     expect((await calls()).map(({ result }) => result)).toEqual(['invalid', 'ok']);
   });
 
-  it('is never tried a third time, and an invented amount never comes through', async () => {
-    create.mockResolvedValue(invented());
+  it('is never tried a third time. An invented amount stays empty, and the other expenses are kept', async () => {
+    const mixed = answer({ expenses: [said(), said({ item: 'sok', amountText: '9 KM', amount: '9' })] });
+    create.mockResolvedValue(mixed);
+    const { status, body } = await extract('kafa 3 KM i sok');
+    expect(status).toBe(200);
+    expect(body.expenses).toMatchObject([
+      { item: 'kafa', amount: 300, unconfirmed: false },
+      { item: 'sok', amount: null, unconfirmed: true },
+    ]);
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it('the first answer is used when the correction fails, or there is no budget for it', async () => {
+    const unconfirmed = [{ item: 'kafa', amount: null, unconfirmed: true }];
+    create.mockResolvedValueOnce(invented()).mockResolvedValueOnce(answer('', { stopReason: 'refusal' }));
+    expect((await extract()).body.expenses).toMatchObject(unconfirmed);
+    create.mockResolvedValueOnce(invented()).mockResolvedValueOnce(answer('not JSON'));
+    expect((await extract()).body.expenses).toMatchObject(unconfirmed);
+    create.mockResolvedValueOnce(invented()); // the fifth and last call of the day
+    expect((await extract()).body.expenses).toMatchObject(unconfirmed);
+    expect(await calls()).toHaveLength(5);
+  });
+
+  it('an answer that is wrong as a whole twice opens the manual form', async () => {
+    create.mockResolvedValue(answer('not JSON'));
     const { status, body } = await extract();
     expect([status, body]).toEqual([422, { error: 'ai_failed' }]);
     expect(create).toHaveBeenCalledTimes(2);
@@ -148,7 +171,7 @@ describe('when Claude cannot be reached', () => {
       .mockRejectedValueOnce(Anthropic.APIError.generate(529, {}, 'busy', headers))
       .mockResolvedValueOnce(invented())
       .mockResolvedValue(invented());
-    expect((await extract()).status).toBe(422);
+    expect((await extract()).body.expenses).toMatchObject([{ amount: null, unconfirmed: true }]);
     expect(create).toHaveBeenCalledTimes(3);
     expect((await calls()).map(({ result }) => result)).toEqual(['error', 'invalid', 'invalid']);
   });
@@ -193,7 +216,7 @@ describe('limits', () => {
 
   it('a new try after a bad answer counts too', async () => {
     create.mockResolvedValue(invented());
-    for (const expected of [422, 422, 429]) expect((await extract()).status).toBe(expected);
+    for (const expected of [200, 200, 200, 429]) expect((await extract()).status).toBe(expected);
     expect(create).toHaveBeenCalledTimes(5);
   });
 

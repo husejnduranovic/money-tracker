@@ -43,7 +43,7 @@ export function draftOfSuggestion(suggestion: SuggestedExpense): {
   draft: ExpenseDraft;
   problems: DraftProblems;
 } {
-  const { item, amount, currency, category, date, otherCurrency } = suggestion;
+  const { item, amount, currency, category, date, otherCurrency, unconfirmed } = suggestion;
   const draft: ExpenseDraft = {
     item,
     amount: amount === null ? '' : amountToInput(amount),
@@ -53,7 +53,9 @@ export function draftOfSuggestion(suggestion: SuggestedExpense): {
   };
   const problems = { ...readDraft(draft).problems };
   const text = bs.add.problems;
-  if (amount === null) problems.amount = otherCurrency ? text.otherCurrency : text.amount;
+  if (amount === null) {
+    problems.amount = otherCurrency ? text.otherCurrency : unconfirmed ? text.unconfirmed : text.amount;
+  }
   if (date === null) problems.date = text.date;
   return { draft, problems };
 }

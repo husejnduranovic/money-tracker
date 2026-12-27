@@ -73,9 +73,9 @@ The right shape doesn't mean the right content, so we check in this order:
 
 Some texts can be read in more than one way: "ručak za 4 120 KM" is 120 KM, but could be 4.120. Then our code accepts every reading that is really written there, and leaves the choice to the model and to you.
 
-This doesn't catch everything. The model can still pick a wrong category, give an amount to the wrong item, or take another number from your text, such as the 3 in "prije 3 dana". It can also say that a total is the price of one piece. That is why there is a preview. And if you write a number in a way our code doesn't know, a correct answer is refused too, and the manual form opens. We chose that over trusting an amount we can't check.
+This doesn't catch everything. The model can still pick a wrong category, give an amount to the wrong item, or take another number from your text, such as the 3 in "prije 3 dana". It can also say that a total is the price of one piece. That is why there is a preview. And if you write a number in a way our code doesn't know, a correct amount is refused too. We chose that over trusting an amount we can't check.
 
-**If a check fails**, the model gets its answer back once, with a list of what was wrong. If the second answer fails too, the manual form opens and your text stays on the screen. We don't try forever, because every try costs money and time. If Claude is busy or the connection breaks, the same call is made once more, and it counts as a call too.
+**If a check fails**, the model gets its answer back once, with a list of what was wrong. If an amount still can't be confirmed, only that amount is left empty and marked in the preview, and the other expenses stay. The manual form opens only when the answer can't be used at all, and your text stays on the screen. We don't try forever, because every try costs money and time. If Claude is busy or the connection breaks, the same call is made once more, and it counts as a call too.
 
 **What isn't known stays empty.** No amount, an amount in dollars, or "prošle sedmice" gives an empty field that you must fill in before saving.
 

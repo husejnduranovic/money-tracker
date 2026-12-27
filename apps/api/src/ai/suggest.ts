@@ -8,7 +8,7 @@ import {
   type SuggestedExpense,
 } from '@money-tracker/shared';
 import { toThousandths } from './quantity.js';
-import type { AnsweredExpense, SaidDay } from './text-answer.js';
+import type { CheckedExpense, SaidDay } from './text-answer.js';
 
 // Everything the model must not do: multiplying and working out dates. Plain code, no AI.
 
@@ -74,7 +74,7 @@ export function multiply(price: number, quantity: string): number {
 }
 
 /** Turns one answer of the model into a row for the preview. */
-export function toSuggestion(said: AnsweredExpense, today: string): SuggestedExpense {
+export function toSuggestion(said: CheckedExpense, today: string): SuggestedExpense {
   const otherCurrency = said.currency === 'other';
   const inRange = (value: number) => value >= 1 && value <= MAX_AMOUNT;
 
@@ -90,6 +90,7 @@ export function toSuggestion(said: AnsweredExpense, today: string): SuggestedExp
     amount: usable ? amount : null,
     currency: said.currency === 'eur' ? 'EUR' : 'BAM', // no currency means KM
     otherCurrency,
+    unconfirmed: said.unconfirmed ?? false,
     calculation: price !== null && multiplied && usable ? { quantity: said.quantity, price } : null,
   };
 }

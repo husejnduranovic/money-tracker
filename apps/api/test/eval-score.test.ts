@@ -6,7 +6,7 @@ import { EVAL_TODAY, score, sentencesSchema } from '../evals/score.js';
 // A mistake in the scoring would make the AI look better or worse than it is.
 
 const got = (change: Partial<SuggestedExpense> = {}): SuggestedExpense => ({
-  item: 'Rucak', category: 'food', date: EVAL_TODAY, amount: 1250, currency: 'BAM', otherCurrency: false, calculation: null, ...change,
+  item: 'Rucak', category: 'food', date: EVAL_TODAY, amount: 1250, currency: 'BAM', otherCurrency: false, unconfirmed: false, calculation: null, ...change,
 });
 const lunch = { item: 'ručak', amount: '12,50', category: 'food' };
 const [sentence] = sentencesSchema.parse([

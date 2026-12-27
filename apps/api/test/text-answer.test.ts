@@ -23,7 +23,7 @@ describe('an amount must really be in the message', () => {
     ['žvake 80 feninga', '80 feninga', '0.80'],
     ['kafa €2', '€2', '2'],
   ])('%j with %j is accepted', (message, quote, value) => {
-    expect(read([amount(quote, value)], message).problems).toBeNull();
+    expect(read([amount(quote, value)], message).problems).toEqual([]);
   });
 
   it.each([
@@ -41,7 +41,7 @@ describe('an amount must really be in the message', () => {
   });
 
   it('no amount is fine', () => {
-    expect(read([amount(null, null)], 'kupio sam hljeb').problems).toBeNull();
+    expect(read([amount(null, null)], 'kupio sam hljeb').problems).toEqual([]);
   });
 });
 
@@ -61,7 +61,7 @@ describe('the number of pieces must be in the message', () => {
     ['tuce jaja po 0,40', '0,40', '0.40', '12'],
     ['kafa po 3', '3', '3', '1'],
   ])('%j with %j as %s, %s pieces, is accepted', (message, quote, value, quantity) => {
-    expect(read([pieces(quote, value, quantity)], message).problems).toBeNull();
+    expect(read([pieces(quote, value, quantity)], message).problems).toEqual([]);
   });
 
   it.each([
@@ -88,7 +88,7 @@ describe('the currency must be the one in the message', () => {
     ['majica 3 dolara', '3', 'other'],
     ['majica 3 jena', '3', 'other'], // not in our list
   ] as const)('%j with %j as %s is accepted', (message, amountText, currency) => {
-    expect(read([said({ amountText, currency })], message).problems).toBeNull();
+    expect(read([said({ amountText, currency })], message).problems).toEqual([]);
   });
 
   it.each([
@@ -115,7 +115,34 @@ describe('one price is used once', () => {
   });
 
   it.each(['kafa 3, sok 3', 'kafa i sok po 3', 'kafa 3, sok isto'])('%j as two expenses is accepted', (message) => {
-    expect(read(two('3', '3'), message).problems).toBeNull();
+    expect(read(two('3', '3'), message).problems).toEqual([]);
+  });
+});
+
+describe('an amount we cannot confirm', () => {
+  const empty = { amount: null, amountText: null, unconfirmed: true };
+
+  it('is left empty, and the other expenses stay as they are', () => {
+    const { expenses } = read([amount('3', '3'), amount('60', '600'), amount('5', '5')], 'kafa 3, gorivo 60, sok 5');
+    expect(expenses).toMatchObject([{ amount: '3' }, empty, { amount: '5' }]);
+    expect(expenses?.[0]).not.toHaveProperty('unconfirmed');
+  });
+
+  it('is also empty when the number of pieces was invented', () => {
+    const { expenses } = read([said({ priceFor: 'one', quantity: '9' })], 'kafa 3 KM');
+    expect(expenses).toMatchObject([{ ...empty, quantity: '1' }]);
+  });
+
+  it('gets the currency that is written in the message', () => {
+    expect(read([said({ amountText: '3', currency: 'km' })], 'kafa 3 eura').expenses).toMatchObject([
+      { ...empty, currency: 'eur' },
+    ]);
+  });
+
+  it('is empty in both expenses that use one price', () => {
+    expect(read([amount('3', '3'), amount('3', '3'), amount('5', '5')], 'kafa i kisela 3, sok 5').expenses).toMatchObject([
+      empty, empty, { amount: '5' },
+    ]);
   });
 });
 
@@ -135,12 +162,12 @@ describe('the shape is checked again on our side', () => {
     ['days ago without a number', said({ day: { said: 'days_ago' } })],
     ['a date without a day', said({ day: { said: 'date', month: 3 } })],
   ])('refuses %s', (_name, expense) => {
-    expect(read([expense], 'kafa 3 KM').problems).not.toBeNull();
+    expect(read([expense], 'kafa 3 KM').problems).not.toEqual([]);
   });
 
   it('refuses text that is not JSON, and more rows than can be saved', () => {
-    expect(readTextAnswer('Evo troškova:', 'kafa').problems).not.toBeNull();
-    expect(read(Array.from({ length: 51 }, () => said()), 'kafa 3 KM').problems).not.toBeNull();
+    expect(readTextAnswer('Evo troškova:', 'kafa').problems).not.toEqual([]);
+    expect(read(Array.from({ length: 51 }, () => said()), 'kafa 3 KM').problems).not.toEqual([]);
   });
 
   it('accepts an empty list', () => {

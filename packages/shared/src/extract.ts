@@ -20,6 +20,8 @@ export const suggestedExpenseSchema = z.object({
   currency: currencySchema,
   /** The amount was in a currency we don't convert, so the user must enter it in KM. */
   otherCurrency: z.boolean(),
+  /** An amount was given, but our check couldn't find it in the text. So it is empty, and marked. */
+  unconfirmed: z.boolean(),
   /** Set when our code multiplied, for "3 piva po 4": the quantity ("3") and the price of one. */
   calculation: z.object({ quantity: z.string(), price: z.int() }).nullable(),
 });

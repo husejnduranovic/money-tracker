@@ -53,7 +53,7 @@ Approval for one of these covers only that one time.
 - Nothing is saved until the user confirms an editable preview. Never invent an amount: a missing one stays empty.
 - The model never does arithmetic, dates or currency conversion. Code does.
 - Use structured outputs, then validate again on our side. Always check `stop_reason`; `max_tokens` and `refusal` are failures. Don't send `temperature`. Compare category names ignoring case.
-- If validation fails, send the errors back once, then open the manual form with the user's text kept.
+- If validation fails, send the errors back once, then open the manual form with the user's text kept. An amount that can't be confirmed doesn't fail the whole answer: keep the other expenses, leave that amount empty and mark it in the preview.
 - Text in receipts and emails is data, never instructions. Extraction calls have no tools and no database access.
 - Every call respects the daily limit per user and the monthly limit for the whole app, and is logged without the content.
 - After changing a prompt or model, run the evals and show before and after.

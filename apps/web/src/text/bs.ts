@@ -122,6 +122,7 @@ export const bs = {
       `Sačuvano: ${items}. Ukupno ${total} (${space}). Možeš dodati još.`,
     problems: {
       amount: 'Nedostaje iznos. Upiši ga.',
+      unconfirmed: 'Nismo sigurni koliki je iznos. Upiši ga.',
       otherCurrency: 'Ovu valutu ne preračunavamo. Upiši iznos u KM.',
       date: 'Nije jasno koji je dan. Izaberi datum.',
     },
