@@ -21,6 +21,7 @@ describe('errors', () => {
     lines.length = 0;
     const response = await user.post(`/spaces/${user.privateSpaceId}/expenses`, {
       saveKey: crypto.randomUUID(),
+      openedBy: user.id,
       rows: [expenseInput({ item: 'Tajna stavka' })],
     });
     expect(response.status).toBe(500);

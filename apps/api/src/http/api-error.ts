@@ -8,6 +8,7 @@ const statuses: Record<ErrorCode, number> = {
   invalid_input: 400,
   not_found: 404,
   not_allowed: 403,
+  other_person: 409,
   already_saved: 409,
   private_space: 409,
   owner_must_transfer: 409,

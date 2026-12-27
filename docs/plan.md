@@ -375,7 +375,7 @@ A CSV export is offered before an account is deleted.
 - `GET /invites/:token`, `POST /invites/:token/accept`
 
 **Phase 1: expenses**
-- `GET /spaces/:id/expenses`, `POST /spaces/:id/expenses` (saves one or more rows)
+- `GET /spaces/:id/expenses`, `POST /spaces/:id/expenses` (saves one or more rows. `openedBy` says who was logged in when the form opened; if that isn't the person of the session, nothing is saved)
 - `PATCH /expenses/:id`, `DELETE /expenses/:id`
 - `GET /spaces/:id/summary` (totals and categories; daily plan from phase 4)
 

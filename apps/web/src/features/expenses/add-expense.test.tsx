@@ -3,11 +3,13 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { SessionProvider } from '@/features/session/session';
+import { startOver } from '@/lib/start-over';
 import { ANA, COFFEE, expense, fakeApi, later } from '@/test/fake-api';
 import { bs } from '@/text/bs';
 import { AddExpense } from './add-expense';
 import { EntryTextProvider, useEntryText } from './entry-text';
 
+vi.mock('@/lib/start-over', () => ({ startOver: vi.fn() }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/dodaj' }));
 
 const PRIVATE = ANA.currentSpaceId;
@@ -76,6 +78,36 @@ describe('saving from a sentence', () => {
     expect(await screen.findByText(bs.add.savedIn(bs.spaces.private))).toBeTruthy();
     expect(api.calls).toContain(`GET /spaces/${PRIVATE}/summary`);
     expect(screen.queryByText(bs.add.monthNow(bs.spaces.private))).toBeNull();
+  });
+
+  it('sends who opened the preview, and starts over when the login belongs to someone else', async () => {
+    const bodies: unknown[] = [];
+    await readCoffee({
+      [`POST /spaces/${PRIVATE}/expenses`]: (body) => {
+        bodies.push(body);
+        return 'other_person';
+      },
+    });
+    save();
+    await waitFor(() => expect(startOver).toHaveBeenCalledOnce());
+    expect(bodies).toMatchObject([{ openedBy: ANA.id }]);
+  });
+
+  it('sends who opened the manual form too', async () => {
+    const bodies: unknown[] = [];
+    fakeApi({ 'GET /me': ANA, [`POST /spaces/${PRIVATE}/expenses`]: (body) => { bodies.push(body); return saved; } });
+    render(<SessionProvider><EntryTextProvider><Pages /></EntryTextProvider></SessionProvider>);
+    fireEvent.click(await screen.findByRole('button', { name: bs.add.manual }));
+    fireEvent.change(screen.getByLabelText(bs.expenses.item), { target: { value: 'Kafa' } });
+    fireEvent.change(screen.getByLabelText(bs.expenses.amount), { target: { value: '2' } });
+    fireEvent.click(screen.getByLabelText(bs.expenses.category));
+    const drinks = await screen.findByRole('option', { name: bs.categories.drinks });
+    // The list ignores a click without the pointer events a browser sends before it.
+    fireEvent.pointerDown(drinks, { pointerType: 'mouse' });
+    fireEvent.mouseMove(drinks);
+    fireEvent.click(drinks);
+    save();
+    await waitFor(() => expect(bodies).toMatchObject([{ openedBy: ANA.id, rows: [{ item: 'Kafa', amount: 200 }] }]));
   });
 
   it('sends one save for a double click', async () => {

@@ -226,7 +226,7 @@ describe('writes from other sites', () => {
       };
       const rows = [expenseInput()];
       const responses = [
-        await send('post', `/spaces/${user.privateSpaceId}/expenses`, { saveKey: randomUUID(), rows }),
+        await send('post', `/spaces/${user.privateSpaceId}/expenses`, { saveKey: randomUUID(), openedBy: user.id, rows }),
         await send('patch', '/me', { currentSpaceId: user.privateSpaceId }),
         await send('delete', '/me', { deleteGroupExpenses: false }),
         await send('post', '/auth/logout', {}),

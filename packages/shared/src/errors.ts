@@ -8,6 +8,7 @@ export const errorCodeSchema = z.enum([
   'invalid_input',
   'not_found', // also used when it exists but isn't yours
   'not_allowed', // you can see it, but not change it
+  'other_person', // the page was opened by someone else, who was logged in before
   'already_saved', // this saveKey was used for something else
   'private_space', // not possible in a private space
   'owner_must_transfer', // pick a new owner before leaving

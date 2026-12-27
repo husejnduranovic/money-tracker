@@ -4,6 +4,7 @@ import { savedExpensesSchema, type Expense, type SpaceSummary } from '@money-tra
 import { useRef, useState } from 'react';
 import { failureCode, request } from '@/lib/api';
 import { useAction } from '@/lib/use-action';
+import { useMe } from '@/features/session/session';
 import { refreshMe, refreshSpace } from '@/lib/use-api';
 import { useToday } from '@/lib/use-today';
 import { emptyDraft, readDraft, type DraftProblems, type ExpenseDraft } from './expense-draft';
@@ -19,6 +20,7 @@ export function useManualExpense(space: SpaceSummary | undefined) {
   const [saved, setSaved] = useState<Expense | null>(null);
   // One key per expense. Retries send the same one, so the API never saves it twice.
   const saveKey = useRef<string>(undefined);
+  const { id: openedBy } = useMe();
   const { busy, error, run } = useAction();
 
   function change(update: Partial<ExpenseDraft>) {
@@ -47,7 +49,7 @@ export function useManualExpense(space: SpaceSummary | undefined) {
           savedExpensesSchema,
           `/spaces/${space.id}/expenses`,
           'POST',
-          { saveKey: saveKey.current, rows: [input] },
+          { saveKey: saveKey.current, openedBy, rows: [input] },
         );
         setSaved(expenses[0] ?? null);
       } catch (failure) {

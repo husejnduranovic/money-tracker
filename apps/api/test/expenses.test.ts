@@ -14,7 +14,7 @@ beforeEach(async () => {
 });
 
 const save = (rows: object[], saveKey: string = randomUUID(), spaceId = space) =>
-  user.post(`/spaces/${spaceId}/expenses`, { saveKey, rows });
+  user.post(`/spaces/${spaceId}/expenses`, { saveKey, openedBy: user.id, rows });
 const stored = () => test.prisma.expense.findMany({ where: { spaceId: space }, orderBy: { rowNo: 'asc' } });
 
 describe('saving', () => {
@@ -27,7 +27,7 @@ describe('saving', () => {
   });
 
   it('remembers that the rows came from a sentence, and accepts no other source yet', async () => {
-    const body = { saveKey: randomUUID(), rows: [expenseInput()] };
+    const body = { saveKey: randomUUID(), openedBy: user.id, rows: [expenseInput()] };
     expect((await user.post(`/spaces/${space}/expenses`, { ...body, source: 'email' })).status).toBe(400);
     expect((await user.post(`/spaces/${space}/expenses`, { ...body, source: 'text' })).status).toBe(201);
     expect(await stored()).toMatchObject([{ source: 'text' }]);

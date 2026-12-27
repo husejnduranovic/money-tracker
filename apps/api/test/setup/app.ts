@@ -85,6 +85,7 @@ export async function startApp({
       async addExpense(spaceId: string, change: Partial<ExpenseInput> = {}): Promise<Expense> {
         const response = await send('post', `/spaces/${spaceId}/expenses`, {
           saveKey: randomUUID(),
+          openedBy: id,
           rows: [expenseInput(change)],
         });
         expect(response.status).toBe(201);

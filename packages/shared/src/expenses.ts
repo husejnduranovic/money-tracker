@@ -49,6 +49,11 @@ export type SaveSource = z.infer<typeof saveSourceSchema>;
 export const saveExpensesSchema = z.strictObject({
   /** Made once per form. Sending the same save again never creates duplicates. */
   saveKey: idSchema,
+  /**
+   * Who was logged in when the form opened. It never decides whose expense this is, the session does. If they
+   * differ, someone else has logged in since, and nothing is saved.
+   */
+  openedBy: idSchema,
   source: saveSourceSchema.default('manual'),
   rows: z.array(expenseInputSchema).min(1).max(MAX_ROWS),
 });

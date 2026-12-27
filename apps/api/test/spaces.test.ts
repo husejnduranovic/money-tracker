@@ -242,7 +242,7 @@ describe('at the same moment', () => {
   });
 
   it.each<[string, (id: string, expenseId: string) => ReturnType<TestUser['send']>]>([
-    ['save', (id) => member.post(`/spaces/${id}/expenses`, { saveKey: randomUUID(), rows: [expenseInput()] })],
+    ['save', (id) => member.post(`/spaces/${id}/expenses`, { saveKey: randomUUID(), openedBy: member.id, rows: [expenseInput()] })],
     ['edit', (_id, expenseId) => member.patch(`/expenses/${expenseId}`, expenseInput({ amount: 1 }))],
     ['delete', (_id, expenseId) => member.delete(`/expenses/${expenseId}`)],
     ['open the group', (id) => member.patch('/me', { currentSpaceId: id })],

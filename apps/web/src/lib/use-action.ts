@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import { failureCode } from './api';
+import { startOver } from './start-over';
 
 /** Runs one save or delete at a time and remembers its error. A second click while it runs does nothing. */
 export function useAction() {
@@ -18,6 +20,8 @@ export function useAction() {
       return true;
     } catch (failure) {
       setError(failure);
+      // The page belongs to the person who was here before, so nothing of theirs may stay on it.
+      if (failureCode(failure) === 'other_person') startOver();
       return false;
     } finally {
       running.current = false;

@@ -4,6 +4,7 @@ import { savedExpensesSchema, type Expense, type SpaceSummary, type SuggestedExp
 import { useRef } from 'react';
 import { failureCode, request } from '@/lib/api';
 import { useAction } from '@/lib/use-action';
+import { useMe } from '@/features/session/session';
 import { refreshMe, refreshSpace } from '@/lib/use-api';
 import { useRows } from './use-rows';
 
@@ -12,6 +13,7 @@ export function usePreview(suggestions: SuggestedExpense[], space: SpaceSummary 
   const rows = useRows(suggestions);
   // One key per preview. Retries and double-clicks send the same one, so nothing is saved twice.
   const saveKey = useRef<string>(undefined);
+  const { id: openedBy } = useMe();
   const { busy, error, run } = useAction();
 
   /** Returns what was saved, or null. On an error everything stays in the preview. */
@@ -22,7 +24,7 @@ export function usePreview(suggestions: SuggestedExpense[], space: SpaceSummary 
     let saved: Expense[] | null = null;
     await run(async () => {
       saveKey.current ??= crypto.randomUUID();
-      const body = { saveKey: saveKey.current, source: 'text', rows: inputs };
+      const body = { saveKey: saveKey.current, openedBy, source: 'text', rows: inputs };
       try {
         const path = `/spaces/${space.id}/expenses`;
         saved = (await request(savedExpensesSchema, path, 'POST', body)).expenses;

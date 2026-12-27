@@ -113,7 +113,9 @@ export class ExpensesService {
    * Sending the same save again returns what is already there. The database refuses duplicates,
    * so this also holds for two requests at the same moment.
    */
-  async save(spaceId: string, userId: string, { saveKey, source, rows }: SaveExpenses): Promise<Expense[]> {
+  async save(spaceId: string, userId: string, { saveKey, openedBy, source, rows }: SaveExpenses): Promise<Expense[]> {
+    // A preview that one person opened must never be saved under the name of another.
+    if (openedBy !== userId) throw new ApiError('other_person');
     return this.prisma.$transaction(async (tx) => {
       const space = await lockAsMember(tx, spaceId, userId);
       const { count } = await tx.expense.createMany({

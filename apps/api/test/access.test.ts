@@ -25,7 +25,7 @@ let target: {
   inviteId: string;
 };
 
-const SAVE = () => ({ saveKey: randomUUID(), rows: [expenseInput({ item: 'Podmetnuto' })] });
+const SAVE = (user: TestUser) => ({ saveKey: randomUUID(), openedBy: user.id, rows: [expenseInput({ item: 'Podmetnuto' })] });
 const EDIT = expenseInput({ item: 'Podmetnuto', amount: 1 });
 
 /** Reachable without login. */
@@ -49,7 +49,7 @@ const PERSONAL = [
 const BY_INVITE_LINK = ['GET /api/invites/:token', 'POST /api/invites/:token/accept'];
 
 /** Everything that names a space or an expense. A stranger must be refused. */
-const PROTECTED: { route: string; path: (space: string, expense: string) => string; body?: () => object }[] = [
+const PROTECTED: { route: string; path: (space: string, expense: string) => string; body?: (user: TestUser) => object }[] = [
   { route: 'PATCH /api/me', path: () => '/me' }, // the space is in the body, see below
   { route: 'GET /api/spaces/:id', path: (space) => `/spaces/${space}` },
   { route: 'PATCH /api/spaces/:id', path: (space) => `/spaces/${space}`, body: () => ({ name: 'Moje' }) },
@@ -70,7 +70,7 @@ const PROTECTED: { route: string; path: (space: string, expense: string) => stri
 const methodOf = (route: string) => route.split(' ')[0]?.toLowerCase() as Method;
 
 function send(user: TestUser, entry: (typeof PROTECTED)[number], space: string, expense: string) {
-  const body = entry.route === 'PATCH /api/me' ? { currentSpaceId: space } : entry.body?.();
+  const body = entry.route === 'PATCH /api/me' ? { currentSpaceId: space } : entry.body?.(user);
   return user.send(methodOf(entry.route), entry.path(space, expense), body);
 }
 
@@ -238,11 +238,23 @@ describe('tricks', () => {
     const row = { ...expenseInput(), createdById: ana.id };
     const spaceId = stranger.privateSpaceId;
     const responses = [
-      await stranger.post(`/spaces/${spaceId}/expenses`, { saveKey: randomUUID(), rows: [row] }),
-      await stranger.post(`/spaces/${spaceId}/expenses`, { ...SAVE(), userId: ana.id }),
+      await stranger.post(`/spaces/${spaceId}/expenses`, { ...SAVE(stranger), rows: [row] }),
+      await stranger.post(`/spaces/${spaceId}/expenses`, { ...SAVE(stranger), userId: ana.id }),
       await stranger.patch('/me', { currentSpaceId: spaceId, id: ana.id }),
     ];
     for (const response of responses) expect(response.body).toEqual({ error: 'invalid_input' });
+  });
+
+  it('a preview that another person opened is not saved, also when both are in the group', async () => {
+    const before = await test.prisma.expense.count();
+    for (const spaceId of [target.groupId, emir.privateSpaceId]) {
+      const response = await emir.post(`/spaces/${spaceId}/expenses`, SAVE(ana)); // Ana's page, Emir's login
+      expect([response.status, response.body]).toEqual([409, { error: 'other_person' }]);
+    }
+    // Without the id, for example from an old page, nothing is saved either.
+    const old = { ...SAVE(emir), openedBy: undefined };
+    expect((await emir.post(`/spaces/${target.groupId}/expenses`, old)).status).toBe(400);
+    expect(await test.prisma.expense.count()).toBe(before);
   });
 
   it("an expense can't be moved into another space", async () => {
@@ -257,6 +269,7 @@ describe('tricks', () => {
     });
     const spaceId = stranger.privateSpaceId;
     const response = await stranger.post(`/spaces/${spaceId}/expenses`, {
+      ...SAVE(stranger),
       saveKey,
       rows: [expenseInput({ item: 'Moje' })],
     });

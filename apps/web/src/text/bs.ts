@@ -40,6 +40,7 @@ export const bs = {
     invalid_input: 'Nešto nije ispravno popunjeno. Provjeri unos.',
     not_found: 'Ovo više ne postoji ili nemaš pristup.',
     not_allowed: 'Nemaš dozvolu za ovo.',
+    other_person: 'U međuvremenu se prijavila druga osoba, pa ništa nije sačuvano.',
     already_saved:
       'Prethodni pokušaj je ipak uspio i trošak je već sačuvan. Provjeri listu troškova prije nego što ponovo sačuvaš.',
     private_space: 'Ovo nije moguće u privatnom prostoru.',
