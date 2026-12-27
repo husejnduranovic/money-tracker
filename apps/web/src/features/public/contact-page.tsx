@@ -22,7 +22,7 @@ export function ContactPage() {
             <p className="flex items-center gap-2.5 text-[15px] text-muted-foreground">
               <Mail className="size-4" aria-hidden /> {text.email}
             </p>
-            <p className="mt-3 w-fit rounded-xl border border-dashed border-[#8a7a48] bg-[#2a2616] px-4 py-3 text-xl font-medium tracking-[-0.02em] text-[#f0e2b0] md:text-[1.75rem] md:leading-9">[{text.placeholder}]</p>
+            <p className="mt-3 w-fit rounded-xl border border-dashed border-note-line bg-note px-4 py-3 text-xl font-medium tracking-[-0.02em] text-note-text md:text-[1.75rem] md:leading-9">[{text.placeholder}]</p>
             <p className="max-w-[40ch] pt-4 text-[15px] leading-6 text-pretty text-foreground/80">{text.placeholderNote}</p>
           </div>
         </div>

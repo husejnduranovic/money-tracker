@@ -61,7 +61,7 @@ export function BottomNav({ pages, current, links, className }: { pages: AppPage
 /** At the side on a computer. */
 export function SideNav({ pages, current, links, className, children }: { pages: AppPage[]; current: AppPage; links: AppLinks; className?: string; children?: ReactNode }) {
   return (
-    <nav aria-label={bs.nav.label} className={cn('flex w-56 flex-col gap-1 border-r bg-[#0c120f] p-4', className)}>
+    <nav aria-label={bs.nav.label} className={cn('flex w-56 flex-col gap-1 border-r bg-rail p-4', className)}>
       <p className="flex items-center gap-2.5 px-2 pt-1 pb-5 font-semibold tracking-tight">
         <Symbol className="size-7" />
         {bs.appName}

@@ -54,9 +54,9 @@ const WORDS: { word: string; mark?: 'day' | 'item' | 'price' }[] = [
   { word: 'po 3', mark: 'price' },
 ];
 const MARKS = {
-  day: { label: bs.expenses.date, line: 'bg-[#4bb2d3]' },
+  day: { label: bs.expenses.date, line: 'bg-(--category-transport)' },
   item: { label: bs.expenses.item, line: 'bg-pale' },
-  price: { label: bs.expenses.amount, line: 'bg-[#e8bb45]' },
+  price: { label: bs.expenses.amount, line: 'bg-(--category-bills)' },
 };
 
 /** A sentence with each word marked by what it becomes, and the expenses under it. */
@@ -123,10 +123,10 @@ export function CategoriesPicture({ className, count = 4 }: { className?: string
 }
 
 const PEOPLE = {
-  amra: { name: text.groups.people.amra, color: '#6ad89d' },
-  emir: { name: text.groups.people.emir, color: '#4bb2d3' },
-  lejla: { name: text.groups.people.lejla, color: '#e8bb45' },
-  dino: { name: text.groups.people.dino, color: '#df8a86' },
+  amra: { name: text.groups.people.amra, color: 'var(--category-food)' },
+  emir: { name: text.groups.people.emir, color: 'var(--category-transport)' },
+  lejla: { name: text.groups.people.lejla, color: 'var(--category-bills)' },
+  dino: { name: text.groups.people.dino, color: 'var(--category-health)' },
 };
 type Person = keyof typeof PEOPLE;
 
@@ -134,7 +134,7 @@ function Avatars({ people }: { people: Person[] }) {
   return (
     <span className="flex -space-x-1.5">
       {people.map((person) => (
-        <span key={person} className="grid size-8 place-items-center rounded-full text-[13px] font-semibold text-ink ring-3 ring-[#131a16]" style={{ background: PEOPLE[person].color }}>
+        <span key={person} className="grid size-8 place-items-center rounded-full text-[13px] font-semibold text-ink ring-3 ring-card" style={{ background: PEOPLE[person].color }}>
           {PEOPLE[person].name[0]}
         </span>
       ))}
@@ -285,7 +285,7 @@ export function ListPicture({ className, csv = true }: { className?: string; csv
 
 function FileChip({ className }: { className?: string }) {
   return (
-    <div className={cn('piece flex items-center gap-3 border-mint/40 bg-[#17231c] py-3 pr-5 pl-3 text-[14px]', className)}>
+    <div className={cn('piece flex items-center gap-3 border-mint/40 bg-chosen py-3 pr-5 pl-3 text-[14px]', className)}>
       <span className="grid size-11 place-items-center rounded-xl bg-mint/15 text-mint">
         <Download className="size-5" />
       </span>
@@ -380,12 +380,12 @@ export function PreviewPicture({ className, rows = MISSING }: { className?: stri
       <p className="pt-0.5 pb-4 text-[13px] text-muted-foreground">{bs.add.previewText}</p>
       <div className="flex flex-col gap-3">
         {rows.map(({ item, amount }) => (
-          <div key={item} className={cn('grid grid-cols-[1.3fr_1fr] gap-3 rounded-xl border p-3.5', amount === null && 'border-[#8a7a48] bg-[#2a2616]/40')}>
+          <div key={item} className={cn('grid grid-cols-[1.3fr_1fr] gap-3 rounded-xl border p-3.5', amount === null && 'border-note-line bg-note/40')}>
             <Box label={bs.expenses.item}>{item}</Box>
             <Box label={bs.expenses.amount}>
               {amount === null ? <span className="h-4 w-px bg-mint" /> : amountToInput(amount)} <span className="text-muted-foreground">KM</span>
             </Box>
-            {amount === null && <p className="col-span-2 text-[13px] text-[#e6d9ac]">{bs.add.problems.amount}</p>}
+            {amount === null && <p className="col-span-2 text-[13px] text-note-text">{bs.add.problems.amount}</p>}
           </div>
         ))}
       </div>
@@ -512,7 +512,7 @@ export function GoalPicture({ className }: { className?: string }) {
 export function ReceiptPicture({ className }: { className?: string }) {
   return (
     <Decor className={cn('flex flex-col items-center', className)}>
-      <div className="w-40 -rotate-2 rounded-t-sm bg-[#e9ecdf] px-4 pt-4 pb-12 text-[12px] text-ink">
+      <div className="w-40 -rotate-2 rounded-t-sm bg-paper px-4 pt-4 pb-12 text-[12px] text-ink">
         <p className="pb-2 text-center font-semibold">{text.receipt}</p>
         {[38, 60, 46, 54].map((width, index) => (
           <p key={width} className="flex items-center justify-between py-1">

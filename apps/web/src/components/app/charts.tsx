@@ -88,8 +88,8 @@ export function SpendingLine({ days, daysInMonth, className }: { days: number[];
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 size-full" fill="none">
         <defs>
           <linearGradient id="line-wash" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#6ad89d" stopOpacity="0.28" />
-            <stop offset="1" stopColor="#6ad89d" stopOpacity="0" />
+            <stop offset="0" stopColor="var(--mint)" stopOpacity="0.28" />
+            <stop offset="1" stopColor="var(--mint)" stopOpacity="0" />
           </linearGradient>
         </defs>
         {[0.25, 0.5, 0.75].map((part) => (

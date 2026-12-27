@@ -8,7 +8,7 @@ export function PillLink({ className, ...props }: ComponentProps<typeof LinkButt
     <LinkButton
       variant="outline"
       {...props}
-      className={cn('h-13! rounded-full border-sage/25 bg-[radial-gradient(60%_80%_at_50%_120%,rgb(106_216_157/28%),transparent)] px-6 text-base hover:border-mint/60 hover:bg-mint/10', className)}
+      className={cn('h-13! rounded-full border-sage/25 bg-[radial-gradient(60%_80%_at_50%_120%,--alpha(var(--mint)/28%),transparent)] px-6 text-base hover:border-mint/60 hover:bg-mint/10', className)}
     />
   );
 }

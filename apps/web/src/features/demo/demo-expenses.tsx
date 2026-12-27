@@ -105,7 +105,7 @@ export function DemoExpenses() {
           </Field>
           <div role="status" className="not-empty:mb-5">
             {note && (
-              <div className="appear flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-mint/35 bg-[#14241c] py-1.5 pr-2 pl-4 text-[15px]">
+              <div className="appear flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-mint/35 bg-chosen py-1.5 pr-2 pl-4 text-[15px]">
                 <p className="min-w-0 wrap-anywhere">{note.text}</p>
                 {note.undo && (
                   <Button ref={undoRef} variant="ghost" className="rounded-full text-[15px] text-mint" onClick={note.undo}>

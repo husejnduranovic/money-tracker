@@ -96,7 +96,7 @@ function AddPicture() {
 function Glow() {
   return (
     <div aria-hidden className="absolute inset-0 overflow-clip">
-      <div className="absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(60%_100%_at_50%_0%,rgb(12_30_4/90%),transparent)]" />
+      <div className="absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(60%_100%_at_50%_0%,--alpha(var(--moss)/90%),transparent)]" />
       <div className="absolute top-[20.5rem] left-1/2 w-[1180px] -translate-x-1/2 md:top-[17rem] md:w-[2200px]">
         <div className="glow-ring inset-0" />
         <div className="thin-ring inset-[-5%]" />

@@ -50,7 +50,7 @@ export function Header() {
           ))}
         </nav>
         <div className="hidden items-center justify-end gap-1 md:flex">
-          <Link href="/prijava" aria-current={current('/prijava')} className={cn(linkClass, 'whitespace-nowrap max-lg:hidden')}>
+          <Link href="/prijava" aria-current={current('/prijava')} className={cn(linkClass, 'whitespace-nowrap')}>
             {site.nav.login}
           </Link>
           <LinkButton href="/prijava" className="rounded-full px-5 text-[15px]">

@@ -34,7 +34,7 @@ export function HowPage() {
         <ol className="relative flex flex-col gap-16 before:absolute before:top-6 before:bottom-0 before:left-[27px] before:w-px before:bg-linear-to-b before:from-mint before:via-teal before:to-transparent md:gap-28 lg:before:left-1/2">
           {text.steps.map(({ title, text: words }, index) => (
             <li key={title} className="reveal relative grid grid-cols-1 gap-7 pl-20 lg:grid-cols-2 lg:items-center lg:gap-36 lg:pl-0">
-              <span aria-hidden className="absolute top-0 left-0 grid size-14 place-items-center rounded-full border border-mint/50 bg-[#10201a] text-xl font-semibold text-pale tabular-nums shadow-[0_0_0_8px_var(--ink)] lg:top-1/2 lg:left-1/2 lg:-translate-1/2">
+              <span aria-hidden className="absolute top-0 left-0 grid size-14 place-items-center rounded-full border border-mint/50 bg-chosen text-xl font-semibold text-pale tabular-nums shadow-[0_0_0_8px_var(--ink)] lg:top-1/2 lg:left-1/2 lg:-translate-1/2">
                 {index + 1}
               </span>
               <div className={index % 2 === 1 ? 'lg:order-2' : ''}>

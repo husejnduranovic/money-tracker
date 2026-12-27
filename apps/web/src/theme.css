@@ -16,6 +16,13 @@
     --color-pale: var(--pale);
     --color-mint: var(--mint);
     --color-sage: var(--sage);
+    --color-rail: var(--rail);
+    --color-chosen: var(--chosen);
+    --color-paper: var(--paper);
+    --color-note: var(--note);
+    --color-note-strong: var(--note-strong);
+    --color-note-line: var(--note-line);
+    --color-note-text: var(--note-text);
     --font-heading: var(--font-sans);
     --font-sans: var(--font-sans);
     --color-sidebar-ring: var(--sidebar-ring);
@@ -165,6 +172,15 @@
     --input: rgb(191 197 164 / 20%);
     --ring: var(--pale);
     --radius: 0.75rem;
+
+    --rail: #0c120f; /* the side navigation and the window in pictures */
+    --chosen: #14241c; /* something selected, or a message that something worked */
+    --paper: #e9ecdf; /* a receipt in a picture */
+    /* The warm notes: "Uskoro", "Nacrt", demo, placeholders, a missing amount. Never for an error. */
+    --note: #2a2616;
+    --note-strong: #3a3318;
+    --note-line: #8a7a48;
+    --note-text: #f0e2b0;
 
     /* Behind the top of an app screen. */
     --glow:

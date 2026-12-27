@@ -160,7 +160,7 @@ function Orbit() {
       </div>
       <Moving className="mx-auto aspect-square w-full max-w-[560px]" buttonClass="right-0 bottom-0">
         <div aria-hidden className="absolute inset-7">
-          <div className="absolute inset-0 rounded-full bg-[radial-gradient(closest-side,rgb(66_133_88/38%),rgb(26_93_107/16%)_45%,transparent)]" />
+          <div className="absolute inset-0 rounded-full bg-[radial-gradient(closest-side,--alpha(var(--forest)/38%),--alpha(var(--teal)/16%)_45%,transparent)]" />
           {RINGS.map(({ size, time, back = false, icons }) => (
             <div key={size} className={`${back ? 'orbit-back' : 'orbit'} absolute top-1/2 left-1/2 m-[calc(var(--s)/-2)] rounded-full border border-sage/20`} style={{ width: size, height: size, ['--s' as string]: size, ['--time' as string]: time }}>
               {/* A brighter piece of the ring, so that it is seen turning. */}
@@ -176,7 +176,7 @@ function Orbit() {
               ))}
             </div>
           ))}
-          <Symbol className="absolute top-1/2 left-1/2 size-14 -translate-1/2 drop-shadow-[0_0_36px_rgb(106_216_157/55%)] sm:size-28" />
+          <Symbol className="absolute top-1/2 left-1/2 size-14 -translate-1/2 drop-shadow-[0_0_36px_--alpha(var(--mint)/55%)] sm:size-28" />
         </div>
       </Moving>
     </Section>
@@ -253,12 +253,12 @@ function Reviews() {
   return (
     <Section>
       <Heading lines={title}>
-        <p className="mt-6 w-fit rounded-2xl border border-dashed border-[#8a7a48] bg-[#2a2616] px-4 py-2.5 text-[15px] text-[#e6d9ac]">{note}</p>
+        <p className="mt-6 w-fit rounded-2xl border border-dashed border-note-line bg-note px-4 py-2.5 text-[15px] text-note-text">{note}</p>
       </Heading>
       <div className="grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-3">
         {[0, 1, 2].map((index) => (
           <figure key={index} className={`panel reveal flex flex-col gap-7 p-6 md:p-8 ${index === 0 ? 'lg:col-span-2 lg:grid lg:grid-cols-[auto_1fr] lg:items-center lg:gap-x-12' : ''} ${index === 1 ? 'lg:row-span-2' : ''} ${index === 2 ? 'lg:col-span-2 lg:grid lg:grid-cols-[1fr_auto] lg:items-center lg:gap-x-12' : ''}`}>
-            <span className={`flex size-28 shrink-0 items-end justify-center overflow-clip rounded-full border border-sage/20 bg-[radial-gradient(circle_at_50%_20%,rgb(66_133_88/55%),rgb(12_30_4/80%))] text-sage/70 ${index === 2 ? 'lg:order-2 lg:size-40' : 'lg:size-40'}`}>
+            <span className={`flex size-28 shrink-0 items-end justify-center overflow-clip rounded-full border border-sage/20 bg-[radial-gradient(circle_at_50%_20%,--alpha(var(--forest)/55%),--alpha(var(--moss)/80%))] text-sage/70 ${index === 2 ? 'lg:order-2 lg:size-40' : 'lg:size-40'}`}>
               <UserRound className="size-4/5 translate-y-[14%] fill-current" strokeWidth={1} aria-hidden />
             </span>
             <div className="flex flex-1 flex-col gap-6">

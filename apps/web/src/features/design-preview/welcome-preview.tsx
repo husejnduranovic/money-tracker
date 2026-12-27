@@ -76,7 +76,7 @@ export function WelcomePreview() {
           <p id="prvi-trosak-pomoc" className="mx-auto max-w-[40ch] pt-4 text-[15px] leading-6 text-pretty text-muted-foreground">
             {text.hint}
           </p>
-          <p role="status" className="text-[15px] text-[#f0e2b0] not-empty:pt-3">
+          <p role="status" className="text-[15px] text-note-text not-empty:pt-3">
             {note && text.note}
           </p>
         </form>

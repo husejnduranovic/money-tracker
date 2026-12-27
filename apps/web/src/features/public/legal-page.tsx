@@ -14,7 +14,7 @@ interface LegalText {
 function WithGaps({ children }: { children: string }) {
   return children.split(/(\[\[.+?\]\])/).map((part, index) =>
     part.startsWith('[[') ? (
-      <mark key={index} className="rounded-md bg-[#3a3318] box-decoration-clone px-1.5 py-0.5 text-[#f0e2b0]">
+      <mark key={index} className="rounded-md bg-note-strong box-decoration-clone px-1.5 py-0.5 text-note-text">
         [{part.slice(2, -2)}]
       </mark>
     ) : (
@@ -29,7 +29,7 @@ export function LegalPage({ content }: { content: LegalText }) {
     <Section lit className="pt-14 md:pt-24">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
         <h1 className="text-[2.75rem] leading-[1.04] font-medium tracking-[-0.035em] sm:text-6xl lg:text-7xl">{content.title}</h1>
-        <span className="flex h-9 items-center gap-2 rounded-full border border-[#8a7a48] bg-[#2a2616] px-4 text-[15px] font-medium text-[#f0e2b0]">
+        <span className="flex h-9 items-center gap-2 rounded-full border border-note-line bg-note px-4 text-[15px] font-medium text-note-text">
           <FilePenLine className="size-4" aria-hidden /> {legal.draft}
         </span>
       </div>
@@ -82,11 +82,11 @@ export function LegalPage({ content }: { content: LegalText }) {
               </div>
             </section>
           ))}
-          <section id="pravnik" className="scroll-mt-28 rounded-[1.75rem] border border-dashed border-[#8a7a48] bg-[#2a2616]/45 p-6 md:p-9">
+          <section id="pravnik" className="scroll-mt-28 rounded-[1.75rem] border border-dashed border-note-line bg-note/45 p-6 md:p-9">
             <h2 className="flex items-center gap-3 pb-5 text-2xl leading-8 font-medium tracking-[-0.02em]">
-              <Scale className="size-6 shrink-0 text-[#e6d9ac]" aria-hidden /> {legal.lawyerTitle}
+              <Scale className="size-6 shrink-0 text-note-text" aria-hidden /> {legal.lawyerTitle}
             </h2>
-            <ol className="flex list-decimal flex-col gap-3 pl-6 text-[17px] leading-[1.7] text-foreground/80 marker:text-[#e6d9ac]">
+            <ol className="flex list-decimal flex-col gap-3 pl-6 text-[17px] leading-[1.7] text-foreground/80 marker:text-note-text">
               {content.lawyer.map((item) => (
                 <li key={item} className="pl-1.5">
                   {item}

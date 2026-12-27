@@ -13,7 +13,7 @@ const text = site.demo;
 const PAGES: AppPage[] = ['home', 'add', 'expenses'];
 export const DEMO_LINKS = { home: '/demo', expenses: '/demo/troskovi', add: '/demo/dodaj' };
 
-const action = 'flex h-control shrink-0 items-center gap-2 rounded-full px-3 font-medium outline-none hover:bg-[#f0e2b0]/10 focus-visible:ring-3 focus-visible:ring-ring';
+const action = 'flex h-control shrink-0 items-center gap-2 rounded-full px-3 font-medium outline-none hover:bg-note-text/10 focus-visible:ring-3 focus-visible:ring-ring';
 
 /** A screen of the demo: the frame of the app with a mark that never goes away. */
 export function DemoFrame({ current, title, detail, children }: { current: AppPage; title: string; detail?: string; children: ReactNode }) {
@@ -26,7 +26,7 @@ export function DemoFrame({ current, title, detail, children }: { current: AppPa
       pages={PAGES}
       links={DEMO_LINKS}
       banner={
-        <div role="note" className="sticky top-0 z-20 border-b border-[#8a7a48]/60 bg-[#241f12] text-[14px] leading-5 text-[#f0e2b0]">
+        <div role="note" className="sticky top-0 z-20 border-b border-note-line/60 bg-note text-[14px] leading-5 text-note-text">
           <div className="mx-auto flex min-h-13 max-w-[430px] items-center gap-1 px-4 md:max-w-[880px] md:px-8 lg:max-w-[1240px]">
             <FlaskConical className="mr-2 size-[18px] shrink-0" aria-hidden />
             <p className="flex-1 py-2 text-balance">{text.banner}</p>

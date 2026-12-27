@@ -44,7 +44,7 @@ export function DemoAdd() {
                     }}
                     className={cn(
                       'flex min-h-14 w-full items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-left text-[17px] outline-none hover:border-mint/50 focus-visible:ring-3 focus-visible:ring-ring',
-                      active && 'border-mint/60 bg-[#14241c]',
+                      active && 'border-mint/60 bg-chosen',
                     )}
                   >
                     <span className="flex-1">{answer.sentence}</span>
@@ -125,7 +125,7 @@ function DemoPreview({ answer, onConfirm }: { answer: Answer; onConfirm: (inputs
         <p className="text-[15px] text-muted-foreground">{text.previewText}</p>
       </div>
       {rows.map(({ draft, problems, calculation }, index) => (
-        <div key={index} role="group" aria-label={bs.add.row(index + 1)} className={cn('flex gap-4 rounded-2xl border p-4', problems.amount && 'border-[#8a7a48] bg-[#2a2616]/40')}>
+        <div key={index} role="group" aria-label={bs.add.row(index + 1)} className={cn('flex gap-4 rounded-2xl border p-4', problems.amount && 'border-note-line bg-note/40')}>
           {draft.category && <CategoryIcon category={draft.category} className="max-sm:hidden" />}
           <div className="grid min-w-0 flex-1 grid-cols-1 gap-4 sm:grid-cols-2">
             <ExpenseFields

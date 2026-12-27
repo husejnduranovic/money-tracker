@@ -8,7 +8,7 @@ export function Symbol({ className, tile = true }: { className?: string; tile?: 
         <>
           <defs>
             <linearGradient id="symbol" x1="0" y1="0" x2="1" y2="1">
-              <stop stopColor="#b3f49f" />
+              <stop stopColor="var(--pale)" />
               <stop offset="1" stopColor="#57c98c" />
             </linearGradient>
           </defs>

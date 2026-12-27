@@ -45,7 +45,7 @@ export function HomeView({ expenses, budget, entry, seeAll, highlight = 0 }: { e
   return (
     <div className="@container">
       <div className="mx-auto grid max-w-[430px] grid-cols-1 @2xl:max-w-none @2xl:grid-cols-12 @2xl:gap-5">
-        <section aria-label={budget === 'no' ? text.spentByCategory : text.budget} className="relative pt-10 @2xl:col-span-6 @4xl:col-span-5 @2xl:row-span-2 @2xl:flex @2xl:flex-col @2xl:items-center @2xl:justify-center @2xl:rounded-2xl @2xl:border @2xl:border-sage/10 @2xl:bg-[radial-gradient(90%_70%_at_20%_0%,rgb(26_93_107/65%),transparent),radial-gradient(80%_60%_at_90%_0%,rgb(66_133_88/45%),transparent)] @2xl:bg-card @2xl:px-5 @2xl:py-7">
+        <section aria-label={budget === 'no' ? text.spentByCategory : text.budget} className="relative pt-10 @2xl:col-span-6 @4xl:col-span-5 @2xl:row-span-2 @2xl:flex @2xl:flex-col @2xl:items-center @2xl:justify-center @2xl:rounded-2xl @2xl:border @2xl:border-sage/10 @2xl:bg-[radial-gradient(90%_70%_at_20%_0%,--alpha(var(--teal)/65%),transparent),radial-gradient(80%_60%_at_90%_0%,--alpha(var(--forest)/45%),transparent)] @2xl:bg-card @2xl:px-5 @2xl:py-7">
           {budget === 'soon' && (
             <p className="absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-2 text-sm text-foreground/85 @2xl:top-4 @2xl:left-4 @2xl:translate-x-0">
               {text.budget} <Soon />
