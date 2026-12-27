@@ -1,13 +1,18 @@
 'use client';
 
 import { meSchema, type Me, type SpaceSummary } from '@money-tracker/shared';
+import dynamic from 'next/dynamic';
+import { usePathname } from 'next/navigation';
 import { createContext, useContext, type ReactNode } from 'react';
 import { SWRConfig } from 'swr';
 import { Loading, LoadError } from '@/components/message';
-import { Landing } from '@/features/landing/landing';
 import { failureCode } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
 import { bs } from '@/text/bs';
+
+// Loaded only when the cookie is there but the login has expired, so logged-in people never download them.
+const PublicHome = dynamic(() => import('@/features/public/home/public-home').then((file) => file.PublicHome), { loading: () => <Loading /> });
+const LoginScreen = dynamic(() => import('@/features/public/login-screen').then((file) => file.LoginScreen), { loading: () => <Loading /> });
 
 const SessionContext = createContext<Me | null>(null);
 
@@ -29,12 +34,17 @@ export function spaceName(space: Pick<SpaceSummary, 'type' | 'name'>): string {
   return space.type === 'private' ? bs.spaces.private : (space.name ?? '');
 }
 
+/** The public home page at the start address, and the login everywhere else. */
+function SignedOut() {
+  return usePathname() === '/' ? <PublicHome /> : <LoginScreen />;
+}
+
 function Session({ children }: { children: ReactNode }) {
   const { data: me, error, mutate } = useApi(meSchema, '/me');
   const loggedOut = error !== undefined && failureCode(error) === 'not_logged_in';
 
   if (!me) {
-    if (loggedOut) return <Landing />;
+    if (loggedOut) return <SignedOut />;
     return (
       <main className="mx-auto max-w-md px-4">
         {error ? <LoadError error={error} retry={() => void mutate()} /> : <Loading />}

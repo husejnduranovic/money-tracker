@@ -6,6 +6,16 @@
 
 @theme inline {
     --spacing-control: 2.75rem; /* 44px: buttons and fields are easy to tap */
+    --color-ink: var(--ink);
+    --color-moss: var(--moss);
+    --color-teal: var(--teal);
+    --color-warm: var(--warm);
+    --color-olive: var(--olive);
+    --color-leaf: var(--leaf);
+    --color-forest: var(--forest);
+    --color-pale: var(--pale);
+    --color-mint: var(--mint);
+    --color-sage: var(--sage);
     --font-heading: var(--font-sans);
     --font-sans: var(--font-sans);
     --color-sidebar-ring: var(--sidebar-ring);
@@ -117,41 +127,176 @@
     --sidebar-ring: oklch(0.556 0 0);
 }
 
-/* The design proposal at /design. The real screens don't use this class yet. */
+/*
+ * The dark green style from docs/design.md: the public pages, the demo and the design previews.
+ * The real screens after login don't use this class yet.
+ */
 .design {
     color-scheme: dark;
-    --background: #000000;
-    --foreground: #ffffff;
-    --card: #1a1a1a;
-    --card-foreground: #ffffff;
-    --primary: #ffffff;
-    --primary-foreground: #000000;
-    --secondary: rgb(255 255 255 / 12%);
-    --secondary-foreground: #ffffff;
-    --muted: #2a2a2a;
-    --muted-foreground: #a6a6a6;
-    --accent: #2a2a2a;
-    --accent-foreground: #ffffff;
-    --border: rgb(255 255 255 / 10%);
-    --input: transparent;
-    --ring: #1ac8b0;
-    --glow: linear-gradient(#0b6c66, #0b645f 60px, #0a5b57 130px, #074543 200px, #042d2c 270px, #021817 335px, #010807 390px, #000000 440px);
-    --track: rgb(255 255 255 / 20%);
-    --spent: #1ac8b0;
-    /* One colour per category, everywhere. White icons are readable on every one of them. */
-    --category-food: #0c9f58;
-    --category-transport: #2684ff;
-    --category-bills: #e5620f;
-    --category-other: #77818f;
-    --category-shopping: #e2418e;
-    --category-drinks: #a5705a;
-    --category-health: #e5484d;
-    --category-tobacco: #8b8420;
-    --category-entertainment: #8a5cf6;
+
+    /* The ten brand colours. Everything else is made from them. */
+    --ink: #0a0f0d;
+    --moss: #0c1e04;
+    --teal: #1a5d6b;
+    --warm: #5f5430;
+    --olive: #697d44;
+    --leaf: #9ed67e;
+    --forest: #428558;
+    --pale: #b3f49f;
+    --mint: #6ad89d;
+    --sage: #bfc5a4;
+
+    --background: var(--ink);
+    --foreground: #f1f5ec;
+    --card: #131a16;
+    --card-foreground: #f1f5ec;
+    --popover: #17201b;
+    --popover-foreground: #f1f5ec;
+    --primary: var(--mint);
+    --primary-foreground: #06120b;
+    --secondary: rgb(191 197 164 / 12%);
+    --secondary-foreground: #f1f5ec;
+    --muted: #1d2620;
+    --muted-foreground: #a5ad97;
+    --accent: #1d2620;
+    --accent-foreground: #f1f5ec;
+    --destructive: #f29a92;
+    --border: rgb(191 197 164 / 14%);
+    --input: rgb(191 197 164 / 20%);
+    --ring: var(--pale);
+    --radius: 0.75rem;
+
+    /* Behind the top of an app screen. */
+    --glow:
+        radial-gradient(75% 330px at 12% -30px, rgb(26 93 107 / 95%), transparent),
+        radial-gradient(80% 360px at 70% -60px, rgb(66 133 88 / 85%), transparent),
+        radial-gradient(50% 260px at 105% 40px, rgb(95 84 48 / 80%), transparent);
+    --track: rgb(191 197 164 / 16%);
+
+    /* One colour per category, everywhere. Checked for colour blindness; always shown with an icon or a name. */
+    --category-food: #6ad89d;
+    --category-transport: #4bb2d3;
+    --category-bills: #e8bb45;
+    --category-shopping: #a8447f;
+    --category-drinks: #8f5f2a;
+    --category-health: #df8a86;
+    --category-tobacco: #7d9c22;
+    --category-entertainment: #7a78d8;
+    --category-other: #98a08c;
 }
-body:has(> .design) {
-    background: #000000;
+body:has(.design) {
+    background: #0a0f0d;
 }
+
+@layer components {
+    /* A large card on a page: lighter at the top, fading into the page at the bottom. */
+    .panel {
+        position: relative;
+        overflow: clip;
+        border: 1px solid var(--border);
+        border-radius: 1.75rem;
+        background: linear-gradient(180deg, rgb(191 197 164 / 11%), rgb(191 197 164 / 4%) 55%, rgb(191 197 164 / 2%)), var(--ink);
+    }
+    /* A piece of the app lying on a card. */
+    .piece {
+        border: 1px solid rgb(191 197 164 / 13%);
+        border-radius: 1.125rem;
+        background: linear-gradient(180deg, #161e19, #101613);
+        box-shadow: 0 24px 48px -24px rgb(0 0 0 / 80%);
+    }
+
+    /* The glow: a coloured ring, sharp on the inside and soft on the outside. No blur filter, so it is cheap on phones. */
+    .glow-ring {
+        position: absolute;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        pointer-events: none;
+        background: linear-gradient(90deg, transparent 6%, var(--teal) 21%, #2f9a8a 33%, var(--mint) 42%, var(--pale) 51%, var(--leaf) 58%, #8a8a45 68%, #7a5f33 78%, transparent 94%);
+        -webkit-mask-image: radial-gradient(closest-side, transparent 69.7%, #000 70%, rgb(0 0 0 / 72%) 72%, rgb(0 0 0 / 42%) 76%, rgb(0 0 0 / 20%) 82%, rgb(0 0 0 / 7%) 90%, transparent 100%);
+        mask-image: radial-gradient(closest-side, transparent 69.7%, #000 70%, rgb(0 0 0 / 72%) 72%, rgb(0 0 0 / 42%) 76%, rgb(0 0 0 / 20%) 82%, rgb(0 0 0 / 7%) 90%, transparent 100%);
+    }
+    /* Thin circles around the glow, the same shape as the rings in the app. */
+    .thin-ring {
+        position: absolute;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        pointer-events: none;
+        border: 1px solid rgb(191 197 164 / 16%);
+        /* Open in the middle, so that no line runs through text. */
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 26%, transparent 36%, transparent 64%, #000 74%, #000 86%, transparent);
+        mask-image: linear-gradient(90deg, transparent, #000 14%, #000 26%, transparent 36%, transparent 64%, #000 74%, #000 86%, transparent);
+    }
+    /* A soft light in a corner of a card. The position comes from --x and --y. */
+    .glow-corner {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+            radial-gradient(34% 40% at var(--x) var(--y), rgb(179 244 159 / 80%), transparent),
+            radial-gradient(52% 62% at var(--x) var(--y), rgb(106 216 157 / 60%), transparent),
+            radial-gradient(80% 85% at var(--x) var(--y), rgb(26 93 107 / 85%), transparent),
+            radial-gradient(60% 45% at var(--x) calc(var(--y) - 55%), rgb(95 84 48 / 75%), transparent);
+    }
+
+    /* A quiet light behind a part of a page. */
+    .ambient {
+        position: absolute;
+        inset: -6rem 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+            radial-gradient(38% 38% at 22% 44%, rgb(26 93 107 / 30%), transparent),
+            radial-gradient(44% 40% at 72% 55%, rgb(66 133 88 / 24%), transparent),
+            radial-gradient(26% 26% at 96% 34%, rgb(95 84 48 / 26%), transparent);
+    }
+
+    .strip {
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+        mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    }
+    .fade-bottom {
+        -webkit-mask-image: linear-gradient(#000 62%, transparent);
+        mask-image: linear-gradient(#000 62%, transparent);
+    }
+}
+
+/* Movement. Without these rules everything stands still in its final state. */
+@media (prefers-reduced-motion: no-preference) {
+    .strip-track { animation: strip 70s linear infinite; }
+    .orbit { animation: orbit var(--time) linear infinite; }
+    .orbit-back { animation: orbit var(--time) linear infinite reverse; }
+    [data-paused='true'] :is(.strip-track, .orbit, .orbit-back) { animation-play-state: paused; }
+
+    /* The picture at the top of the home page: a sentence is typed and becomes two expenses. */
+    .typed { animation: typed 2.2s steps(22) 0.7s both; }
+    .caret { animation: caret 0.5s steps(1) 0s 7 both; }
+    .appear { animation: appear 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) var(--wait, 0s) both; }
+    .arrive { animation: arrive 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) var(--wait, 0s) both; }
+    .press { animation: press 0.45s ease-in-out var(--wait, 0s) both; }
+
+    @supports (animation-timeline: view()) {
+        .reveal {
+            animation: reveal linear both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 200px;
+        }
+        .grow > * {
+            transform-origin: bottom;
+            animation: grow linear both;
+            animation-timeline: view();
+            animation-range: entry 20% entry 260px;
+        }
+    }
+}
+@keyframes strip { to { transform: translateX(-50%); } }
+@keyframes orbit { to { transform: rotate(1turn); } }
+@keyframes typed { from { max-width: 0; } to { max-width: 15rem; } }
+@keyframes caret { 50% { opacity: 0; } }
+@keyframes appear { from { opacity: 0; transform: translateY(10px); } }
+@keyframes arrive { from { opacity: 0; grid-template-rows: 0fr; } to { opacity: 1; grid-template-rows: 1fr; } }
+@keyframes press { 50% { transform: scale(0.95); filter: brightness(1.25); } }
+@keyframes reveal { from { opacity: 0.15; transform: translateY(28px); } }
+@keyframes grow { from { transform: scaleY(0.1); } }
 
 @layer base {
   * {

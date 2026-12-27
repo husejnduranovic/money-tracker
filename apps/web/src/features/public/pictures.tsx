@@ -1,0 +1,561 @@
+import { eurCentsToFeninga, formatKm, type Category } from '@money-tracker/shared';
+import { CalendarDays, Check, ChevronDown, Download, FileText, Link2, LockKeyhole, Mail, Mic, Pencil, Trash2, UserRound, Users } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { BigAmount, percentOf } from '@/components/app/amount';
+import { CategoryIcon } from '@/components/app/category-icon';
+import { DayBars, MonthBars, SpendingLine } from '@/components/app/charts';
+import { Phone, Window } from '@/components/app/frames';
+import { BudgetRing, CategoryRing } from '@/components/app/rings';
+import { Row, SplitBar } from '@/components/app/rows';
+import { Soon } from '@/components/public/soon';
+import { BUDGET, DAYS_IN_MONTH, DAYS_LEFT, decemberExpenses, GOAL, monthTotals, newestFirst, sum, TODAY, totalsByCategory, totalsByDay, WEEK_START } from '@/features/demo/data';
+import { dayName } from '@/features/demo/home-view';
+import { cn } from '@/lib/utils';
+import { bs, expenseCount, site } from '@/text/bs';
+
+// Pictures for the public pages, made of the app's own pieces and invented data.
+// The text next to each one says the same, so screen readers skip them.
+
+const text = site.app;
+const categories = totalsByCategory(decemberExpenses);
+const days = totalsByDay(decemberExpenses);
+const spent = sum(decemberExpenses);
+const left = BUDGET - spent;
+const perDay = Math.floor((left - GOAL) / DAYS_LEFT);
+
+function Decor({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <div aria-hidden inert className={className}>
+      {children}
+    </div>
+  );
+}
+
+/** A form field that can't be used. */
+function Box({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+  return (
+    <div className={className}>
+      <p className="pb-1.5 text-[12px] text-muted-foreground">{label}</p>
+      <div className="flex h-10 items-center justify-between gap-2 rounded-lg border border-sage/20 bg-ink/50 px-3 text-[14px] whitespace-nowrap">{children}</div>
+    </div>
+  );
+}
+
+function Pill({ className, children }: { className?: string; children: ReactNode }) {
+  return <span className={cn('inline-flex h-9 items-center justify-center gap-2 rounded-full bg-secondary px-4 text-[13px] font-medium whitespace-nowrap', className)}>{children}</span>;
+}
+
+const WORDS: { word: string; mark?: 'day' | 'item' | 'price' }[] = [
+  { word: 'u petak', mark: 'day' },
+  { word: 'pizza', mark: 'item' },
+  { word: '14', mark: 'price' },
+  { word: 'i' },
+  { word: '2 soka', mark: 'item' },
+  { word: 'po 3', mark: 'price' },
+];
+const MARKS = {
+  day: { label: bs.expenses.date, line: 'bg-[#4bb2d3]' },
+  item: { label: bs.expenses.item, line: 'bg-pale' },
+  price: { label: bs.expenses.amount, line: 'bg-[#e8bb45]' },
+};
+
+/** A sentence with each word marked by what it becomes, and the expenses under it. */
+export function SentencePicture({ className }: { className?: string }) {
+  return (
+    <Decor className={className}>
+      <div className="piece flex flex-wrap items-start gap-x-2.5 gap-y-3 px-5 pt-5 pb-4 text-xl tracking-tight md:text-[1.75rem]">
+        {WORDS.map(({ word, mark }) => (
+          <span key={word} className={cn(!mark && 'text-muted-foreground')}>
+            {word}
+            {mark && (
+              <>
+                <span className={cn('mt-1.5 block h-[3px] rounded-full', MARKS[mark].line)} />
+                <span className="block pt-1.5 text-[12px] tracking-normal text-muted-foreground">{MARKS[mark].label}</span>
+              </>
+            )}
+          </span>
+        ))}
+      </div>
+      <div className="mx-9 flex h-7 justify-between">
+        <span className="w-px bg-linear-to-b from-sage/40 to-sage/10" />
+        <span className="w-px bg-linear-to-b from-sage/40 to-sage/10" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Row small category="food" title={site.demo.items.pizza} detail="25.12." amount={1400} className="piece px-4 py-3" />
+        <Row small category="drinks" title={site.demo.items.juice} detail={text.times(2, formatKm(300))} amount={600} className="piece px-4 py-3" />
+      </div>
+    </Decor>
+  );
+}
+
+export function LinePicture({ className }: { className?: string }) {
+  return (
+    <Decor className={cn('flex flex-col', className)}>
+      <div className="grid grid-cols-[1fr_1fr_1.2fr] gap-2 px-6 md:px-8">
+        {[
+          [text.today, sum(decemberExpenses.filter(({ date }) => date === TODAY))] as const,
+          [bs.home.week, sum(decemberExpenses.filter(({ date }) => date >= WEEK_START))] as const,
+          [bs.home.month, spent] as const,
+        ].map(([label, amount]) => (
+          <div key={label}>
+            <p className="text-[12px] text-muted-foreground sm:text-[13px]">{label}</p>
+            <p className="text-[15px] font-semibold whitespace-nowrap tabular-nums sm:text-[17px]">{formatKm(amount)}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-auto flex items-center gap-2 px-6 pt-7 pb-1 text-[13px] text-muted-foreground md:px-8">
+        {site.home.basics.time.chart} <Soon />
+      </div>
+      <SpendingLine days={days} daysInMonth={DAYS_IN_MONTH} className="h-40 border-b-0 md:h-44" />
+    </Decor>
+  );
+}
+
+export function CategoriesPicture({ className, count = 4 }: { className?: string; count?: number }) {
+  return (
+    <Decor className={cn('piece px-4 pt-5 pb-2', className)}>
+      <SplitBar parts={categories} className="mb-2.5" />
+      {categories.slice(0, count).map(({ category, amount }) => (
+        <Row key={category} small category={category} title={bs.categories[category]} amount={amount} share={percentOf(amount, spent)} />
+      ))}
+    </Decor>
+  );
+}
+
+const PEOPLE = {
+  amra: { name: text.groups.people.amra, color: '#6ad89d' },
+  emir: { name: text.groups.people.emir, color: '#4bb2d3' },
+  lejla: { name: text.groups.people.lejla, color: '#e8bb45' },
+  dino: { name: text.groups.people.dino, color: '#df8a86' },
+};
+type Person = keyof typeof PEOPLE;
+
+function Avatars({ people }: { people: Person[] }) {
+  return (
+    <span className="flex -space-x-1.5">
+      {people.map((person) => (
+        <span key={person} className="grid size-8 place-items-center rounded-full text-[13px] font-semibold text-ink ring-3 ring-[#131a16]" style={{ background: PEOPLE[person].color }}>
+          {PEOPLE[person].name[0]}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export function GroupPicture({ name, people, rows, className }: { name: string; people: Person[]; rows: { item: string; category: Category; amount: number; by: Person }[]; className?: string }) {
+  return (
+    <Decor className={cn('piece px-4 pt-4 pb-2', className)}>
+      <div className="flex items-center justify-between gap-3 border-b pb-3">
+        <p className="flex items-center gap-2 text-[15px] font-medium">
+          <Users className="size-4 text-mint" /> {name}
+        </p>
+        <Avatars people={people} />
+      </div>
+      {rows.map(({ item, category, amount, by }) => (
+        <Row key={item} small category={category} title={item} detail={PEOPLE[by].name} amount={amount} />
+      ))}
+    </Decor>
+  );
+}
+
+/** The same list on a computer and on a phone. */
+export function DevicesPicture({ className }: { className?: string }) {
+  const latest = newestFirst(decemberExpenses);
+  return (
+    <Decor className={cn('relative h-64', className)}>
+      <Window title={bs.nav.expenses} className="absolute top-0 left-6 w-[30rem] md:left-8">
+        <div className="px-4 pt-2 pb-4">
+          {latest.slice(0, 5).map(({ id, item, date, category, amount }) => (
+            <Row key={id} small category={category} title={item} detail={dayName(date)} amount={amount} />
+          ))}
+        </div>
+      </Window>
+      <Phone className="absolute top-8 right-5 h-80 w-44 rounded-[1.9rem] p-1.5 [&>div]:rounded-[1.6rem]">
+        <p className="px-3 pt-7 pb-1 text-[14px] font-semibold">{bs.nav.expenses}</p>
+        <div className="px-3">
+          {latest.slice(0, 5).map(({ id, item, category, amount }) => (
+            <div key={id} className="flex items-center gap-2 py-1.5 text-[12px]">
+              <CategoryIcon category={category} size="sm" className="size-6 [&>svg]:size-3" />
+              <span className="flex-1 truncate">{item}</span>
+              <span className="tabular-nums">{formatKm(amount).replace(' KM', '')}</span>
+            </div>
+          ))}
+        </div>
+      </Phone>
+    </Decor>
+  );
+}
+
+/** The private space in front, with a lock, and the group behind it. */
+export function PrivacyPicture({ className }: { className?: string }) {
+  return (
+    <Decor className={cn('relative', className)}>
+      <div className="piece mx-5 flex items-center gap-3 px-4 pt-3.5 pb-9 text-[14px] opacity-70">
+        <span className="grid size-8 place-items-center rounded-full bg-secondary">
+          <Users className="size-4" />
+        </span>
+        <span className="flex-1">
+          {text.groups.family}
+          <span className="block text-[12px] text-muted-foreground">{bs.spaces.groupHint}</span>
+        </span>
+        <Avatars people={['amra', 'emir', 'lejla']} />
+      </div>
+      <div className="piece relative -mt-6 border-mint/35 p-4">
+        <div className="flex items-center gap-3 border-b pb-3.5 text-[15px] font-medium">
+          <span className="grid size-10 place-items-center rounded-full bg-mint text-ink">
+            <LockKeyhole className="size-5" strokeWidth={2.4} />
+          </span>
+          <span className="flex-1">
+            {bs.spaces.private}
+            <span className="block text-[13px] font-normal text-muted-foreground">{bs.spaces.privateHint}</span>
+          </span>
+          <span className="grid size-5 place-items-center rounded-full bg-mint/20 text-mint">
+            <Check className="size-3.5" strokeWidth={3} />
+          </span>
+        </div>
+        {newestFirst(decemberExpenses)
+          .slice(0, 4)
+          .map(({ id, item, date, category, amount }) => (
+            <Row key={id} small category={category} title={item} detail={dayName(date)} amount={amount} />
+          ))}
+      </div>
+    </Decor>
+  );
+}
+
+export function PrivateRowsPicture({ className }: { className?: string }) {
+  return (
+    <Decor className={cn('piece px-4 pt-4 pb-2', className)}>
+      <div className="flex items-center justify-between gap-3 border-b pb-3">
+        <p className="flex h-8 items-center gap-2 text-[15px] font-medium">
+          <LockKeyhole className="size-4 text-mint" /> {bs.spaces.private}
+        </p>
+        <span className="text-[13px] text-muted-foreground">{bs.spaces.privateHint}</span>
+      </div>
+      {newestFirst(decemberExpenses)
+        .slice(0, 3)
+        .map(({ id, item, date, category, amount }) => (
+          <Row key={id} small category={category} title={item} detail={dayName(date)} amount={amount} />
+        ))}
+    </Decor>
+  );
+}
+
+/** The list in a computer window: filters, one row being edited, and the CSV file on top. */
+export function ListPicture({ className, csv = true }: { className?: string; csv?: boolean }) {
+  const rows = newestFirst(decemberExpenses).slice(1, 5);
+  return (
+    <Decor className={cn('relative', className)}>
+      <Window title={bs.nav.expenses} className="w-full min-w-[34rem]">
+        <div className="flex items-center gap-2 border-b px-5 py-4">
+          <p className="mr-auto text-[17px] font-semibold">{bs.months[11]} 2026.</p>
+          <Pill>
+            {bs.expenses.allCategories} <ChevronDown className="size-4" />
+          </Pill>
+        </div>
+        <div className="px-5 pt-1 pb-28">
+          {rows.map(({ id, item, date, category, amount }, index) =>
+            index === 1 ? (
+              <div key={id} className="-mx-2 my-1 grid grid-cols-[1.2fr_1fr_auto] items-end gap-3 rounded-xl border border-mint/40 bg-mint/5 p-3">
+                <Box label={bs.expenses.item}>{item}</Box>
+                <Box label={bs.expenses.amount}>
+                  <span className="flex items-center">
+                    {formatKm(4500).replace(' KM', '')}
+                    <span className="ml-0.5 h-4 w-px bg-mint" />
+                  </span>
+                  <span className="text-muted-foreground">KM</span>
+                </Box>
+                <Pill className="h-10 bg-primary text-primary-foreground">{bs.common.save}</Pill>
+              </div>
+            ) : (
+              <Row key={id} small category={category} title={item} detail={`${dayName(date)} · ${bs.categories[category]}`} amount={amount}>
+                <span className="ml-2 flex gap-3 text-muted-foreground">
+                  <Pencil className="size-4" />
+                  <Trash2 className="size-4" />
+                </span>
+              </Row>
+            ),
+          )}
+        </div>
+      </Window>
+      {csv && <FileChip className="absolute bottom-10 left-11 md:right-10 md:left-auto" />}
+    </Decor>
+  );
+}
+
+function FileChip({ className }: { className?: string }) {
+  return (
+    <div className={cn('piece flex items-center gap-3 border-mint/40 bg-[#17231c] py-3 pr-5 pl-3 text-[14px]', className)}>
+      <span className="grid size-11 place-items-center rounded-xl bg-mint/15 text-mint">
+        <Download className="size-5" />
+      </span>
+      <span>
+        <span className="block font-medium">{text.file}</span>
+        <span className="block text-[12px] text-muted-foreground">{expenseCount(decemberExpenses.length)}</span>
+      </span>
+    </div>
+  );
+}
+
+export function MonthsPicture({ className }: { className?: string }) {
+  return (
+    <Decor className={cn('piece p-5 md:p-7', className)}>
+      <div className="flex items-start justify-between gap-3 pb-6">
+        <div>
+          <p className="text-[14px] text-muted-foreground">{text.spent}</p>
+          <BigAmount amount={spent} className="text-[34px] md:text-[40px]" />
+        </div>
+        <Pill>
+          {bs.months[11]} <ChevronDown className="size-4" />
+        </Pill>
+      </div>
+      <MonthBars months={monthTotals} className="md:h-56" />
+    </Decor>
+  );
+}
+
+export function CategoryRingPicture({ className }: { className?: string }) {
+  return (
+    <Decor className={cn('flex flex-wrap items-center justify-center gap-x-8 gap-y-5', className)}>
+      <CategoryRing parts={categories} label={text.spentByCategory} size={190} stroke={14}>
+        <p className="text-[13px] text-muted-foreground">{text.spent}</p>
+        <BigAmount amount={spent} className="text-[30px]" />
+      </CategoryRing>
+      <ul className="flex flex-col gap-2.5 text-[14px]">
+        {categories.slice(0, 5).map(({ category, amount }) => (
+          <li key={category} className="flex items-center gap-2.5">
+            <span className="size-2.5 rounded-full" style={{ background: `var(--category-${category})` }} />
+            <span className="w-20">{bs.categories[category]}</span>
+            <span className="text-muted-foreground tabular-nums">{percentOf(amount, spent)}</span>
+          </li>
+        ))}
+      </ul>
+    </Decor>
+  );
+}
+
+export function BudgetPicture({ className, goal = true }: { className?: string; goal?: boolean }) {
+  return (
+    <Decor className={cn('flex flex-col items-center', className)}>
+      <BudgetRing left={left / BUDGET} label={text.budget} size={210}>
+        <p className="text-[14px]">{text.left}</p>
+        <BigAmount amount={left} className="text-[36px]" />
+        <p className="text-[13px] text-muted-foreground">{text.daysLeft(DAYS_LEFT)}</p>
+      </BudgetRing>
+      {goal && (
+        <p className="piece -mt-5 px-4 py-2.5 text-center text-[13px] text-foreground/85">
+          {text.goal(formatKm(GOAL).replace(',00', ''))}
+          <span className="font-semibold whitespace-nowrap text-foreground">{formatKm(perDay)}</span>
+          {text.perDay}
+        </p>
+      )}
+    </Decor>
+  );
+}
+
+/** What was read from "kafa 2, kino": one complete expense and one without an amount. */
+export function PreviewPicture({ className }: { className?: string }) {
+  return (
+    <Decor className={cn('piece p-5', className)}>
+      <p className="text-[17px] font-medium">{bs.add.preview}</p>
+      <p className="pt-0.5 pb-4 text-[13px] text-muted-foreground">{bs.add.previewText}</p>
+      <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-[1.3fr_1fr] gap-3 rounded-xl border p-3.5">
+          <Box label={bs.expenses.item}>{site.demo.items.coffee}</Box>
+          <Box label={bs.expenses.amount}>
+            2,00 <span className="text-muted-foreground">KM</span>
+          </Box>
+        </div>
+        <div className="grid grid-cols-[1.3fr_1fr] gap-3 rounded-xl border border-[#8a7a48] bg-[#2a2616]/40 p-3.5">
+          <Box label={bs.expenses.item}>{site.demo.items.cinema}</Box>
+          <Box label={bs.expenses.amount}>
+            <span className="h-4 w-px bg-mint" /> <span className="text-muted-foreground">KM</span>
+          </Box>
+          <p className="col-span-2 text-[13px] text-[#e6d9ac]">{bs.add.problems.amount}</p>
+        </div>
+      </div>
+      <Pill className="mt-4 h-11 w-full bg-primary text-[15px] text-primary-foreground">{bs.common.save}</Pill>
+    </Decor>
+  );
+}
+
+export function ManualPicture({ className }: { className?: string }) {
+  return (
+    <Decor className={cn('piece grid grid-cols-2 gap-3.5 p-5', className)}>
+      <Box label={bs.expenses.item} className="col-span-2">
+        {site.demo.items.lunch}
+      </Box>
+      <Box label={bs.expenses.amount}>12,00</Box>
+      <Box label={bs.expenses.currency}>
+        {bs.expenses.currencies.EUR} <ChevronDown className="size-4 text-muted-foreground" />
+      </Box>
+      <p className="col-span-2 -mt-1 text-[13px] text-mint tabular-nums">{bs.expenses.equals(formatKm(eurCentsToFeninga(1200)))}</p>
+      <Box label={bs.expenses.category}>
+        {bs.categories.food} <ChevronDown className="size-4 text-muted-foreground" />
+      </Box>
+      <Box label={bs.expenses.date}>
+        27.12.2026. <CalendarDays className="size-4 text-muted-foreground" />
+      </Box>
+    </Decor>
+  );
+}
+
+export function TotalsPicture({ className }: { className?: string }) {
+  const totals = [
+    [bs.home.today, sum(decemberExpenses.filter(({ date }) => date === TODAY))],
+    [bs.home.week, sum(decemberExpenses.filter(({ date }) => date >= WEEK_START))],
+    [bs.home.month, spent],
+  ] as const;
+  return (
+    <Decor className={cn('flex flex-col gap-3', className)}>
+      {totals.map(([label, amount], index) => (
+        <div key={label} className="piece flex items-center justify-between gap-3 px-5 py-4">
+          <span className="text-[15px] text-muted-foreground">{label}</span>
+          <span className={cn('font-semibold tracking-tight tabular-nums', index === 2 ? 'text-2xl text-pale' : 'text-xl')}>{formatKm(amount)}</span>
+        </div>
+      ))}
+    </Decor>
+  );
+}
+
+export function InvitePicture({ className }: { className?: string }) {
+  return (
+    <Decor className={cn('piece p-5', className)}>
+      <div className="flex items-center justify-between gap-3">
+        <p className="flex items-center gap-2 text-[15px] font-medium">
+          <Link2 className="size-4 text-mint" /> {text.invite}
+        </p>
+        <span className="text-[13px] text-muted-foreground">{text.inviteUntil}</span>
+      </div>
+      <div className="mt-3 flex items-center gap-2 rounded-xl border bg-ink/50 py-1.5 pr-1.5 pl-3.5 text-[14px]">
+        <span className="flex-1 truncate text-muted-foreground">{text.link}</span>
+        <Pill className="bg-primary text-primary-foreground">{bs.common.copy}</Pill>
+      </div>
+    </Decor>
+  );
+}
+
+export function CsvPicture({ className }: { className?: string }) {
+  return (
+    <Decor className={cn('relative', className)}>
+      <div className="piece overflow-clip text-[13px]">
+        <div className="grid grid-cols-[1fr_1.4fr_1.1fr_.9fr] gap-2 bg-secondary px-4 py-2.5 font-medium">
+          {[bs.expenses.date, bs.expenses.item, bs.expenses.category, 'KM'].map((name) => (
+            <span key={name}>{name}</span>
+          ))}
+        </div>
+        {decemberExpenses.slice(0, 5).map(({ id, date, item, category, amount }) => (
+          <div key={id} className="grid grid-cols-[1fr_1.4fr_1.1fr_.9fr] gap-2 border-t px-4 py-2.5 text-muted-foreground tabular-nums">
+            <span>{dayName(date)}</span>
+            <span className="truncate text-foreground">{item}</span>
+            <span className="truncate">{bs.categories[category]}</span>
+            <span>{formatKm(amount).replace(' KM', '')}</span>
+          </div>
+        ))}
+      </div>
+      <FileChip className="absolute -right-2 -bottom-6" />
+    </Decor>
+  );
+}
+
+export function AccountPicture({ className }: { className?: string }) {
+  return (
+    <Decor className={cn('piece p-5', className)}>
+      <div className="flex items-center gap-3 border-b pb-4">
+        <span className="grid size-11 place-items-center rounded-full bg-secondary">
+          <UserRound className="size-5" />
+        </span>
+        <span className="flex-1 text-[15px] font-medium">{bs.profile.title}</span>
+      </div>
+      <p className="flex items-center gap-3 pt-4 text-[14px]">
+        <span className="grid size-5 place-items-center rounded-md bg-mint text-ink">
+          <Check className="size-3.5" strokeWidth={3} />
+        </span>
+        {bs.profile.deleteExpenses}
+      </p>
+      <Pill className="mt-4 h-11 w-full bg-destructive/15 text-[15px] text-destructive">{bs.profile.deleteButton}</Pill>
+    </Decor>
+  );
+}
+
+// ---- What doesn't work yet ----
+
+export function GoalPicture({ className }: { className?: string }) {
+  return (
+    <Decor className={cn('piece p-5', className)}>
+      <BigAmount amount={GOAL} className="text-[34px]" />
+      <div className="mt-4 h-2.5 rounded-full bg-(--track)">
+        <div className="h-full w-3/5 rounded-full bg-mint" />
+      </div>
+      <p className="flex items-center gap-3 pt-4 text-[13px] text-muted-foreground">
+        <CategoryIcon category="drinks" size="sm" /> {text.suggestion}
+      </p>
+    </Decor>
+  );
+}
+
+export function ReceiptPicture({ className }: { className?: string }) {
+  return (
+    <Decor className={cn('flex items-end justify-center gap-4', className)}>
+      <div className="w-32 -rotate-3 rounded-sm bg-[#e9ecdf] px-3 pt-4 pb-5 text-[11px] text-ink shadow-xl [clip-path:polygon(0_0,100%_0,100%_95%,92%_100%,84%_95%,76%_100%,68%_95%,60%_100%,52%_95%,44%_100%,36%_95%,28%_100%,20%_95%,12%_100%,4%_95%,0_98%)]">
+        <p className="pb-2 text-center font-semibold">{text.receipt}</p>
+        {[38, 60, 46, 54].map((width, index) => (
+          <p key={width} className="flex items-center justify-between py-1">
+            <span className="h-1.5 rounded-full bg-ink/25" style={{ width }} />
+            <span className="tabular-nums">{['1,60', '4,20', '2,75', '9,90'][index]}</span>
+          </p>
+        ))}
+        <p className="mt-1 flex justify-between border-t border-dashed border-ink/40 pt-1.5 font-semibold">
+          <span>{text.total}</span> 18,45
+        </p>
+      </div>
+      <Row small category="food" title={text.items.groceries} detail={text.today} amount={1845} className="piece mb-4 flex-1 px-3" />
+    </Decor>
+  );
+}
+
+export function EmailPicture({ className }: { className?: string }) {
+  return (
+    <Decor className={cn('piece p-4', className)}>
+      <p className="flex items-center justify-between pb-3 text-[13px] text-muted-foreground">
+        <span className="flex items-center gap-2">
+          <Mail className="size-4" /> {text.waiting}
+        </span>
+        <span className="grid size-6 place-items-center rounded-full bg-mint text-[12px] font-semibold text-ink">1</span>
+      </p>
+      <div className="flex items-center gap-3 rounded-xl border p-3 text-[14px]">
+        <span className="grid size-9 place-items-center rounded-lg bg-secondary">
+          <FileText className="size-4" />
+        </span>
+        <span className="flex-1 truncate">{text.invoice}</span>
+        <span className="tabular-nums">{formatKm(4820)}</span>
+      </div>
+    </Decor>
+  );
+}
+
+export function VoicePicture({ className }: { className?: string }) {
+  return (
+    <Decor className={cn('flex flex-col items-center gap-4', className)}>
+      <div className="flex h-14 items-center gap-1">
+        {[14, 26, 40, 22, 50, 34, 56, 30, 44, 20, 36, 16, 28, 12].map((height, index) => (
+          <span key={index} className="w-1.5 rounded-full bg-mint" style={{ height, opacity: 0.45 + height / 100 }} />
+        ))}
+      </div>
+      <p className="piece flex items-center gap-2.5 rounded-full py-2 pr-5 pl-2 text-[14px]">
+        <span className="grid size-8 place-items-center rounded-full bg-mint text-ink">
+          <Mic className="size-4" />
+        </span>
+        {text.listening}
+      </p>
+    </Decor>
+  );
+}
+
+export function DaysPicture({ className }: { className?: string }) {
+  return (
+    <Decor className={cn('piece p-5', className)}>
+      <DayBars days={days} daysInMonth={DAYS_IN_MONTH} label={text.byDay} className="h-32" />
+    </Decor>
+  );
+}

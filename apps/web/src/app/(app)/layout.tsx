@@ -1,6 +1,8 @@
 import { cookies } from 'next/headers';
 import { Navigation } from '@/components/navigation';
-import { Landing } from '@/features/landing/landing';
+import { PublicHome } from '@/features/public/home/public-home';
+import { LoginScreen } from '@/features/public/login-screen';
+import { ByAddress } from '@/features/session/by-address';
 import { SessionProvider } from '@/features/session/session';
 
 /**
@@ -8,7 +10,7 @@ import { SessionProvider } from '@/features/session/session';
  * the API checks the session on every request.
  */
 export default async function AppLayout({ children }: LayoutProps<'/'>) {
-  if (!(await cookies()).has('session')) return <Landing />;
+  if (!(await cookies()).has('session')) return <ByAddress home={<PublicHome />} other={<LoginScreen />} />;
   return (
     <SessionProvider>
       <Navigation />

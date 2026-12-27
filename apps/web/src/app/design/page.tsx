@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { DesignHome } from '@/design-preview/home';
+import { HomePreview } from '@/features/design-preview/home-preview';
 
-export const metadata: Metadata = { title: 'Prijedlog dizajna', robots: { index: false } };
+export const metadata: Metadata = { title: 'Prijedlog: Početna', robots: { index: false } };
 
 export default function Page() {
-  return <DesignHome />;
+  return <HomePreview />;
 }

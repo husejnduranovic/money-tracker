@@ -1,0 +1,51 @@
+import { formatKm, type Category } from '@money-tracker/shared';
+import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
+import { CategoryIcon } from './category-icon';
+
+/** One expense or category: icon, name with a detail under it, amount. "small" is for pictures. */
+export function Row({
+  category,
+  title,
+  detail,
+  amount,
+  share,
+  small = false,
+  className,
+  children,
+}: {
+  category: Category;
+  title: ReactNode;
+  detail?: ReactNode;
+  amount: number;
+  share?: string;
+  small?: boolean;
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={cn('flex items-center', small ? 'gap-3 py-2 text-[14px] leading-5' : 'gap-4 py-4 text-[17px] leading-[22px]', className)}>
+      <CategoryIcon category={category} size={small ? 'sm' : 'md'} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate">{title}</p>
+        {detail && <p className={cn('truncate text-muted-foreground', small ? 'text-[12px] leading-4' : 'text-[15px] leading-5')}>{detail}</p>}
+      </div>
+      <div className={cn('text-right whitespace-nowrap tabular-nums', !small && 'self-start')}>
+        <p>{formatKm(amount)}</p>
+        {share && <p className={cn('text-muted-foreground', small ? 'text-[12px] leading-4' : 'text-[15px] leading-5')}>{share}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** A thin bar split by category, with a gap between the pieces. */
+export function SplitBar({ parts, className }: { parts: { category: Category; amount: number }[]; className?: string }) {
+  return (
+    <div className={cn('flex h-2 gap-0.5', className)} aria-hidden>
+      {parts.map(({ category, amount }) => (
+        <span key={category} className="min-w-1 rounded-[2px]" style={{ flexGrow: amount, flexBasis: 0, background: `var(--category-${category})` }} />
+      ))}
+    </div>
+  );
+}

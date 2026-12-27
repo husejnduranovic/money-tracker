@@ -72,15 +72,6 @@ export const bs = {
     },
   },
 
-  landing: {
-    pitch: 'Napiši, reci ili fotografiši svoje troškove, a mi ih upišemo umjesto tebe.',
-    exampleTitle: 'Primjer',
-    exampleInput: '„kafa 3 KM, gorivo 60”',
-    exampleResult: 'postaje',
-    exampleItems: { coffee: 'Kafa', fuel: 'Gorivo' },
-    exampleNote: 'Za sada možeš pisati rečenicom ili ručno. Govor i fotografije stižu uskoro.',
-  },
-
   spaces: {
     label: 'Prostor',
     private: 'Privatno',
@@ -274,5 +265,609 @@ export const bs = {
     longestMember: (name: string) => `${name} (najduže u grupi)`,
     groupsDeleted: (names: string) =>
       `Nema drugih članova, pa se briše zajedno s troškovima: ${names}.`,
+  },
+};
+
+/** "1 trošak", "3 troška", "5 troškova", "11 troškova" */
+export function expenseCount(count: number): string {
+  const last = count % 10;
+  const teen = count % 100 >= 11 && count % 100 <= 14;
+  if (last === 1 && !teen) return `${count} trošak`;
+  return `${count} ${last >= 2 && last <= 4 && !teen ? 'troška' : 'troškova'}`;
+}
+
+/**
+ * The public pages, the demo and the pictures of the app on them. Kept apart from "bs", so the
+ * screens after login don't have to download it. Everything that doesn't work yet says "Uskoro".
+ */
+export const site = {
+  soon: 'Uskoro',
+  skip: 'Preskoči na sadržaj',
+
+  nav: {
+    label: 'Glavni meni',
+    features: 'Mogućnosti',
+    how: 'Kako radi',
+    demo: 'Demo',
+    login: 'Prijavi se',
+    start: 'Započni',
+    open: 'Otvori meni',
+    close: 'Zatvori meni',
+    privacy: 'Privatnost',
+    terms: 'Uslovi',
+    contact: 'Kontakt',
+    home: 'Naslovna',
+  },
+
+  cta: { google: 'Započni uz Google', demo: 'Pogledaj demo', features: 'Pogledaj sve mogućnosti' },
+  motion: { pause: 'Zaustavi kretanje', play: 'Nastavi kretanje', replay: 'Pusti ponovo' },
+
+  footer: {
+    pitch: 'Upiši troškove rečenicom i vidi gdje ti ode novac.',
+    groups: { app: 'Aplikacija', start: 'Početak', about: 'Pravila i kontakt' },
+    made: 'Napravljeno za Bosnu i Hercegovinu.',
+  },
+
+  home: {
+    hero: {
+      title: ['Troškovi u', 'jednoj rečenici'],
+      text: 'Napišeš „gorivo 60 i kafa 2”, a mi od toga napravimo uredne troškove i pokažemo ti gdje ode novac.',
+      picture:
+        'Primjer iz aplikacije: rečenica „jučer burek 5 i kafa 2” postaje dva troška, Burek 5,00 KM i Kafa 2,00 KM.',
+      sentence: 'jučer burek 5 i kafa 2',
+    },
+    strip: {
+      label: 'Primjeri rečenica koje možeš napisati',
+      sentences: [
+        { text: 'gorivo 60', category: 'transport' },
+        { text: '3 piva po 4', category: 'drinks' },
+        { text: 'jučer ručak 12', category: 'food' },
+        { text: 'struja 48,20', category: 'bills' },
+        { text: 'u petak čizme 89', category: 'shopping' },
+        { text: 'apoteka 16,30', category: 'health' },
+        { text: 'kafa u Zagrebu 3 eura', category: 'drinks' },
+        { text: 'pita 4 i jogurt 1,50', category: 'food' },
+        { text: 'kino 12', category: 'entertainment' },
+        { text: 'frizer 20', category: 'other' },
+        { text: 'cigarete 7', category: 'tobacco' },
+        { text: 'parking 3 marke', category: 'transport' },
+      ],
+    },
+    basics: {
+      title: ['Kratko napišeš,', 'jasno vidiš'],
+      write: {
+        title: 'Piši kao što pričaš',
+        text: 'Može više troškova odjednom, i dan kad su bili. Prije čuvanja sve vidiš i popraviš šta treba.',
+      },
+      time: {
+        title: 'Koliko je otišlo do sada',
+        text: 'Danas, ova sedmica i ovaj mjesec uvijek su na početnoj.',
+        chart: 'Grafikon kroz mjesec',
+      },
+      categories: { title: 'Kategorije se slažu same', text: 'Kafa ide u piće, gorivo u prijevoz. Ako nešto promaši, promijeniš.' },
+      groups: { title: 'Zajednički troškovi', text: 'Napravi grupu, pošalji link i upisujte zajedno.' },
+      devices: { title: 'Na telefonu i računaru', text: 'Otvoriš u pregledniku i nastaviš gdje je stalo. Ništa se ne instalira.' },
+    },
+    control: {
+      title: ['Tvoji troškovi', 'ostaju tvoji'],
+      privacy: {
+        title: 'Privatno je privatno',
+        text: 'Troškove iz svog privatnog prostora vidiš samo ti. Članovi grupe vide samo ono što je u grupi.',
+      },
+      list: {
+        title: 'Cijela lista, red po red',
+        text: 'Izaberi mjesec ili kategoriju, ispravi iznos, obriši višak. Svoje troškove preuzmeš kao CSV i otvoriš u Excelu.',
+      },
+    },
+    reports: {
+      title: ['Vidi kako ti', 'prolazi mjesec'],
+      months: {
+        title: 'Mjesec po mjesec',
+        text: 'Vrati se na bilo koji raniji mjesec i vidi koliko je ukupno potrošeno i na šta.',
+        points: [
+          { text: 'Ukupno za dan, sedmicu i mjesec' },
+          { text: 'Svaki mjesec podijeljen po kategorijama' },
+          { text: 'Grafikon s više mjeseci', soon: true },
+        ],
+      },
+      categories: { title: 'Na šta najviše ode', text: 'Kategorije su poredane od najveće do najmanje, s iznosom i postotkom.' },
+      budget: {
+        title: 'Budžet i cilj štednje',
+        text: 'Postaviš koliko želiš potrošiti i koliko ostaviti sa strane, a aplikacija ti kaže koliko još imaš na dan.',
+      },
+    },
+    orbit: {
+      title: ['Devet kategorija', 'za svaki dan'],
+      text: 'Od hljeba do struje. Kad pišeš rečenicom, kategorija je već izabrana.',
+      label: 'Kategorije',
+    },
+    people: {
+      title: ['Za tebe, za dvoje', 'i za punu kuću'],
+      label: 'Za koga je',
+      one: { title: 'Za jednu osobu', text: 'Tvoj privatni prostor. Kafa, gorivo i sve što se inače zaboravi.' },
+      couple: { title: 'Za par', text: 'Jedna grupa za ono što plaćate zajedno. Ostalo ostaje privatno.' },
+      family: { title: 'Za porodicu', text: 'Namirnice, računi i škola na jednom mjestu, ko god da plati.' },
+      flat: { title: 'Za cimere', text: 'Uz svaki trošak piše ko ga je upisao. Dugove među vama ne računa.' },
+    },
+    reviews: {
+      title: ['Šta kažu ljudi', 'koji je koriste'],
+      note: 'Samo u prijedlogu dizajna. Na javnoj stranici se ne vidi dok ne dodaš prave recenzije.',
+      name: 'Ime korisnika',
+      text: 'Ovdje dolazi prava recenzija',
+      number: '00',
+      numberLabel: 'Ovdje dolazi opis broja',
+    },
+    closing: { title: ['Počni od', 'današnje kafe'], text: 'Prijaviš se Google računom i upišeš prvu rečenicu. To je sve.' },
+  },
+
+  features: {
+    title: ['Šta sve', 'možeš'],
+    description: 'Pisanje troškova rečenicom, kategorije, grupe, lista i izvoz. I šta stiže uskoro.',
+    intro: 'Ovo radi već sada. Na dnu je i ono što tek pravimo, da znaš šta dolazi.',
+    now: 'Radi sada',
+    later: ['Ovo tek', 'pravimo'],
+    laterText: 'Još ne radi. Slike pokazuju kako je zamišljeno, pa se nešto može i promijeniti.',
+    write: {
+      title: 'Napiši rečenicu',
+      text: 'Upiši šta je kupljeno i koliko je koštalo, redom kojim ti dođe.',
+      points: ['Više troškova u jednoj rečenici', 'Danas, jučer, u petak ili tačan datum', 'Količina puta cijena, npr. „3 piva po 4”'],
+    },
+    preview: {
+      title: 'Provjeri prije čuvanja',
+      text: 'Ništa se ne sačuva samo. Prvo vidiš šta je pročitano i možeš promijeniti svako polje.',
+      points: ['Nejasan iznos ostaje prazan, ne nagađamo ga', 'Ako neki broj ostane viška, najčešće te na to upozorimo'],
+    },
+    manual: {
+      title: 'Ili upiši ručno',
+      text: 'Kad ti je brže s poljima. Iznos može biti u markama ili eurima, a eure pretvaramo po kursu 1,95583.',
+    },
+    categories: { title: 'Kategorije', text: 'Devet ih je i poredane su po iznosu, pa odmah vidiš šta je najveće.' },
+    totals: { title: 'Danas, sedmica, mjesec', text: 'Tri broja na početnoj. Sedmica počinje ponedjeljkom.' },
+    list: {
+      title: 'Lista koju možeš srediti',
+      text: 'Svi troškovi po danima, s filterom po mjesecu i kategoriji.',
+      points: ['Ispravi naziv, iznos, datum ili kategoriju', 'Obriši ono što ne treba', 'Prelistaj ranije mjesece'],
+    },
+    groups: {
+      title: 'Grupe',
+      text: 'Za kuću, stan ili put. Svi članovi vide troškove grupe i ko ih je upisao.',
+      points: ['Pozivaš linkom koji važi 7 dana', 'Link možeš poništiti kad hoćeš', 'Tvoj privatni prostor niko iz grupe ne vidi'],
+    },
+    export: { title: 'Izvoz u CSV', text: 'Svoje troškove, i privatne i one iz grupa, preuzmeš u jednoj datoteci koju otvara Excel.' },
+    account: { title: 'Brisanje računa', text: 'Obrišeš račun iz profila, bez slanja zahtjeva. Biraš i da li se brišu tvoji troškovi iz grupa.' },
+    soon: {
+      budget: { title: 'Budžet', text: 'Koliko je ostalo do kraja mjeseca i koliko to izađe na dan.' },
+      goal: { title: 'Cilj štednje', text: 'Kažeš koliko želiš ostaviti sa strane i dobiješ prijedlog gdje da smanjiš.' },
+      receipt: { title: 'Slika računa', text: 'Slikaš račun iz trgovine, a stavke se upišu umjesto tebe.' },
+      email: { title: 'Računi e-mailom', text: 'Proslijediš račun na svoju adresu i on te čeka da ga potvrdiš.' },
+      voice: { title: 'Glasovni unos', text: 'Kažeš šta je potrošeno, a tekst se napiše sam.' },
+      charts: { title: 'Grafikoni kroz vrijeme', text: 'Potrošnja po danima i mjesecima, da vidiš kad najviše ode.' },
+    },
+  },
+
+  how: {
+    title: ['Od rečenice', 'do cijelog mjeseca'],
+    description: 'Kako rečenica postane trošak, šta aplikacija provjerava i odgovori na česta pitanja.',
+    intro: 'Četiri koraka. Prva tri traju koliko i poruka prijatelju.',
+    steps: [
+      { title: 'Napišeš šta je potrošeno', text: 'Bez pravila i bez formulara. Dan ne moraš pisati ako je bilo danas.' },
+      {
+        title: 'Rečenica postane troškovi',
+        text: 'Claude, model umjetne inteligencije firme Anthropic, pronađe stavke i iznose. Množenje, datume i pretvaranje eura radi naš kod, i on provjerava da li iznos stvarno stoji u tvom tekstu.',
+      },
+      { title: 'Provjeriš i sačuvaš', text: 'Popraviš šta treba, pa klikneš „Sačuvaj”. Prije toga se ništa ne upisuje.' },
+      { title: 'Vidiš cijeli mjesec', text: 'Koliko je potrošeno, na šta, i svaki trošak posebno.' },
+    ],
+    examples: {
+      title: ['Kako možeš', 'pisati'],
+      text: 'Ovo su samo primjeri. Piši onako kako ti je prirodno.',
+      write: 'Napišeš',
+      get: 'Dobiješ',
+      rows: [
+        { write: '3 piva po 4', get: '3 × 4,00 = 12,00 KM' },
+        { write: 'jučer ručak 12', get: 'Ručak, 12,00 KM, jučerašnji datum' },
+        { write: 'burek 5 i po', get: 'Burek, 5,50 KM' },
+        { write: 'žvake 80 feninga', get: 'Žvake, 0,80 KM' },
+        { write: 'kafa 2 eura', get: 'Kafa, 3,91 KM' },
+        { write: 'kafa 2, kino', get: 'Kafa, 2,00 KM. Kino bez iznosa, koji upišeš' },
+      ],
+    },
+    questions: {
+      title: ['Česta', 'pitanja'],
+      list: [
+        {
+          q: 'Šta ako pogrešno pročita rečenicu?',
+          a: 'Zato uvijek prvo vidiš pregled. Svako polje možeš promijeniti, trošak možeš ukloniti, a tvoj tekst ostaje dok ne sačuvaš.',
+        },
+        {
+          q: 'Moram li pisati „KM”?',
+          a: 'Ne. Broj bez valute znači marke. Ako napišeš eure, pretvorimo ih u marke. Druge valute ne pretvaramo, pa iznos upišeš u markama.',
+        },
+        { q: 'Mogu li upisati trošak od prošle sedmice?', a: 'Da. Napiši dan ili datum, npr. „u petak” ili „24.12.”, ili izaberi datum u pregledu.' },
+        { q: 'Ko vidi moje troškove?', a: 'Ono što je u privatnom prostoru vidiš samo ti. Ono što upišeš u grupu vide svi članovi te grupe.' },
+        {
+          q: 'Šta se šalje umjetnoj inteligenciji?',
+          a: 'Samo tekst koji napišeš u polje. Ne šaljemo tvoje ime, email, grupe ni ranije troškove. Ručni unos ne šalje ništa.',
+        },
+        { q: 'Računa li ko kome duguje u grupi?', a: 'Ne. Grupa pokazuje šta je potrošeno i ko je upisao, ali ne dijeli račune.' },
+        { q: 'Povezuje li se s mojom bankom?', a: 'Ne. U aplikaciji je samo ono što upišeš.' },
+        {
+          q: 'Mogu li slikati račun ili izgovoriti trošak?',
+          a: 'Još ne. Slike računa, računi e-mailom, budžet i cilj štednje označeni su sa „Uskoro” dok ne prorade.',
+        },
+        {
+          q: 'Trebam li instalirati aplikaciju?',
+          a: 'Ne. Otvori je u pregledniku na telefonu ili računaru i prijavi se istim Google računom.',
+        },
+        {
+          q: 'Kako da odem i ponesem podatke?',
+          a: 'U profilu preuzmeš CSV sa svojim troškovima, a zatim obrišeš račun. Privatni troškovi se tada trajno brišu.',
+        },
+      ],
+    },
+  },
+
+  login: {
+    title: 'Drago nam je da si tu',
+    description: 'Prijava i registracija jednim Google dugmetom.',
+    text: 'Isto dugme je i za prijavu i za prvi dolazak.',
+    button: 'Nastavi uz Google',
+    google: 'Od Googlea uzimamo samo tvoje ime, email i oznaku računa, a lozinku nikad ne vidimo.',
+    agree: ['Nastavkom prihvataš ', 'Uslove', ', a kako čuvamo podatke piše na stranici ', 'Privatnost', '.'],
+    errorTitle: 'Prijava nije uspjela',
+    problems: {
+      greska: 'Nešto je pošlo po zlu između nas i Googlea. Pokušaj ponovo.',
+      otkazana: 'Prijava je prekinuta prije kraja. Kad želiš, probaj opet.',
+      'nije-podesena': 'Prijava na ovom serveru još nije podešena, pa trenutno ne radi. Možeš pogledati demo.',
+    } as Record<string, string | undefined>,
+    first: {
+      title: 'Prvi put?',
+      steps: ['Izabereš svoj Google račun.', 'Dobiješ prazan privatni prostor.', 'Napišeš prvu rečenicu, npr. „kafa 2”.'],
+    },
+    demo: 'Prvo bih da pogledam demo',
+  },
+
+  welcome: {
+    title: 'Prva dobrodošlica',
+    greeting: (name: string) => `Zdravo, ${name}`,
+    text: 'Ovo je tvoj privatni prostor. Prazan je i vidiš ga samo ti.',
+    ask: 'Šta je danas potrošeno?',
+    hint: 'Izaberi primjer ili napiši svoje. Prije čuvanja sve provjeriš.',
+    examples: ['kafa 2', 'gorivo 60', 'jučer ručak 12'],
+    later: 'Preskoči, idem na početnu',
+    group: 'Troškove dijeliš s nekim? Grupu možeš napraviti kasnije.',
+    note: 'Ovo je samo izgled. Ništa se ne čuva.',
+  },
+
+  contact: {
+    title: ['Piši', 'nam'],
+    description: 'Kako da nas dobiješ.',
+    text: 'Nešto ne radi, nešto fali ili imaš pitanje? Javi se.',
+    email: 'Email',
+    placeholder: 'ovdje dolazi email adresa',
+    placeholderNote: 'Adresa još nije dodana, pa poruku za sada ne možeš poslati.',
+    topicsTitle: 'Da ti brže pomognemo',
+    topics: [
+      { title: 'Nešto ne radi', text: 'Napiši šta si htio ili htjela uraditi, šta se desilo i koji telefon ili preglednik koristiš.' },
+      { title: 'Pogrešno pročitana rečenica', text: 'Pošalji rečenicu i šta je trebalo da ispadne. Slobodno promijeni iznose.' },
+      { title: 'Prijedlog', text: 'Reci šta ti fali i kad bi ti to trebalo.' },
+      { title: 'Tvoji podaci', text: 'CSV i brisanje računa imaš u profilu. Za sve ostalo piši s emaila kojim se prijavljuješ.' },
+    ],
+    safe: 'Ne šalji nam lozinke, brojeve kartica ni slike računa.',
+    before: 'Možda je odgovor već tu',
+  },
+
+  notFound: {
+    title: ['Ove stranice', 'nema'],
+    text: 'Link je možda star ili je negdje pobjeglo slovo.',
+    item: 'Tražena stranica',
+    detail: 'Nije pronađena',
+    home: 'Na početak',
+    demo: 'Pogledaj demo',
+  },
+
+  demo: {
+    title: 'Demo',
+    description: 'Isprobaj aplikaciju bez prijave, s izmišljenim podacima.',
+    banner: 'Demo s izmišljenim podacima. Ništa se ne čuva.',
+    exit: 'Izađi iz dema',
+    reset: 'Vrati na početak',
+    addTitle: 'Dodaj trošak',
+    addText: 'U demu biraš gotove rečenice s gotovim odgovorima. Kad se prijaviš, pišeš svoje.',
+    choose: 'Izaberi rečenicu',
+    chosen: 'Tvoja rečenica',
+    preview: 'Pregled',
+    previewText: 'Još ništa nije dodano. Provjeri, pa dodaj.',
+    empty: 'Izaberi rečenicu i ovdje će se pojaviti troškovi.',
+    amountMissing: 'U rečenici nema iznosa. Upiši ga.',
+    amountLabel: (item: string) => `Iznos: ${item}`,
+    confirm: 'Dodaj u demo',
+    added: (items: string, total: string) => `Dodano u demo: ${items}. Ukupno ${total}.`,
+    seeHome: 'Vidi na početnoj',
+    another: 'Izaberi drugu',
+    real: 'Želiš upisati svoje troškove?',
+    removed: (item: string) => `Obrisano iz dema: ${item}.`,
+    undo: 'Vrati',
+    all: 'Sve',
+    filter: 'Kategorija',
+    changed: (item: string) => `Promijenjeno u demu: ${item}.`,
+    sentences: {
+      two: 'jučer burek 5 i kafa 2',
+      times: '3 piva po 4',
+      fuel: 'gorivo 60',
+      friday: 'u petak pizza 14 i 2 soka po 3',
+      euro: 'ručak 12 eura',
+      missing: 'kafa 2, kino',
+    },
+    items: { burek: 'Burek', coffee: 'Kafa', beer: '3 piva', fuel: 'Gorivo', pizza: 'Pizza', juice: '2 soka', lunch: 'Ručak', cinema: 'Kino' },
+  },
+
+  /** Inside the pictures of the app, the demo and the design previews. */
+  app: {
+    budget: 'Budžet',
+    budgetOf: (amount: string) => `Budžet ${amount}`,
+    left: 'Ostalo',
+    daysLeft: (days: number) => `još ${days} dana`,
+    budgetLabel: (percent: string, amount: string) => `Ostalo je ${percent} budžeta od ${amount}.`,
+    goal: (amount: string) => `Cilj ${amount}: možeš potrošiti još `,
+    perDay: ' na dan',
+    goalMissed: 'Za ovaj mjesec cilj više nije moguć.',
+    spent: 'Potrošeno',
+    spentByCategory: 'Potrošeno po kategorijama',
+    byDay: 'Po danima',
+    byDayLabel: (from: string, to: string) => `Potrošeno po danima, od ${from} do ${to}`,
+    average: (amount: string) => `prosjek ${amount} na dan`,
+    seeAll: 'Vidi sve',
+    today: 'Danas',
+    yesterday: 'Jučer',
+    todayLong: 'nedjelja, 27. decembar',
+    space: 'Prostor: Privatno. Promijeni prostor',
+    placeholder: 'npr. kafa 3 KM, gorivo 60',
+    onlyLook: 'Ovo je samo izgled. Trošak se ne čuva.',
+    name: 'Naziv',
+    total: 'Ukupno',
+    times: (quantity: number, price: string) => `${quantity} × ${price}`,
+    invite: 'Link za poziv',
+    inviteUntil: 'Važi do 03.01.2027.',
+    link: '/poziv/primjer',
+    monthsLabel: 'Ukupno po mjesecima, od jula do decembra',
+    lineLabel: 'Ukupno potrošeno od početka decembra',
+    suggestion: 'Kafa vani: dva puta sedmično manje',
+    receipt: 'Račun iz trgovine',
+    waiting: 'Na čekanju',
+    invoice: 'Račun za struju',
+    listening: 'Slušam…',
+    file: 'troskovi.csv',
+    hidden: 'Drugi ne vide',
+    amountInput: 'Iznos u KM',
+    groups: {
+      couple: 'Nas dvoje',
+      family: 'Kuća',
+      flat: 'Stan',
+      trip: 'Stan 14',
+      people: { amra: 'Amra', emir: 'Emir', lejla: 'Lejla', dino: 'Dino' },
+    },
+    items: {
+      rent: 'Kirija',
+      groceries: 'Namirnice',
+      power: 'Struja',
+      dinner: 'Večera',
+      internet: 'Internet',
+      school: 'Sveske',
+      cleaning: 'Deterdžent',
+      milk: 'Hljeb i mlijeko',
+      coffee: 'Kafa',
+      fuel: 'Gorivo',
+      cinema: 'Kino',
+    },
+  },
+};
+
+/**
+ * Drafts, written only from what the code does. [[...]] marks a gap that the owner or a lawyer
+ * must fill in. When the code changes what it stores, sends or deletes, change this text too.
+ */
+export const legal = {
+  draft: 'Nacrt',
+  draftText: 'Ovo je nacrt i još ne važi. Mjesta u uglastim zagradama treba dopuniti, a cijeli tekst treba pregledati pravnik.',
+  date: 'Stanje aplikacije na dan 27.12.2026.',
+  contents: 'Na ovoj stranici',
+  lawyerTitle: 'Šta pravnik treba provjeriti',
+  privacy: {
+    title: 'Privatnost',
+    description: 'Koje podatke čuvamo, kome ih šaljemo i kako ih obrišeš.',
+    short: [
+      'Čuvamo ono što upišeš i osnovne podatke iz Google računa.',
+      'Rečenice koje pišeš čita Claude, model firme Anthropic. Uz njih ne šaljemo tvoje ime ni email.',
+      'Nema oglasa ni alata za praćenje posjeta.',
+      'Podatke možeš preuzeti i račun obrisati iz profila.',
+    ],
+    sections: [
+      { id: 'ko', title: 'Ko vodi aplikaciju', text: ['Za tvoje podatke odgovara [[naziv firme ili ime osobe, adresa, ID broj]]. Za pitanja o podacima piši na [[email adresa]].'] },
+      {
+        id: 'sta',
+        title: 'Šta čuvamo',
+        text: ['Samo ono što je potrebno da aplikacija radi:'],
+        list: [
+          'Iz Google računa: ime, email adresu i stalnu oznaku računa. Ime i email osvježimo pri svakoj prijavi. Sliku profila ne čuvamo.',
+          'Troškove: naziv, iznos, valutu, kategoriju, datum, način unosa i vrijeme kad su dodani i mijenjani.',
+          'Grupe: ime grupe, ko je vlasnik, ko su članovi i kad su ušli. Od linka za poziv čuvamo samo šifrirani otisak i rok.',
+          'Prijave: šifrirani otisak prijave, kad je počela, kad je zadnji put korištena i kad ističe.',
+          'Zapisnik čitanja rečenica: ko je tražio čitanje i kada, koji model, koliko je teksta obrađeno, cijenu, trajanje i ishod. Sam tekst nije u zapisniku.',
+        ],
+      },
+      {
+        id: 'zasto',
+        title: 'Zašto',
+        text: [
+          'Podaci iz Google računa služe da te prepoznamo i da članovi grupe znaju ko je šta upisao. Troškovi služe za liste i zbirove. Zapisnik čitanja služi da ograničimo broj čitanja i troškove aplikacije.',
+          'Pravni osnov za obradu: [[dopunjava pravnik]].',
+        ],
+      },
+      {
+        id: 'claude',
+        title: 'Čitanje rečenica',
+        text: [
+          'Kad klikneš „Pretvori u troškove”, tekst iz polja šaljemo firmi Anthropic, čiji model Claude vrati prijedlog troškova. Šaljemo samo taj tekst i naša uputstva. Ne šaljemo tvoje ime, email, grupe ni druge troškove. Ako u rečenicu napišeš nečije ime ili drugi lični podatak, i to ide s tekstom.',
+          'Rečenicu ne čuvamo u svojoj bazi. Čuvaju se samo troškovi koje potvrdiš. Koliko dugo Anthropic čuva tekst i u kojoj ga zemlji obrađuje: [[provjeriti ugovor i uslove]].',
+          'Ako ne želiš da se tekst šalje, koristi ručni unos.',
+        ],
+      },
+      {
+        id: 'ko-vidi',
+        title: 'Ko šta vidi',
+        text: [
+          'Troškove iz privatnog prostora ne vidi nijedan drugi korisnik. U grupi svi članovi vide sve troškove grupe i ime osobe koja ih je dodala. Tvoj email članovi ne vide.',
+          'Ko ima važeći link za poziv i prijavi se, vidi ime grupe i ime vlasnika prije nego što uđe.',
+          'Osoba koja održava server tehnički može pristupiti bazi. Ko je to i pod kojim uslovima: [[dopuniti]].',
+        ],
+      },
+      {
+        id: 'drugi',
+        title: 'Kome šaljemo podatke',
+        list: [
+          'Google, da te prijavi. Google zna da se prijavljuješ u ovu aplikaciju.',
+          'Anthropic, da pročita rečenicu, kako je opisano iznad.',
+          'Server i baza: [[naziv i zemlja firme kod koje je aplikacija smještena]].',
+        ],
+      },
+      {
+        id: 'kolacici',
+        title: 'Kolačići',
+        text: ['Koristimo samo dva kolačića i oba su potrebna za prijavu:'],
+        list: [
+          '„session” te drži prijavljenim. Prijava prestaje poslije 30 dana bez korištenja, a najkasnije poslije 180 dana.',
+          '„login” postoji najviše 10 minuta, dok traje prijava preko Googlea.',
+        ],
+      },
+      {
+        id: 'koliko',
+        title: 'Koliko dugo',
+        list: [
+          'Troškovi ostaju dok ih ne obrišeš ili ne obrišeš račun. Obrisan trošak se odmah briše iz baze.',
+          'Link za poziv važi 7 dana. Zapis o njemu ostaje dok postoji grupa.',
+          'Stari zapis o prijavi brišemo kad se odjaviš, a istekle kad se sljedeći put prijaviš.',
+          'Zapisnik čitanja ostaje i poslije brisanja računa, ali bez veze s tobom. Rok: [[odrediti]].',
+          'Rezervne kopije: [[opisati kad budu uvedene i koliko se čuvaju]].',
+        ],
+      },
+      {
+        id: 'brisanje',
+        title: 'Brisanje računa',
+        text: [
+          'Račun brišeš iz profila. Tada se trajno brišu privatni prostor sa svim troškovima, tvoji podaci iz Google računa i prijave na svim uređajima.',
+          'Troškovi iz grupa ostaju pod imenom „Bivši član”, da se zbirovi drugih ne promijene. Ako označiš „Obriši i moje troškove iz grupa”, brišu se i oni, i u grupama iz kojih si otišao ili otišla.',
+          'Grupu čiji si vlasnik preuzima član kojeg izabereš. Ako nema drugih članova, grupa se briše.',
+        ],
+      },
+      {
+        id: 'prava',
+        title: 'Tvoja prava',
+        text: [
+          'Troškove možeš sam ili sama ispraviti, obrisati i preuzeti kao CSV. Za ostala pitanja o podacima piši na [[email adresa]].',
+          'Koja prava imaš po zakonu, rok za odgovor i kome se možeš žaliti: [[dopunjava pravnik]].',
+        ],
+      },
+      {
+        id: 'sigurnost',
+        title: 'Kako ih čuvamo',
+        text: [
+          'Kod svakog zahtjeva provjeravamo da li imaš pristup prostoru. Kolačić prijave ne mogu čitati skripte na stranici. U zapisnike grešaka ne upisujemo troškove ni ono što si napisao ili napisala.',
+          'Adresu tvog uređaja (IP) koristimo kratko, u memoriji, da ograničimo prevelik broj zahtjeva. Šta bilježi firma kod koje je server: [[provjeriti]].',
+        ],
+      },
+      { id: 'izmjene', title: 'Izmjene', text: ['Kad se nešto bitno promijeni, npr. kad dodamo slike računa ili račune e-mailom, promijenit ćemo i ovu stranicu. Kako te obavještavamo: [[odrediti]].'] },
+    ],
+    lawyer: [
+      'Ko je odgovoran za podatke i da li treba prijaviti obradu ili imenovati odgovornu osobu.',
+      'Koji zakon važi: propisi BiH o zaštiti ličnih podataka i, za korisnike iz EU, GDPR.',
+      'Pravni osnov za svaku vrstu podataka, posebno za slanje teksta firmi Anthropic.',
+      'Ugovor o obradi podataka s firmom Anthropic i s firmom za server, i prenos u druge zemlje.',
+      'Rokovi čuvanja za zapisnik čitanja, pozive i rezervne kopije.',
+      'Da li je u redu da troškovi u grupi ostanu pod „Bivši član” poslije brisanja računa.',
+      'Najniža dob korisnika i podaci o zdravlju koji se mogu vidjeti iz troškova, npr. lijekovi.',
+      'Tekst o pravima korisnika, rok za odgovor i nadležna agencija.',
+      'Da li je za dva potrebna kolačića dovoljno obavještenje bez pristanka.',
+    ],
+  },
+  terms: {
+    title: 'Uslovi',
+    description: 'Šta aplikacija radi, šta ne radi i šta se očekuje od tebe.',
+    short: [
+      'Aplikacija služi za praćenje troškova koje sam ili sama upišeš.',
+      'Prije čuvanja provjeri iznose, jer čitanje rečenice može pogriješiti.',
+      'U grupu upisuj samo ono što članovi smiju vidjeti.',
+      'Možeš otići kad želiš i ponijeti svoje podatke.',
+    ],
+    sections: [
+      { id: 'ko', title: 'Ko nudi aplikaciju', text: ['Money Tracker vodi [[naziv firme ili ime osobe, adresa, ID broj]]. Prijavom prihvataš ove uslove.'] },
+      {
+        id: 'sta',
+        title: 'Šta aplikacija radi',
+        text: [
+          'Upisuješ troškove rečenicom ili ručno, razvrstavaš ih po kategorijama, gledaš zbirove i dijeliš troškove s grupom.',
+          'Aplikacija nije banka, ne izvršava plaćanja, ne računa dugove među članovima i ne daje finansijske, porezne ni pravne savjete. Ono što je označeno sa „Uskoro” još ne postoji i ne obećavamo kad će biti gotovo.',
+        ],
+      },
+      {
+        id: 'racun',
+        title: 'Tvoj račun',
+        text: ['Za prijavu ti treba Google račun s potvrđenim emailom. Čuvaj pristup tom računu, jer ko ga ima može ući i ovdje. Najniža dob za korištenje: [[odrediti]].'],
+      },
+      {
+        id: 'citanje',
+        title: 'Čitanje rečenica',
+        text: [
+          'Rečenice čita model umjetne inteligencije i može pogriješiti. Zato prije čuvanja uvijek vidiš pregled. Ono što potvrdiš smatra se tvojim unosom.',
+          'Broj čitanja po danu i dužina teksta su ograničeni. Čitanje se može i privremeno isključiti kad se potroši mjesečni iznos za cijelu aplikaciju. Ručni unos tada i dalje radi.',
+        ],
+      },
+      {
+        id: 'grupe',
+        title: 'Grupe',
+        list: [
+          'Svi članovi vide sve troškove grupe i ko ih je dodao.',
+          'Vlasnik poziva i uklanja članove, mijenja ime i može obrisati grupu sa svim troškovima.',
+          'Ko ima važeći link za poziv, može ući. Šalji ga samo ljudima koje želiš u grupi.',
+          'Kad napustiš grupu, tvoji troškovi ostaju u njoj s tvojim imenom, a ti je više ne vidiš.',
+        ],
+      },
+      {
+        id: 'ponasanje',
+        title: 'Šta nije dozvoljeno',
+        list: [
+          'Pokušavati doći do tuđih podataka ili zaobići ograničenja.',
+          'Slati automatske zahtjeve koji opterećuju aplikaciju.',
+          'Upisivati tuđe lične podatke bez njihovog znanja.',
+        ],
+      },
+      { id: 'cijena', title: 'Cijena', text: ['Aplikacija trenutno nema plaćanja. Da li će tako ostati i kako se najavljuje promjena: [[odrediti]].'] },
+      {
+        id: 'odgovornost',
+        title: 'Rad i odgovornost',
+        text: [
+          'Aplikacija se još razvija, pa se može desiti da neko vrijeme ne radi ili da se nešto promijeni. Povremeno preuzmi CSV ako su ti podaci važni.',
+          'Granice odgovornosti: [[dopunjava pravnik]].',
+        ],
+      },
+      {
+        id: 'kraj',
+        title: 'Prestanak',
+        text: ['Račun možeš obrisati u svakom trenutku iz profila. Kad mi možemo zatvoriti nečiji račun i kako to najavljujemo: [[odrediti]].'],
+      },
+      { id: 'zakon', title: 'Zakon i sporovi', text: ['Mjerodavno pravo, nadležni sud i način rješavanja žalbi: [[dopunjava pravnik]].'] },
+      { id: 'izmjene', title: 'Izmjene uslova', text: ['Kako objavljujemo izmjene i od kada važe: [[odrediti]]. Pitanja šalji na [[email adresa]].'] },
+    ],
+    lawyer: [
+      'Ko nudi uslugu i koje podatke o firmi zakon traži na stranici.',
+      'Da li prijava preko dugmeta, uz link na uslove, važi kao prihvatanje.',
+      'Najniža dob i pristanak roditelja.',
+      'Granice odgovornosti, posebno za pogrešno pročitane iznose i izgubljene podatke.',
+      'Zaštita potrošača: žalbe, izmjene uslova i prestanak usluge.',
+      'Pravila za zatvaranje računa i grupa, i šta tada biva s podacima drugih članova.',
+      'Mjerodavno pravo i nadležni sud, i za korisnike izvan BiH.',
+      'Prava na ime Money Tracker i znak aplikacije.',
+      'Uslovi firmi Anthropic i Google koje moramo prenijeti korisnicima.',
+    ],
   },
 };

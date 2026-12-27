@@ -1,0 +1,14 @@
+import type { ComponentProps } from 'react';
+import { LinkButton } from '@/components/link-button';
+import { cn } from '@/lib/utils';
+
+/** The second button on a page: a dark pill with a thin edge, lit from below when pointed at. */
+export function PillLink({ className, ...props }: ComponentProps<typeof LinkButton>) {
+  return (
+    <LinkButton
+      variant="outline"
+      {...props}
+      className={cn('h-13! rounded-full border-sage/25 bg-[radial-gradient(60%_80%_at_50%_120%,rgb(106_216_157/28%),transparent)] px-6 text-base hover:border-mint/60 hover:bg-mint/10', className)}
+    />
+  );
+}
