@@ -10,7 +10,7 @@ import { failureCode } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
 import { bs } from '@/text/bs';
 
-// Loaded only when the cookie is there but the login has expired, so logged-in people never download them.
+// Loaded only when the cookie is there but the login has expired, so logged-in people don't download these pages (only their texts, which are in bs.ts).
 const PublicHome = dynamic(() => import('@/features/public/home/public-home').then((file) => file.PublicHome), { loading: () => <Loading /> });
 const LoginScreen = dynamic(() => import('@/features/public/login-screen').then((file) => file.LoginScreen), { loading: () => <Loading /> });
 

@@ -6,7 +6,7 @@ import { BudgetRing, CategoryRing } from '@/components/app/rings';
 import { Row } from '@/components/app/rows';
 import { Soon } from '@/components/public/soon';
 import { bs, expenseCount, site } from '@/text/bs';
-import { BUDGET, DAYS_IN_MONTH, DAYS_LEFT, GOAL, newestFirst, sum, TODAY, totalsByCategory, totalsByDay, WEEK_START, YESTERDAY, type DemoExpense } from './data';
+import { BUDGET, DAYS_IN_MONTH, DAYS_LEFT, GOAL, newestFirst, perDay, sum, TODAY, totalsByCategory, totalsByDay, WEEK_START, YESTERDAY, type DemoExpense } from './data';
 
 const text = site.app;
 
@@ -24,8 +24,7 @@ const card = 'rounded-2xl bg-card';
 export function HomeView({ expenses, budget, entry, seeAll, highlight = 0 }: { expenses: DemoExpense[]; budget: 'yes' | 'soon' | 'no'; entry: ReactNode; seeAll: ReactNode; highlight?: number }) {
   const spent = sum(expenses);
   const left = Math.max(0, BUDGET - spent);
-  // What can still be spent so that the goal is left over. Rounded down, so that it is never too much.
-  const perDay = Math.floor((left - GOAL) / DAYS_LEFT);
+  const daily = perDay(expenses);
   const categories = totalsByCategory(expenses);
   const days = totalsByDay(expenses);
   const latest = newestFirst(expenses).slice(0, 4);
@@ -61,10 +60,10 @@ export function HomeView({ expenses, budget, entry, seeAll, highlight = 0 }: { e
                 <p className="text-[15px] leading-6 text-foreground/75">{text.daysLeft(DAYS_LEFT)}</p>
               </BudgetRing>
               <p className="-mt-3 pb-6 text-center text-[14px] leading-5 text-foreground/75 @[22rem]:text-[15px] @2xl:mt-0 @2xl:pb-0">
-                {perDay > 0 ? (
+                {daily > 0 ? (
                   <>
                     {text.goal(formatKm(GOAL).replace(',00', ''))}
-                    <span className="font-semibold whitespace-nowrap text-foreground">{formatKm(perDay)}</span>
+                    <span className="font-semibold whitespace-nowrap text-foreground">{formatKm(daily)}</span>
                     {text.perDay}
                   </>
                 ) : (

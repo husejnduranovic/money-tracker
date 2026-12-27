@@ -175,6 +175,7 @@
 
     --rail: #0c120f; /* the side navigation and the window in pictures */
     --chosen: #14241c; /* something selected, or a message that something worked */
+    --lifted: 0 40px 80px -25px rgb(0 0 0 / 92%); /* the shadow of a window or a phone in a picture */
     --paper: #e9ecdf; /* a receipt in a picture */
     /* The warm notes: "Uskoro", "Nacrt", demo, placeholders, a missing amount. Never for an error. */
     --note: #2a2616;

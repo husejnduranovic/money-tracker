@@ -8,7 +8,7 @@ import { Phone, Window } from '@/components/app/frames';
 import { BudgetRing, CategoryRing } from '@/components/app/rings';
 import { Row, SplitBar } from '@/components/app/rows';
 import { Soon } from '@/components/public/soon';
-import { BUDGET, DAYS_IN_MONTH, DAYS_LEFT, decemberExpenses, GOAL, monthTotals, newestFirst, sum, TODAY, totalsByCategory, totalsByDay, WEEK_START } from '@/features/demo/data';
+import { BUDGET, DAYS_IN_MONTH, DAYS_LEFT, decemberExpenses, GOAL, monthTotals, newestFirst, perDay, sum, TODAY, totalsByCategory, totalsByDay, WEEK_START } from '@/features/demo/data';
 import { dayName } from '@/features/demo/home-view';
 import { cn } from '@/lib/utils';
 import { bs, expenseCount, site } from '@/text/bs';
@@ -21,7 +21,7 @@ const categories = totalsByCategory(decemberExpenses);
 const days = totalsByDay(decemberExpenses);
 const spent = sum(decemberExpenses);
 const left = BUDGET - spent;
-const perDay = Math.floor((left - GOAL) / DAYS_LEFT);
+const daily = perDay(decemberExpenses);
 
 function Decor({ className, children }: { className?: string; children: ReactNode }) {
   return (
@@ -345,7 +345,7 @@ export function BudgetPicture({ className, goal = true }: { className?: string; 
       {goal && (
         <p className="piece -mt-5 px-4 py-2.5 text-center text-[13px] text-foreground/85">
           {text.goal(formatKm(GOAL).replace(',00', ''))}
-          <span className="font-semibold whitespace-nowrap text-foreground">{formatKm(perDay)}</span>
+          <span className="font-semibold whitespace-nowrap text-foreground">{formatKm(daily)}</span>
           {text.perDay}
         </p>
       )}

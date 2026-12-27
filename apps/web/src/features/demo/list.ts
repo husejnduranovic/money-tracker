@@ -12,8 +12,9 @@ export const replace = (list: DemoExpense[], changed: DemoExpense) => list.map((
 
 export const without = (list: DemoExpense[], id: string) => list.filter((expense) => expense.id !== id);
 
-/** Puts a deleted expense back where it was. */
-export const putBack = (list: DemoExpense[], expense: DemoExpense, index: number) => [...list.slice(0, index), expense, ...list.slice(index)];
+/** Puts a deleted expense back where it was. If it is there again already, nothing changes. */
+export const putBack = (list: DemoExpense[], expense: DemoExpense, index: number) =>
+  list.some(({ id }) => id === expense.id) ? list : [...list.slice(0, index), expense, ...list.slice(index)];
 
 /** The expenses of a month and category, by day, newest first. */
 export function byDay(list: DemoExpense[], month: string, category: Category | ''): [date: string, expenses: DemoExpense[]][] {

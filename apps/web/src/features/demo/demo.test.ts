@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { draftOfSuggestion, readDraft, totalOf } from '@/features/expenses/expense-draft';
 import { expenseCount, site } from '@/text/bs';
 import { answers } from './answers';
-import { decemberExpenses, demoExpenses, sum, totalsByCategory, totalsByDay } from './data';
+import { decemberExpenses, demoExpenses, perDay, sum, totalsByCategory, totalsByDay } from './data';
 import { byDay, putBack, replace, toDemoExpense, without } from './list';
 
 function answer(sentence: string) {
@@ -57,6 +57,7 @@ describe('the list of the demo', () => {
     const shorter = without(decemberExpenses, second.id);
     expect(shorter).toHaveLength(decemberExpenses.length - 1);
     expect(putBack(shorter, second, 1)).toEqual(decemberExpenses);
+    expect(putBack(decemberExpenses, second, 1)).toEqual(decemberExpenses); // never twice
   });
 
   it('filters by month and category, newest day first', () => {
@@ -73,6 +74,11 @@ describe('invented numbers', () => {
     expect(formatKm(total)).toBe('874,30 KM');
     expect(sum(totalsByCategory(decemberExpenses))).toBe(total);
     expect(totalsByDay(decemberExpenses).reduce((all, day) => all + day, 0)).toBe(total);
+  });
+
+  it('divides what is left before today by the days with today', () => {
+    // 1100,00 budget - 150,00 goal - 871,30 spent before today = 78,70, over 5 days = 15,74
+    expect(formatKm(perDay(decemberExpenses))).toBe('15,74 KM');
   });
 
   it('has the right word after each number', () => {

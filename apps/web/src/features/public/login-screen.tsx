@@ -17,7 +17,7 @@ const text = site.login;
 
 /** Login and registration in one. "problem" is the reason in the address after a login that didn't work. */
 export function LoginScreen({ problem }: { problem?: string }) {
-  const message = problem === undefined ? undefined : (text.problems[problem] ?? text.problems.greska);
+  const message = problem === undefined ? undefined : Object.hasOwn(text.problems, problem) ? text.problems[problem] : text.problems.greska;
   return (
     <PublicShell>
       <div className="absolute inset-x-0 top-0 h-[460px] opacity-75 lg:opacity-40" style={{ background: 'var(--glow)' }} aria-hidden />

@@ -16,7 +16,7 @@ export const TODAY = '2026-12-27';
 export const YESTERDAY = '2026-12-26';
 export const WEEK_START = '2026-12-21';
 export const DAYS_IN_MONTH = 31;
-export const DAYS_LEFT = 4;
+export const DAYS_LEFT = 5; // today is one of them
 export const BUDGET = 110_000;
 export const GOAL = 15_000;
 
@@ -103,6 +103,13 @@ export const decemberExpenses = toExpenses('2026-12', december);
 export const demoExpenses = [...toExpenses('2026-11', november), ...decemberExpenses];
 
 export const sum = (list: { amount: number }[]) => list.reduce((total, { amount }) => total + amount, 0);
+
+/**
+ * What can be spent on each remaining day, so that the budget lasts and the goal is left over. The day starts with
+ * what was spent before today, as in the plan for the real app. Rounded down, so that it is never too much.
+ */
+export const perDay = (list: DemoExpense[]) => Math.floor((BUDGET - GOAL - sum(list.filter(({ date }) => date < TODAY))) / DAYS_LEFT);
+
 export const inMonth = (list: DemoExpense[], month: string) => list.filter(({ date }) => date.startsWith(month));
 
 /** Newest first. On the same day, the one added last comes first. */

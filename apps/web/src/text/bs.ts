@@ -277,8 +277,8 @@ export function expenseCount(count: number): string {
 }
 
 /**
- * The public pages, the demo and the pictures of the app on them. Kept apart from "bs", so the
- * screens after login don't have to download it. Everything that doesn't work yet says "Uskoro".
+ * The public pages, the demo and the pictures of the app on them. Kept apart from "bs", which
+ * is for the screens after login. Everything that doesn't work yet says "Uskoro".
  */
 export const site = {
   soon: 'Uskoro',
@@ -415,7 +415,7 @@ export const site = {
     preview: {
       title: 'Provjeri prije čuvanja',
       text: 'Ništa se ne sačuva samo. Prvo vidiš šta je pročitano i možeš promijeniti svako polje.',
-      points: ['Nejasan iznos ostaje prazan, ne nagađamo ga', 'Ako neki broj ostane viška, najčešće te na to upozorimo'],
+      points: ['Iznos kojeg nema u tvom tekstu ostaje prazan', 'Ako neki broj ostane viška, najčešće te na to upozorimo'],
     },
     manual: {
       title: 'Ili upiši ručno',
@@ -433,7 +433,7 @@ export const site = {
       text: 'Za kuću, stan ili put. Svi članovi vide troškove grupe i ko ih je upisao.',
       points: ['Pozivaš linkom koji važi 7 dana', 'Link možeš poništiti kad hoćeš', 'Tvoj privatni prostor niko iz grupe ne vidi'],
     },
-    export: { title: 'Izvoz u CSV', text: 'Svoje troškove, i privatne i one iz grupa, preuzmeš u jednoj datoteci koju otvara Excel.' },
+    export: { title: 'Izvoz u CSV', text: 'Svoje privatne troškove i one iz grupa u kojima si preuzmeš u jednoj datoteci koju otvara Excel.' },
     account: { title: 'Brisanje računa', text: 'Obrišeš račun iz profila, bez slanja zahtjeva. Biraš i da li se brišu tvoji troškovi iz grupa.' },
     soon: {
       budget: { title: 'Budžet', text: 'Koliko je ostalo do kraja mjeseca i koliko to izađe na dan.' },
@@ -501,7 +501,7 @@ export const site = {
         },
         {
           q: 'Kako da odem i ponesem podatke?',
-          a: 'U profilu preuzmeš CSV sa svojim troškovima, a zatim obrišeš račun. Privatni troškovi se tada trajno brišu.',
+          a: 'U profilu preuzmeš CSV sa svojim troškovima, a zatim obrišeš račun. Privatni troškovi se tada trajno brišu. CSV preuzmi prije nego što napustiš grupu, jer poslije u njemu nema troškova iz te grupe.',
         },
       ],
     },
@@ -513,7 +513,7 @@ export const site = {
     text: 'Isto dugme je i za prijavu i za prvi dolazak.',
     button: 'Nastavi uz Google',
     google: 'Od Googlea uzimamo samo tvoje ime, email i oznaku računa, a lozinku nikad ne vidimo.',
-    agree: ['Nastavkom prihvataš ', 'Uslove', ', a kako čuvamo podatke piše na stranici ', 'Privatnost', '.'],
+    agree: ['', 'Uslovi', ' i ', 'Privatnost', ' su još nacrt, ali možeš pročitati šta radimo s podacima.'],
     errorTitle: 'Prijava nije uspjela',
     problems: {
       greska: 'Nešto je pošlo po zlu između nas i Googlea. Pokušaj ponovo.',
@@ -608,7 +608,7 @@ export const site = {
     left: 'Ostalo',
     daysLeft: (days: number) => `još ${days} dana`,
     budgetLabel: (percent: string, amount: string) => `Ostalo je ${percent} budžeta od ${amount}.`,
-    goal: (amount: string) => `Cilj ${amount}: možeš potrošiti još `,
+    goal: (amount: string) => `Cilj ${amount}: možeš potrošiti `,
     perDay: ' na dan',
     goalMissed: 'Za ovaj mjesec cilj više nije moguć.',
     spent: 'Potrošeno',
@@ -689,8 +689,9 @@ export const legal = {
         text: ['Samo ono što je potrebno da aplikacija radi:'],
         list: [
           'Iz Google računa: ime, email adresu i stalnu oznaku računa. Ime i email osvježimo pri svakoj prijavi. Sliku profila ne čuvamo.',
+          'O tvom računu ovdje: kad je napravljen i koji ti je prostor zadnji bio otvoren.',
           'Troškove: naziv, iznos, valutu, kategoriju, datum, način unosa i vrijeme kad su dodani i mijenjani.',
-          'Grupe: ime grupe, ko je vlasnik, ko su članovi i kad su ušli. Od linka za poziv čuvamo samo šifrirani otisak i rok.',
+          'Grupe: ime grupe, ko je vlasnik, ko su članovi, kad su ušli i kad je grupa napravljena. Od linka za poziv čuvamo šifrirani otisak, kad je napravljen, dokle važi i da li je i kad poništen. Sam link ne čuvamo.',
           'Prijave: šifrirani otisak prijave, kad je počela, kad je zadnji put korištena i kad ističe.',
           'Zapisnik čitanja rečenica: ko je tražio čitanje i kada, koji model, koliko je teksta obrađeno, cijenu, trajanje i ishod. Sam tekst nije u zapisniku.',
         ],
@@ -743,7 +744,8 @@ export const legal = {
         id: 'koliko',
         title: 'Koliko dugo',
         list: [
-          'Troškovi ostaju dok ih ne obrišeš ili ne obrišeš račun. Obrisan trošak se odmah briše iz baze.',
+          'Privatni troškovi ostaju dok ih ne obrišeš ili ne obrišeš račun. Obrisan trošak se odmah briše iz baze.',
+          'Troškovi u grupi ostaju i kad odeš iz nje ili obrišeš račun, osim ako pri brisanju računa izabereš da se obrišu i oni. Nestaju i kad vlasnik obriše grupu.',
           'Link za poziv važi 7 dana. Zapis o njemu ostaje dok postoji grupa.',
           'Stari zapis o prijavi brišemo kad se odjaviš, a istekle kad se sljedeći put prijaviš.',
           'Zapisnik čitanja ostaje i poslije brisanja računa, ali bez veze s tobom. Rok: [[odrediti]].',
@@ -763,7 +765,9 @@ export const legal = {
         id: 'prava',
         title: 'Tvoja prava',
         text: [
-          'Troškove možeš sam ili sama ispraviti, obrisati i preuzeti kao CSV. Za ostala pitanja o podacima piši na [[email adresa]].',
+          'Svoje privatne troškove i troškove u grupama u kojima si možeš sam ili sama ispraviti, obrisati i preuzeti kao CSV.',
+          'Kad odeš iz grupe, svoje troškove u njoj više ne možeš vidjeti, mijenjati ni preuzeti, a može ih mijenjati i brisati vlasnik grupe. Zato CSV preuzmi prije odlaska. Obrisati ih tada možeš samo zajedno s računom.',
+          'Za ostala pitanja o podacima piši na [[email adresa]].',
           'Koja prava imaš po zakonu, rok za odgovor i kome se možeš žaliti: [[dopunjava pravnik]].',
         ],
       },
@@ -784,6 +788,7 @@ export const legal = {
       'Ugovor o obradi podataka s firmom Anthropic i s firmom za server, i prenos u druge zemlje.',
       'Rokovi čuvanja za zapisnik čitanja, pozive i rezervne kopije.',
       'Da li je u redu da troškovi u grupi ostanu pod „Bivši član” poslije brisanja računa.',
+      'Da li osoba koja je otišla iz grupe mora moći preuzeti ili obrisati svoje troškove u njoj, bez brisanja računa.',
       'Najniža dob korisnika i podaci o zdravlju koji se mogu vidjeti iz troškova, npr. lijekovi.',
       'Tekst o pravima korisnika, rok za odgovor i nadležna agencija.',
       'Da li je za dva potrebna kolačića dovoljno obavještenje bez pristanka.',
@@ -796,7 +801,7 @@ export const legal = {
       'Aplikacija služi za praćenje troškova koje sam ili sama upišeš.',
       'Prije čuvanja provjeri iznose, jer čitanje rečenice može pogriješiti.',
       'U grupu upisuj samo ono što članovi smiju vidjeti.',
-      'Možeš otići kad želiš i ponijeti svoje podatke.',
+      'Možeš otići kad želiš. Troškove prije toga preuzmi kao CSV.',
     ],
     sections: [
       { id: 'ko', title: 'Ko nudi aplikaciju', text: ['Money Tracker vodi [[naziv firme ili ime osobe, adresa, ID broj]]. Prijavom prihvataš ove uslove.'] },
@@ -828,7 +833,7 @@ export const legal = {
           'Svi članovi vide sve troškove grupe i ko ih je dodao.',
           'Vlasnik poziva i uklanja članove, mijenja ime i može obrisati grupu sa svim troškovima.',
           'Ko ima važeći link za poziv, može ući. Šalji ga samo ljudima koje želiš u grupi.',
-          'Kad napustiš grupu, tvoji troškovi ostaju u njoj s tvojim imenom, a ti je više ne vidiš.',
+          'Kad napustiš grupu, tvoji troškovi ostaju u njoj s tvojim imenom, a ti ih više ne vidiš. Vlasnik ih tada može mijenjati i brisati.',
         ],
       },
       {

@@ -21,7 +21,7 @@ The ten colours everything is made of:
 | mint | `#6AD89D` | **the accent**: main buttons, selected things, checkmarks |
 | sage | `#BFC5A4` | the second line of a heading, borders (at 10 to 25 %) |
 
-In components use the names (`bg-card`, `text-muted-foreground`, `border-sage/15`, `text-mint`), never a colour code. The only exceptions are Google's own mark, the lighter end of our symbol, and the file `icon.svg`.
+In components use the names (`bg-card`, `text-muted-foreground`, `border-sage/15`, `text-mint`), never a colour code. The only exceptions are Google's own mark and the white of its button, the darker end of our symbol, and the file `icon.svg`.
 
 - **Text:** `foreground` for what matters, `muted-foreground` for details. Nothing lighter than that for text someone has to read.
 - **Accent:** at most one mint button in view. The Google button is light, because it is the most important one on the public pages.
@@ -79,13 +79,14 @@ Icons are from lucide only.
 
 - A ring that says **"Ostalo"** colours the part that is **left**, never the part that was spent.
 - A ring that says **"Potrošeno"** is split by category, the largest first.
+- The amount per day in the budget: (budget − goal − spent before today) ÷ days left, **with today**. `perDay` in `features/demo/data.ts`.
 - One scale per chart. Today is mint, other days are forest. The numbers are also written as text.
 - Charts have a label for screen readers (`role="img"`).
 
 ## Movement
 
 - Parts of a page rise a little when they come into view (`.reveal`), bars grow (`.grow`), the top picture types its sentence once, the strip and the circling icons move slowly and have a pause button.
-- All of it is inside `prefers-reduced-motion: no-preference`. Without it, or in an old browser, everything simply stands in its final state. So content never depends on movement.
+- All of it is inside `prefers-reduced-motion: no-preference`. When people turn movement off, or in an old browser, everything simply stands in its final state. So content never depends on movement.
 - A parent of `.reveal` uses `overflow-clip`, not `overflow-hidden`, otherwise the movement doesn't start.
 
 ## Words
@@ -110,6 +111,8 @@ Icons are from lucide only.
 | `/design/dobrodosli` | proposal for the first screen after the first login |
 
 **Reviews:** when there are real ones, write them into `site.home.reviews` in `bs.ts` in place of the placeholders and use `<PublicHome reviews />` on the site.
+
+**Drafts:** when a lawyer has approved Privatnost and Uslovi, remove the mark "Nacrt" and change `site.login.agree`, which now says they are drafts, back to "Nastavkom prihvataš Uslove".
 
 ## Using it after login
 
