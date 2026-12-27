@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { addDays, categoryMonthSchema, summarySchema, type Summary } from '@money-tracker/shared';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expenseInput, startApp, type TestApp, type TestUser } from './setup/app.js';
 
@@ -179,19 +180,23 @@ describe('totals', () => {
       expenseInput({ date: '2025-12-28', amount: 100_000 }), // Sunday, last week
     ]);
     const { body } = await user.get(`/spaces/${space}/summary`);
-    expect(body).toEqual({
+    expect(summarySchema.parse(body)).toEqual(body);
+    expect(body).toMatchObject({
       today: 100,
       week: 11_100,
       month: 100,
-      selected: { month: '2026-01', total: 100, categories: [{ category: 'drinks', amount: 100 }] },
+      selected: { month: '2026-01', total: 100, count: 1, days: [100], categories: [{ category: 'drinks', amount: 100, count: 1 }] },
     });
     const december = await user.get(`/spaces/${space}/summary?month=2025-12`);
     expect(december.body.month).toBe(100);
-    expect(december.body.selected).toEqual({
+    expect(december.body.selected).toMatchObject({
       month: '2025-12',
       total: 111_000,
-      categories: [{ category: 'drinks', amount: 110_000 }, { category: 'food', amount: 1000 }],
+      count: 3,
+      expected: null,
+      categories: [{ category: 'drinks', amount: 110_000, count: 2 }, { category: 'food', amount: 1000, count: 1 }],
     });
+    expect(december.body.selected.days).toHaveLength(31);
   });
 
   it('are zero without expenses, and exact above the largest database integer', async () => {
@@ -200,6 +205,47 @@ describe('totals', () => {
     await save(Array.from({ length: 50 }, () => expenseInput({ amount: 100_000_000 })));
     const { body } = await user.get(`/spaces/${space}/summary`);
     expect(body).toMatchObject({ today: 5_000_000_000, selected: { total: 5_000_000_000 } });
+  });
+
+  it('match the expenses exactly after euros, changes and deleting, in both spaces and in every month', async () => {
+    const group = await user.createGroup();
+    const categories = ['food', 'drinks', 'bills'] as const;
+    for (const spaceId of [space, group]) {
+      const rows = Array.from({ length: 40 }, (_, index) =>
+        expenseInput({ item: `Stavka ${index}`, category: categories[index % 3]!, amount: 199 + index * 37, currency: index % 4 === 0 ? 'EUR' : 'BAM', date: addDays('2026-01-01', -index * 4) }),
+      );
+      const { body } = await save(rows, randomUUID(), spaceId);
+      const ids = (body.expenses as { id: string }[]).map(({ id }) => id);
+      expect((await user.delete(`/expenses/${ids[3]}`)).status).toBe(204);
+      expect((await user.patch(`/expenses/${ids[5]}`, expenseInput({ category: 'food', amount: 777, currency: 'EUR', date: '2025-11-30' }))).status).toBe(200);
+    }
+    for (const spaceId of [space, group]) {
+      for (const month of ['2025-08', '2025-09', '2025-11', '2025-12', '2026-01', '2025-05']) {
+        const real = (await test.prisma.expense.findMany({ where: { spaceId } })).filter(({ date }) => date.toISOString().startsWith(month));
+        const sum = (list: { amount: number }[]) => list.reduce((total, { amount }) => total + amount, 0);
+        const { selected } = (await user.get(`/spaces/${spaceId}/summary?month=${month}`)).body as Summary;
+        expect([selected.total, selected.count]).toEqual([sum(real), real.length]);
+        for (const category of categories) {
+          const own = real.filter((one) => one.category === category);
+          const page = await user.get(`/spaces/${spaceId}/categories/${category}?month=${month}`);
+          expect(categoryMonthSchema.parse(page.body)).toEqual(page.body);
+          expect(page.body).toMatchObject({ total: sum(own), monthTotal: sum(real) });
+          expect(sum(page.body.expenses)).toBe(sum(own));
+          expect(selected.categories.find((one) => one.category === category)?.amount ?? 0).toBe(sum(own));
+        }
+      }
+    }
+  });
+
+  it('show the three largest expenses of the month', async () => {
+    await save([100, 900, 300, 800].map((amount) => expenseInput({ amount, date: '2026-01-01' })));
+    await save([expenseInput({ amount: 5000, date: '2025-12-31' })]);
+    const { body } = await user.get(`/spaces/${space}/summary`);
+    expect((body as Summary).selected.largest.map(({ amount }) => amount)).toEqual([900, 800, 300]);
+  });
+
+  it('refuse a category that does not exist', async () => {
+    expect((await user.get(`/spaces/${space}/categories/rent`)).status).toBe(400);
   });
 
   it('never include another space', async () => {

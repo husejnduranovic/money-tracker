@@ -22,6 +22,7 @@ const LIGHT_ICON: Category[] = ['shopping', 'drinks'];
 const SIZES = {
   sm: 'size-8 [&>svg]:size-4',
   md: 'size-[42px] [&>svg]:size-[21px]',
+  tile: 'size-12 rounded-2xl! [&>svg]:size-6',
   lg: 'size-14 [&>svg]:size-7',
 };
 
@@ -36,4 +37,10 @@ export function CategoryIcon({ category, size = 'md', tone = 'color', className 
       <Icon strokeWidth={2.4} aria-hidden />
     </span>
   );
+}
+
+/** Only the picture of a category, without a circle, where it lies directly on a card. */
+export function CategoryGlyph({ category, className }: { category: Category; className?: string }) {
+  const Icon = categoryIcons[category];
+  return <Icon className={className} strokeWidth={2.3} aria-hidden />;
 }

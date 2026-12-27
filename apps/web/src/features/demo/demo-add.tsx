@@ -1,6 +1,6 @@
 'use client';
 
-import { formatKm } from '@money-tracker/shared';
+import { cleanName, formatKm } from '@money-tracker/shared';
 import { useEffect, useState } from 'react';
 import { Chip, Composer } from '@/components/app/composer';
 import { LinkButton } from '@/components/link-button';
@@ -34,9 +34,10 @@ export function DemoAdd() {
 
   return (
     <DemoFrame current="add" title={text.addTitle}>
+      <div className="pt-3">
       {saved ? (
         <SavedCard
-          items={saved.expenses.map(({ item }) => item).join(', ')}
+          items={saved.expenses.map(({ item }) => cleanName(item)).join(', ')}
           total={formatKm(sum(saved.expenses))}
           space={demoSpaces.find(({ id }) => id === saved.spaceId)?.name ?? ''}
           month={{ from: saved.before, to: monthOfSpace(saved.spaceId) }}
@@ -59,6 +60,7 @@ export function DemoAdd() {
           }}
         />
       )}
+      </div>
     </DemoFrame>
   );
 }

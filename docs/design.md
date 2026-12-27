@@ -56,7 +56,7 @@ One colour per category, the same everywhere:
 | Prijevoz | `#4BB2D3` | Cigarete i duhan | `#7D9C22` |
 | Računi | `#E8BB45` | Zabava | `#7A78D8` |
 | Kupovina | `#A8447F` | Ostalo | `#98A08C` |
-| Piće | `#8F5F2A` | | |
+| Kafa i piće | `#8F5F2A` | | |
 
 Some pairs look close to a colour-blind person, so a category colour never stands alone: there is always an icon or a name with it (`CategoryIcon`, `Row`, the list beside a ring).
 

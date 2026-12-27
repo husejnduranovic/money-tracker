@@ -102,15 +102,50 @@ export const expensePageSchema = z.object({
 });
 export type ExpensePage = z.infer<typeof expensePageSchema>;
 
+/** One month in a chart. */
+export const monthAmountSchema = z.object({ month: monthSchema, amount: z.int() });
+export type MonthAmount = z.infer<typeof monthAmountSchema>;
+
 export const summarySchema = z.object({
   today: z.int(),
   week: z.int(),
   month: z.int(),
-  /** The month the categories are for: the requested one, or the current one. */
+  /** The requested month, or the current one. */
   selected: z.object({
     month: monthSchema,
     total: z.int(),
-    categories: z.array(z.object({ category: categorySchema, amount: z.int() })), // largest first
+    count: z.int(),
+    /** The month before, up to the same day. Empty when there is nothing fair to compare with. */
+    before: z.object({ amount: z.int(), until: calendarDateSchema }).nullable(),
+    /** The average for each day so far, today included. */
+    perDay: z.int(),
+    /** What the whole month will probably cost. Empty for an earlier month, or when it is too early to say. */
+    expected: z.int().nullable(),
+    /** Largest first. "before" is that category in the same part of the month before. */
+    categories: z.array(z.object({ category: categorySchema, amount: z.int(), count: z.int(), before: z.int().nullable() })),
+    /** One amount per day, from the first day of the month up to today. */
+    days: z.array(z.int()),
+    /** The largest expenses of the month. */
+    largest: z.array(z.object({ id: idSchema, item: z.string(), category: categorySchema, date: calendarDateSchema, amount: z.int() })),
   }),
+  /** Six months, up to the selected one. */
+  months: z.array(monthAmountSchema),
 });
 export type Summary = z.infer<typeof summarySchema>;
+export type CategoryFigures = Summary['selected']['categories'][number];
+
+export const categoryMonthSchema = z.object({
+  category: categorySchema,
+  month: monthSchema,
+  total: z.int(),
+  /** Every category together, for the share. */
+  monthTotal: z.int(),
+  before: z.object({ amount: z.int(), until: calendarDateSchema }).nullable(),
+  /** Six months, up to the selected one. */
+  months: z.array(monthAmountSchema),
+  /** The average of the earlier months in the chart. Empty when there are none. */
+  average: z.object({ amount: z.int(), months: z.int() }).nullable(),
+  /** Every expense of this category in this month, newest first. */
+  expenses: z.array(expenseSchema),
+});
+export type CategoryMonth = z.infer<typeof categoryMonthSchema>;

@@ -1,4 +1,4 @@
-import { eurCentsToFeninga, type Category, type Expense } from '@money-tracker/shared';
+import { categoryFigures, eurCentsToFeninga, summarize, type Category, type CategoryMonth, type DayTotal, type Expense, type Summary } from '@money-tracker/shared';
 import { MOCK_BUDGETS, MOCK_GOAL, MOCK_GROUP, mockExpenses } from '@money-tracker/shared/mock';
 import { bs, site } from '@/text/bs';
 
@@ -43,18 +43,19 @@ export const demoSpaces: { id: DemoSpaceId; type: 'private' | 'group'; name: str
 
 export const inSpace = (list: DemoExpense[], space: DemoSpaceId) => list.filter(({ spaceId }) => spaceId === space);
 
-/** Danas, Ova sedmica, Ovaj mjesec and the categories, as the real API gives them. */
-export function summaryOf(list: DemoExpense[]) {
-  const month = inMonth(list, TODAY.slice(0, 7));
-  const categories = totalsByCategory(month);
-  return {
-    today: sum(month.filter(({ date }) => date === TODAY)),
-    week: sum(list.filter(({ date }) => date >= WEEK_START && date <= TODAY)),
-    month: sum(month),
-    categories,
-    largest: categories[0],
-  };
-}
+const THIS_MONTH = TODAY.slice(0, 7);
+const rowsOf = (list: DemoExpense[]): DayTotal[] => list.map(({ date, category, amount }) => ({ date, category, amount, count: 1 }));
+const firstOf = (list: DemoExpense[]) => list.reduce<string | null>((first, { date }) => (first === null || date < first ? date : first), null);
+
+/** The numbers of Početna and Troškovi, from the same calculation as in the real app. */
+export const summaryOf = (list: DemoExpense[], month = THIS_MONTH): Summary =>
+  summarize({ rows: rowsOf(list), largest: inMonth(list, month), first: firstOf(list), today: TODAY, month });
+
+/** The numbers of one category, also from the same calculation. */
+export const categoryOf = (list: DemoExpense[], category: Category, month: string): CategoryMonth => ({
+  ...categoryFigures({ rows: rowsOf(list), first: firstOf(list), today: TODAY, month, category }),
+  expenses: newestFirst(inMonth(list, month)).filter((expense) => expense.category === category),
+});
 
 export const sum = (list: { amount: number }[]) => list.reduce((total, { amount }) => total + amount, 0);
 
@@ -99,4 +100,4 @@ export function totalsByDay(list: DemoExpense[]): number[] {
 export const decemberExpenses = inMonth(inSpace(demoExpenses, 'privatno'), '2026-12');
 
 /** July to December, for the chart with months. */
-export const monthTotals = [6, 7, 8, 9, 10, 11].map((month) => ({ month, amount: sum(inMonth(inSpace(demoExpenses, 'privatno'), `2026-${String(month + 1).padStart(2, '0')}`)) }));
+export const monthTotals = summaryOf(inSpace(demoExpenses, 'privatno')).months;

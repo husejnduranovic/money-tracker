@@ -19,6 +19,14 @@ export function eurCentsToFeninga(cents: number): number {
   return (scaled - (scaled % EUR_RATE_SCALE)) / EUR_RATE_SCALE;
 }
 
+/** Divides an amount into equal parts. Half a fening rounds up. Only whole numbers are used, also in between. */
+export function divideAmount(amount: number, parts: number): number {
+  assertWholeAmount(amount);
+  if (!Number.isSafeInteger(parts) || parts < 1) throw new RangeError(`Parts must be a whole number above zero. Got: ${parts}`);
+  const rest = amount % parts;
+  return (amount - rest) / parts + (rest * 2 >= parts ? 1 : 0);
+}
+
 /** 1250 -> "12,50 KM", 123456789 -> "1.234.567,89 KM" */
 export function formatKm(feninga: number): string {
   assertWholeAmount(feninga);

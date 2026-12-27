@@ -20,7 +20,7 @@ export const csvText = {
   currencies: { BAM: 'KM', EUR: 'EUR' },
   categories: {
     food: 'Hrana',
-    drinks: 'Piće',
+    drinks: 'Kafa i piće',
     tobacco: 'Cigarete i duhan',
     transport: 'Prijevoz',
     bills: 'Računi',

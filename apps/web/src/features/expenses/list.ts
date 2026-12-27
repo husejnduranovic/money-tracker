@@ -1,4 +1,4 @@
-import type { Expense } from '@money-tracker/shared';
+import { cleanName, simplify, type Expense } from '@money-tracker/shared';
 
 /** The expenses of each day together, in the order they came. */
 export function groupByDay(expenses: Expense[]): [string, Expense[]][] {
@@ -9,11 +9,8 @@ export function groupByDay(expenses: Expense[]): [string, Expense[]][] {
 
 export const sumOf = (expenses: Expense[]) => expenses.reduce((sum, { amount }) => sum + amount, 0);
 
-/** Capital letters and the marks on č, ć, š, ž and đ don't matter: "caj" finds "Čaj". */
-const simplify = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('đ', 'd');
-
-/** True when the name has every word of the search, also as a part of a word. */
+/** True when the shown name or the typed words have every word of the search, also as a part of a word. Capital letters and the marks on č, ć, š, ž and đ don't matter. */
 export const isFound = (item: string, search: string) => {
-  const name = simplify(item);
+  const name = simplify(`${cleanName(item)} ${item}`);
   return simplify(search).split(/\s+/).every((word) => name.includes(word));
 };

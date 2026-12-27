@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { draftOfSuggestion, readDraft, totalOf } from '@/features/expenses/expense-draft';
 import { expenseCount, site } from '@/text/bs';
 import { answers } from './answers';
-import { decemberExpenses, demoExpenses, demoSpaces, inSpace, perDay, sum, totalsByCategory, totalsByDay } from './data';
-import { byDay, putBack, replace, toDemoExpense, without } from './list';
+import { categoryOf, decemberExpenses, demoExpenses, demoSpaces, inMonth, inSpace, perDay, sum, summaryOf, totalsByCategory, totalsByDay } from './data';
+import { replace, toDemoExpense, without } from './list';
 
 function answer(sentence: string) {
   const found = answers.find((one) => one.sentence === sentence);
@@ -59,21 +59,26 @@ describe('the list of the demo', () => {
     expect(toDemoExpense(input, 'x').amount).toBe(2347);
   });
 
-  it('changes, deletes and puts back in the same place', () => {
+  it('changes and deletes only the one that was opened', () => {
     const [first, second] = decemberExpenses;
     if (!first || !second) throw new Error('No data');
     expect(replace(decemberExpenses, { ...second, amount: 1 })[1]?.amount).toBe(1);
-    const shorter = without(decemberExpenses, second.id);
-    expect(shorter).toHaveLength(decemberExpenses.length - 1);
-    expect(putBack(shorter, second, 1)).toEqual(decemberExpenses);
-    expect(putBack(decemberExpenses, second, 1)).toEqual(decemberExpenses); // never twice
+    expect(without(decemberExpenses, second.id).map(({ id }) => id)).toEqual(decemberExpenses.map(({ id }) => id).filter((id) => id !== second.id));
   });
 
-  it('filters by month and category, newest day first', () => {
-    const days = byDay(inSpace(demoExpenses, 'privatno'), '2026-11', 'food');
-    expect(days.map(([date]) => date)).toEqual(days.map(([date]) => date).toSorted().reverse());
-    expect(days.flatMap(([, list]) => list).every(({ date, category }) => date.startsWith('2026-11') && category === 'food')).toBe(true);
-    expect(days.flatMap(([, list]) => list)).toHaveLength(inSpace(demoExpenses, 'privatno').filter(({ date, category }) => date.startsWith('2026-11') && category === 'food').length);
+  it('shows the same totals on Troškovi and on the page of each category, in both spaces and every month', () => {
+    for (const { id } of demoSpaces) {
+      const list = inSpace(demoExpenses, id);
+      for (const month of ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']) {
+        const { selected } = summaryOf(list, month);
+        expect(selected.total).toBe(sum(inMonth(list, month)));
+        for (const { category, amount, count, before } of selected.categories) {
+          const page = categoryOf(list, category, month);
+          expect([page.total, page.expenses.length, page.before?.amount ?? null]).toEqual([amount, count, before]);
+          expect(sum(page.expenses)).toBe(amount);
+        }
+      }
+    }
   });
 });
 

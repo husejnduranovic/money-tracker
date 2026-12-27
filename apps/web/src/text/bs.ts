@@ -169,6 +169,39 @@ export const bs = {
     deleteTitle: 'Obrisati trošak?',
     deleteText: (item: string, amount: string) => `${item}, ${amount}. Ovo se ne može vratiti.`,
     entered: (amount: string) => `uneseno ${amount}`,
+    /** What the user typed, when the short name in the list is different. */
+    typed: (item: string) => `Upisano: „${item}”`,
+    openLabel: (item: string) => `Otvori: ${item}`,
+    addedBy: (name: string) => `Unos: ${name}`,
+    view: 'Prikaz',
+    byCategories: 'Kategorije',
+    byDays: 'Po danima',
+    perDay: 'Prosjek na dan',
+    expected: 'Očekivano do kraja mjeseca',
+    tooEarly: 'Još je rano',
+    count: 'Broj troškova',
+    same: (when: string) => `Isto kao ${when}.`,
+    more: (amount: string, when: string) => `${amount} više nego ${when}.`,
+    less: (amount: string, when: string) => `${amount} manje nego ${when}.`,
+    lastTime: (day: string) => `zadnji put ${day}`,
+    onWhat: 'Na šta je otišlo',
+    untilDay: (day: string) => `do ${day}`,
+    inMonth: (month: string) => `u ${month}`,
+    changeNote: (when: string) => `Strelica pokazuje razliku: koliko više ili manje nego ${when}.`,
+    changeUp: 'više',
+    changeDown: 'manje',
+    changeSame: 'isto',
+    openCategory: (category: string) => `Otvori kategoriju ${category}`,
+    shareLabel: 'Udio u mjesecu',
+    of: 'od',
+    months: 'Mjesec po mjesec',
+    days: 'Dan po dan',
+    largest: 'Najveći troškovi',
+    average: 'Prosjek mjesečno',
+    averageOf: (months: number) => (months === 1 ? 'prema prošlom mjesecu' : `prema prethodnih ${months} ${months < 5 ? 'mjeseca' : 'mjeseci'}`),
+    noAverage: 'Još nema ranijih mjeseci',
+    back: 'Svi troškovi',
+    emptyCategory: (month: string) => `Nema troškova u ovoj kategoriji, ${month}`,
     allCategories: 'Sve kategorije',
     previousMonth: 'Prethodni mjesec',
     nextMonth: 'Sljedeći mjesec',
@@ -182,7 +215,7 @@ export const bs = {
     notFound: (text: string) => `Ovaj mjesec nema troška „${text}”.`,
     allShort: 'Sve',
     empty: 'Nema troškova za ovaj izbor.',
-    more: 'Prikaži još',
+    showMore: 'Prikaži još',
     problems: {
       item: 'Upiši naziv troška.',
       amountMissing: 'Upiši iznos.',
@@ -196,7 +229,7 @@ export const bs = {
 
   categories: {
     food: 'Hrana',
-    drinks: 'Piće',
+    drinks: 'Kafa i piće',
     tobacco: 'Cigarete i duhan',
     transport: 'Prijevoz',
     bills: 'Računi',
@@ -220,6 +253,11 @@ export const bs = {
     'novembar',
     'decembar',
   ],
+
+  /** "27. novembra" */
+  monthsOf: ['januara', 'februara', 'marta', 'aprila', 'maja', 'juna', 'jula', 'augusta', 'septembra', 'oktobra', 'novembra', 'decembra'],
+  /** "u novembru" */
+  monthsIn: ['januaru', 'februaru', 'martu', 'aprilu', 'maju', 'junu', 'julu', 'augustu', 'septembru', 'oktobru', 'novembru', 'decembru'],
 
   weekdays: ['ponedjeljak', 'utorak', 'srijeda', 'četvrtak', 'petak', 'subota', 'nedjelja'],
 
@@ -328,6 +366,20 @@ export function expenseCount(count: number): string {
   return `${count} ${last >= 2 && last <= 4 && !teen ? 'troška' : 'troškova'}`;
 }
 
+/** "1 put", "3 puta", "14 puta", "21 put" */
+export function timesCount(count: number): string {
+  return count % 10 === 1 && count % 100 !== 11 ? `${count} put` : `${count} puta`;
+}
+
+/** "2026-12" -> "decembar 2026." */
+export const monthName = (month: string) => `${bs.months[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}.`;
+
+/** What a month was compared with: "do 27. novembra" for a part of it, "u novembru" for a whole one. */
+export function comparedWith(until: string, whole: boolean): string {
+  const month = Number(until.slice(5, 7)) - 1;
+  return whole ? bs.expenses.inMonth(bs.monthsIn[month]!) : bs.expenses.untilDay(`${Number(until.slice(8))}. ${bs.monthsOf[month]}`);
+}
+
 /** "1 član", "3 člana", "5 članova" */
 export function memberCount(count: number): string {
   const last = count % 10;
@@ -416,7 +468,7 @@ export const site = {
         text: 'Danas, ova sedmica i ovaj mjesec uvijek su na početnoj.',
         chart: 'Grafikon kroz mjesec',
       },
-      categories: { title: 'Kategorije se slažu same', text: 'Kafa ide u piće, gorivo u prijevoz. Ako nešto promaši, promijeniš.' },
+      categories: { title: 'Kategorije se slažu same', text: 'Kafa ide u „Kafa i piće”, gorivo u prijevoz. Ako nešto promaši, promijeniš.' },
       groups: { title: 'Zajednički troškovi', text: 'Napravi grupu, pošalji link i upisujte zajedno.' },
       devices: { title: 'Na telefonu i računaru', text: 'Otvoriš u pregledniku i nastaviš gdje je stalo. Ništa se ne instalira.' },
     },
@@ -653,12 +705,6 @@ export const site = {
     seeHome: 'Vidi na početnoj',
     another: 'Još jedan primjer',
     real: 'Želiš upisati svoje troškove?',
-    removed: (item: string) => `Obrisano iz dema: ${item}.`,
-    undo: 'Vrati',
-    edit: (item: string) => `Promijeni: ${item}`,
-    remove: (item: string) => `Obriši: ${item}`,
-    emptyList: 'Ovdje nema troškova. Izaberi drugu kategoriju ili mjesec.',
-    changed: (item: string) => `Promijenjeno u demu: ${item}.`,
     sentences: {
       two: 'jučer burek 5 i kafa 2',
       times: '3 piva po 4',

@@ -1,10 +1,13 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import {
+  categorySchema,
   expenseFiltersSchema,
   expenseInputSchema,
   idSchema,
   saveExpensesSchema,
   summaryFiltersSchema,
+  type Category,
+  type CategoryMonth,
   type Expense,
   type ExpenseFilters,
   type ExpenseInput,
@@ -45,6 +48,16 @@ export class ExpensesController {
     @Query({ schema: summaryFiltersSchema }) filters: z.infer<typeof summaryFiltersSchema>,
   ): Promise<Summary> {
     return this.expenses.summary(spaceId, userId, filters.month);
+  }
+
+  @Get('spaces/:id/categories/:category')
+  category(
+    @UserId() userId: string,
+    @Param('id', { schema: idSchema }) spaceId: string,
+    @Param('category', { schema: categorySchema }) category: Category,
+    @Query({ schema: summaryFiltersSchema }) filters: z.infer<typeof summaryFiltersSchema>,
+  ): Promise<CategoryMonth> {
+    return this.expenses.category(spaceId, userId, category, filters.month);
   }
 
   @Patch('expenses/:id')

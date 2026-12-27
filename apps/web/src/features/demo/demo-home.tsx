@@ -14,6 +14,7 @@ export function DemoHome() {
   const { all, spaceId, openSpace } = useDemo();
   return (
     <DemoFrame current="home" title={bs.home.title} detail={`${bs.weekdays[weekday(TODAY)]}, ${formatDate(TODAY)}`}>
+      <div className="pt-3">
       <DemoHomeView
         all={all}
         spaceId={spaceId}
@@ -29,6 +30,7 @@ export function DemoHome() {
           </LinkButton>
         }
       />
+      </div>
     </DemoFrame>
   );
 }

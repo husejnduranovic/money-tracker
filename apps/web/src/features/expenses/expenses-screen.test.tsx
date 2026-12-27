@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { SWRConfig } from 'swr';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { monthOf, todayInSarajevo, type Expense } from '@money-tracker/shared';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { categoryMonthSchema, monthOf, summarize, summarySchema, todayInSarajevo, type Expense } from '@money-tracker/shared';
 import { SessionProvider } from '@/features/session/session';
 import { ANA, expense, fakeApi } from '@/test/fake-api';
 import { bs } from '@/text/bs';
+import { CategoryScreen } from './category-screen';
 import { ExpensesScreen } from './expenses-screen';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/troskovi' }));
+vi.mock('next/navigation', () => import('@/test/fake-navigation'));
 afterEach(() => vi.unstubAllGlobals());
 
 const SPACE = ANA.currentSpaceId;
@@ -19,20 +21,25 @@ const one = (last: string, item: string, amount: number, day: string): Expense =
 const FIRST = { expenses: [one('01', 'Kafa', 200, '03'), one('02', 'Hljeb', 300, '02')], next: 'more' };
 const SECOND = { expenses: [one('03', 'Čaj', 150, '02')], next: null };
 
+const SUMMARY = summarySchema.parse(
+  summarize({ rows: [{ date: `${month}-01`, category: 'drinks', amount: 650, count: 3 }], largest: [], first: `${month}-01`, today: todayInSarajevo(), month }),
+);
+
 let api: ReturnType<typeof fakeApi>;
 beforeEach(async () => {
-  const summary = { today: 0, week: 0, month: 650, selected: { month, total: 650, categories: [{ category: 'drinks', amount: 650 }] } };
-  api = fakeApi({ 'GET /me': ANA, [`GET /spaces/${SPACE}/summary?month=${month}`]: summary, [PAGE]: FIRST, [`${PAGE}&after=more`]: SECOND });
-  render(<SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0, shouldRetryOnError: false }}><SessionProvider><ExpensesScreen /></SessionProvider></SWRConfig>);
+  window.history.replaceState(null, '', '/troskovi?prikaz=dani');
+  api = fakeApi({ 'GET /me': ANA, [`GET /spaces/${SPACE}/summary?month=${month}`]: SUMMARY, [PAGE]: FIRST, [`${PAGE}&after=more`]: SECOND });
+  show(<ExpensesScreen />);
   await screen.findByRole('button', { name: /^Uredi: Kafa/ });
 });
+const show = (page: ReactNode) => render(<SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0, shouldRetryOnError: false }}><SessionProvider>{page}</SessionProvider></SWRConfig>);
 const day = (date: string) => within(screen.getByRole('region', { name: date })).getByRole('heading').textContent;
 const search = (value: string) => fireEvent.change(screen.getByRole('textbox', { name: bs.expenses.search }), { target: { value } });
 
 it('shows the total of a day only when the whole day is here', async () => {
   expect(day('03.05.2020.')).toContain('2,00 KM');
   expect(day('02.05.2020.')).toBe('02.05.2020.');
-  fireEvent.click(screen.getByRole('button', { name: bs.expenses.more }));
+  fireEvent.click(screen.getByRole('button', { name: bs.expenses.showMore }));
   await waitFor(() => expect(day('02.05.2020.')).toContain('4,50 KM'));
 });
 
@@ -70,4 +77,48 @@ it('deletes only after a question', async () => {
   expect(api.calls.some((call) => call.startsWith('DELETE'))).toBe(false);
   fireEvent.click(within(question).getByRole('button', { name: bs.common.delete }));
   await waitFor(() => expect(api.calls.some((call) => call.startsWith('DELETE'))).toBe(true));
+});
+
+it('shows categories first, and each one opens its own page', async () => {
+  fireEvent.click(screen.getByRole('button', { name: bs.expenses.byCategories }));
+  const card = await screen.findByRole('link', { name: bs.expenses.openCategory(bs.categories.drinks) });
+  expect(card.getAttribute('href')).toBe('/troskovi/kafa-i-pice');
+  expect(card.textContent).toContain('100 % · 3 troška');
+  expect(card.textContent).toContain('6,50 KM');
+  expect(screen.queryByRole('button', { name: /^Uredi: Kafa/ })).toBeNull();
+  expect(window.location.search).toBe('');
+  // The search works from here too, and shows single expenses.
+  search('kafa');
+  expect(await screen.findByRole('button', { name: /^Uredi: Kafa/ })).toBeTruthy();
+});
+
+describe('the page of a category', () => {
+  const PAGE_OF_DRINKS = `GET /spaces/${SPACE}/categories/drinks?month=${month}`;
+  const typed = 'kafa u gradu za 2 marke';
+  const drinks = (expenses: Expense[]) =>
+    categoryMonthSchema.parse({ category: 'drinks', month, total: 550, monthTotal: 1100, before: null, months: SUMMARY.months, average: null, expenses });
+
+  beforeEach(() => {
+    cleanup();
+    window.history.replaceState(null, '', '/troskovi/kafa-i-pice');
+    api.answers[PAGE_OF_DRINKS] = drinks([one('01', 'kafa', 200, '03'), one('02', 'Kafa', 200, '02'), { ...one('03', typed, 150, '01'), canEdit: false, createdBy: { name: 'Lejla', isMe: false } }]);
+    show(<CategoryScreen category="drinks" />);
+  });
+
+  it('joins equal names, and opens them to see each one', async () => {
+    const joined = await screen.findByRole('button', { name: /^Kafa\s*2 puta/ });
+    expect(joined.textContent).toContain('4,00 KM');
+    expect(screen.queryByRole('button', { name: /^Uredi: Kafa/ })).toBeNull();
+    fireEvent.click(joined);
+    expect(screen.getAllByRole('button', { name: /^Uredi: Kafa/ })).toHaveLength(2);
+  });
+
+  it('shows what was typed only inside the expense, also when someone else added it', async () => {
+    const row = await screen.findByRole('button', { name: /^Otvori:/ });
+    expect(screen.queryByText(bs.expenses.typed(typed))).toBeNull();
+    fireEvent.click(row);
+    expect(screen.queryByRole('button', { name: bs.common.save })).toBeNull();
+    expect(screen.getByText(bs.expenses.addedBy('Lejla'))).toBeTruthy();
+    expect(document.body.textContent).toContain(bs.expenses.typed(typed));
+  });
 });

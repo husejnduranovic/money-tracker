@@ -92,7 +92,7 @@ export function SentencePicture({ className }: { className?: string }) {
 export function TilesPicture({ className }: { className?: string }) {
   return (
     <Decor className={className}>
-      <Tiles totals={summaryOf(decemberExpenses)} className="grid-cols-2! gap-2.5" />
+      <Tiles totals={{ ...summaryOf(decemberExpenses), largest: categories[0] }} className="grid-cols-2! gap-2.5" />
     </Decor>
   );
 }
@@ -588,7 +588,7 @@ export function VoicePicture({ className }: { className?: string }) {
 export function DaysPicture({ className }: { className?: string }) {
   return (
     <Decor className={cn('piece p-5', className)}>
-      <DayBars days={days} daysInMonth={DAYS_IN_MONTH} label={text.byDay} className="h-32 flex-none" />
+      <DayBars month="2026-12" days={days} daysInMonth={DAYS_IN_MONTH} label={text.byDay} className="h-32 flex-none" />
     </Decor>
   );
 }

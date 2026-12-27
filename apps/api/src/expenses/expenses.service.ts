@@ -1,10 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import {
+  categoryFigures,
   eurCentsToFeninga,
   monthOf,
   monthRange,
-  startOfWeek,
+  summarize,
+  summaryRanges,
   todayInSarajevo,
+  type Category,
+  type CategoryMonth,
+  type DayTotal,
   type Expense,
   type ExpenseFilters,
   type ExpenseInput,
@@ -55,6 +60,11 @@ function toExpense(expense: ExpenseWithAuthor, space: Space, userId: string): Ex
   };
 }
 
+function inMonth(month: string) {
+  const { from, before } = monthRange(month);
+  return { gte: toDbDate(from), lt: toDbDate(before) };
+}
+
 /** What we store for one entered row. EUR is converted here, never in the browser or by a model. */
 function toColumns({ item, category, date, amount, currency }: ExpenseInput) {
   return {
@@ -86,10 +96,7 @@ export class ExpensesService {
   async list(spaceId: string, userId: string, filters: ExpenseFilters): Promise<ExpensePage> {
     const space = await requireMember(this.prisma, spaceId, userId);
     const where: Prisma.ExpenseWhereInput = { spaceId, category: filters.category };
-    if (filters.month) {
-      const { from, before } = monthRange(filters.month);
-      where.date = { gte: toDbDate(from), lt: toDbDate(before) };
-    }
+    if (filters.month) where.date = inMonth(filters.month);
     if (filters.after) {
       const [date = '', id = ''] = filters.after.split('_');
       where.OR = [{ date: { lt: toDbDate(date) } }, { date: toDbDate(date), id: { lt: id } }];
@@ -168,42 +175,56 @@ export class ExpensesService {
     });
   }
 
+  /** The numbers of Početna and Troškovi. The calculation itself is in packages/shared, the same as for the demo. */
   async summary(spaceId: string, userId: string, requestedMonth?: string): Promise<Summary> {
     await requireMember(this.prisma, spaceId, userId);
     const today = todayInSarajevo();
     const month = requestedMonth ?? monthOf(today);
-    const range = (from: string, before?: string) => ({
-      spaceId,
-      date: { gte: toDbDate(from), lt: before ? toDbDate(before) : undefined },
-    });
-    const total = async (where: Prisma.ExpenseWhereInput) =>
-      (await this.prisma.expense.aggregate({ where, _sum: { amount: true } }))._sum.amount ?? 0;
-
-    const thisMonth = monthRange(monthOf(today));
-    const selectedMonth = monthRange(month);
-    // Dates in the future can't be saved, so "from Monday" means "this week".
-    const [todayTotal, weekTotal, monthTotal, groups] = await Promise.all([
-      total(range(today)),
-      total(range(startOfWeek(today))),
-      total(range(thisMonth.from)),
-      this.prisma.expense.groupBy({
-        by: ['category'],
-        where: range(selectedMonth.from, selectedMonth.before),
-        _sum: { amount: true },
+    const [figures, largest] = await Promise.all([
+      this.figures(spaceId, month, today),
+      this.prisma.expense.findMany({
+        where: { spaceId, date: inMonth(month) },
+        orderBy: [{ amount: 'desc' }, { date: 'desc' }, { id: 'asc' }],
+        take: 3,
+        select: { id: true, item: true, category: true, date: true, amount: true },
       }),
     ]);
-    const categories = groups
-      .map(({ category, _sum }) => ({ category, amount: _sum.amount ?? 0 }))
-      .sort((a, b) => b.amount - a.amount || a.category.localeCompare(b.category));
+    return summarize({ ...figures, today, month, largest: largest.map((one) => ({ ...one, date: fromDbDate(one.date) })) });
+  }
+
+  /** The page of one category: its numbers and every expense in it this month. */
+  async category(spaceId: string, userId: string, category: Category, requestedMonth?: string): Promise<CategoryMonth> {
+    const space = await requireMember(this.prisma, spaceId, userId);
+    const today = todayInSarajevo();
+    const month = requestedMonth ?? monthOf(today);
+    const [figures, expenses] = await Promise.all([
+      this.figures(spaceId, month, today),
+      this.prisma.expense.findMany({
+        where: { spaceId, category, date: inMonth(month) },
+        include: withAuthor(spaceId),
+        orderBy: [{ date: 'desc' }, { id: 'desc' }],
+      }),
+    ]);
     return {
-      today: todayTotal,
-      week: weekTotal,
-      month: monthTotal,
-      selected: {
-        month,
-        total: categories.reduce((sum, { amount }) => sum + amount, 0),
-        categories,
-      },
+      ...categoryFigures({ ...figures, today, month, category }),
+      expenses: expenses.map((row) => toExpense(row, space, userId)),
+    };
+  }
+
+  /** One row per day and category, added up by the database. Call it only after the membership check. */
+  private async figures(spaceId: string, month: string, today: string): Promise<{ rows: DayTotal[]; first: string | null }> {
+    const [groups, { _min }] = await Promise.all([
+      this.prisma.expense.groupBy({
+        by: ['date', 'category'],
+        where: { spaceId, OR: summaryRanges(month, today).map(({ from, before }) => ({ date: { gte: toDbDate(from), lt: toDbDate(before) } })) },
+        _sum: { amount: true },
+        _count: true,
+      }),
+      this.prisma.expense.aggregate({ where: { spaceId }, _min: { date: true } }),
+    ]);
+    return {
+      rows: groups.map(({ date, category, _sum, _count }) => ({ date: fromDbDate(date), category, amount: _sum.amount ?? 0, count: _count })),
+      first: _min.date && fromDbDate(_min.date),
     };
   }
 

@@ -8,6 +8,8 @@
     --spacing-control: 2.75rem; /* 44px: buttons and fields are easy to tap */
     --color-ink: var(--ink);
     --color-light: var(--light);
+    --color-up: var(--up);
+    --color-down: var(--down);
     --color-field: var(--field);
     --color-scrim: var(--scrim);
     --color-moss: var(--moss);
@@ -146,6 +148,7 @@
     --sunken: inset 0 2px 6px rgb(0 0 0 / 50%), inset 0 -1px 0 rgb(241 245 236 / 10%);
     --shade: 0 2px 5px rgb(0 0 0 / 28%), 0 34px 60px -22px rgb(0 0 0 / 82%);
     --shade-button: 0 1px 2px rgb(0 0 0 / 40%), 0 12px 22px -8px rgb(0 0 0 / 65%);
+    --inset: rgb(3 8 6 / 26%);
     --scrim: rgb(2 6 5 / 66%); /* over the page while a panel or a question is open */
 
     /* The light of an app screen: teal and green, falling from the top and fading into near-black. */
@@ -166,6 +169,14 @@
     --cord-light: rgb(255 255 255 / 26%); /* on the upper side of the coloured part of a ring or a bar, and of an avatar */
     --cord-shade: rgb(0 0 0 / 55%); /* under it */
     --under-bar: rgb(4 9 7 / 90%); /* what scrolls away under the bar at the bottom gets this dark */
+
+    /* More or less than last month. Always with an arrow, so the colour is never alone. */
+    --up: #f0b77a;
+    --down: #8fe0b4;
+
+    /* The bars of a chart, from top to bottom: an earlier month, the current one, and the one that was tapped. */
+    --bar: linear-gradient(180deg, #5d8a78, #345448 78%, #2c483e);
+    --bar-now: linear-gradient(180deg, #b9f7c4, #6ad89d 38%, #379867);
 
     /* One colour per category, everywhere. Checked for colour blindness; always shown with an icon or a name. */
     --category-food: #6ad89d;
@@ -200,6 +211,16 @@
     background: var(--ink);
     box-shadow: inset 0 3px 8px #000, 0 1px 0 rgb(255 255 255 / 75%);
 }
+/* The coloured part of a bar: a raised cord, rounder than flat colour, with light along its upper side. */
+@utility cord {
+    background: linear-gradient(180deg, color-mix(in oklab, var(--cord) 78%, white), var(--cord) 45%, color-mix(in oklab, var(--cord) 78%, black));
+    box-shadow: 0 2px 5px var(--cord-shade);
+}
+/* A smaller place inside a card, a little deeper than the card. */
+@utility inset {
+    background: var(--inset);
+    box-shadow: var(--sunken);
+}
 /* Sunken into what is behind it: the large text field, a track, a search field. */
 @utility sunken {
     box-shadow: var(--sunken);
@@ -214,6 +235,30 @@
         border-radius: 1.75rem;
         background: linear-gradient(180deg, rgb(191 197 164 / 11%), rgb(191 197 164 / 4%) 55%, rgb(191 197 164 / 2%)), var(--ink);
     }
+    /* One card in a row of equal ones, such as a category. Smaller and closer to the page than .layer. */
+    .tile {
+        background: linear-gradient(168deg, var(--card-top), var(--card-end) 70%);
+        box-shadow: inset 0 1px 0 var(--edge), 0 2px 4px rgb(0 0 0 / 26%), 0 18px 30px -16px rgb(0 0 0 / 80%);
+    }
+    /* The track of a switch between two views. The chosen one is raised. */
+    .switch {
+        background: var(--field);
+        box-shadow: var(--sunken);
+    }
+    /* The ground under the bars of a chart: a lit edge, with a soft shadow on it. */
+    .chart-floor { border-bottom: 1px solid var(--edge-strong); }
+    .chart-bar {
+        border-radius: 0.625rem 0.625rem 0.125rem 0.125rem;
+        min-height: 4px;
+        background: var(--bar);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 32%), inset 1px 0 0 rgb(255 255 255 / 10%), 3px 0 8px -2px rgb(0 0 0 / 45%);
+    }
+    .chart-bar-now { background: var(--bar-now); box-shadow: inset 0 1px 0 rgb(255 255 255 / 60%), 0 0 26px -4px var(--under-button); }
+    /* An amount over a bar covers the line of the average behind it. */
+    .chart-label { border-radius: 0.375rem; padding-inline: 0.25rem; background: var(--card-end); }
+    /* The day that was tapped, as light over the whole height, because its bar can be very low. */
+    .chart-day { border-radius: 0.375rem 0.375rem 0 0; background: linear-gradient(180deg, transparent, rgb(179 244 159 / 24%)); }
+    .chart-bar-shown { outline: 2px solid var(--pale); outline-offset: 2px; }
     /* A piece of the app lying on a card. */
     .piece {
         border: 1px solid rgb(191 197 164 / 13%);
@@ -244,6 +289,8 @@
         --ring: #0e1813;
         --track: rgb(14 24 19 / 20%);
         --track-rim: rgb(255 255 255 / 55%);
+        --up: #7c3f06;
+        --down: #0d5a38;
         --note: #fff3c9;
         --note-line: #8a6a12;
         --note-text: #553f04;
@@ -252,6 +299,7 @@
         --edge-strong: rgb(255 255 255 / 90%);
         --shine: rgb(255 255 255 / 20%);
         --field: rgb(255 255 255 / 66%);
+        --inset: rgb(255 255 255 / 34%);
         --sunken: inset 0 1px 4px rgb(14 24 19 / 24%), inset 0 -1px 0 rgb(255 255 255 / 60%);
         --shade-button: 0 1px 2px rgb(14 24 19 / 20%), 0 12px 20px -10px rgb(14 24 19 / 45%);
         --under-button: rgb(14 24 19 / 50%);

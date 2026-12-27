@@ -1,29 +1,64 @@
-import { formatDate, formatKm } from '@money-tracker/shared';
+'use client';
+
+import { divideAmount, formatDate, formatKm, type MonthAmount } from '@money-tracker/shared';
+import { useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { cn } from '@/lib/utils';
-import { bs, site } from '@/text/bs';
+import { bs } from '@/text/bs';
+import { Km } from './amount';
 
-const short = (amount: number) => formatKm(amount).replace(/,\d\d KM$/, '');
+/** "2.698", in whole KM, for a label over a bar. The exact amount is one tap away. */
+const short = (amount: number) => formatKm(divideAmount(amount, 100) * 100).replace(/,\d\d KM$/, '');
+const shortMonth = (month: string) => bs.months[Number(month.slice(5)) - 1]!.slice(0, 3);
 
-/** One column per month. The last one, the current month, is the bright one. */
-export function MonthBars({ months, className }: { months: { month: number; amount: number }[]; className?: string }) {
-  const largest = Math.max(...months.map(({ amount }) => amount));
+/** What stands above a chart: the chosen bar with its exact amount. */
+function Chosen({ label, amount }: { label: string; amount: number }) {
   return (
-    <div role="img" aria-label={`${site.app.monthsLabel}: ${months.map(({ month, amount }) => `${bs.months[month]} ${formatKm(amount)}`).join(', ')}`}>
-      <div className={cn('bars-rise flex h-44 items-end justify-between gap-2 border-b', className)}>
-        {months.map(({ month, amount }, index) => (
-          <div key={month} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-            <span className={cn('text-[0.6875rem] tabular-nums sm:text-xs', index === months.length - 1 ? 'font-medium text-foreground' : 'text-muted-foreground')}>{short(amount)}</span>
-            <span
-              className={cn('w-full max-w-9 rounded-t-md', index === months.length - 1 ? 'bg-mint' : 'bg-forest')}
-              style={{ height: `${(amount * 78) / largest}%` }}
-            />
-          </div>
-        ))}
+    <p aria-live="polite" className="flex min-h-7 flex-wrap items-baseline justify-between gap-x-3 pb-3 text-[0.9375rem] leading-6 text-muted-foreground">
+      {label}
+      <Km amount={amount} className="text-[1.1875rem] font-semibold text-foreground" />
+    </p>
+  );
+}
+
+/** One bar per month. The last one is bright. Tap a bar for its exact amount. "average" draws a thin line. */
+export function MonthBars({ months, average, className }: { months: MonthAmount[]; average?: number; className?: string }) {
+  const [chosen, setChosen] = useState<string | null>(null);
+  const last = months.at(-1)!;
+  const shown = months.find(({ month }) => month === chosen) ?? last;
+  const largest = Math.max(1, average ?? 0, ...months.map(({ amount }) => amount));
+  const height = (amount: number) => `${(amount * 100) / largest}%`;
+  return (
+    <div>
+      <Chosen label={`${bs.months[Number(shown.month.slice(5)) - 1]} ${shown.month.slice(0, 4)}.`} amount={shown.amount} />
+      <div className={cn('chart-floor relative flex h-44 items-stretch gap-2 px-1 pt-6 sm:gap-3', className)}>
+        {/* Behind the bars, so that it never runs through an amount. */}
+        {average !== undefined && average > 0 && (
+          <span aria-hidden className="pointer-events-none absolute inset-x-1 top-6 bottom-0">
+            <span className="absolute inset-x-0 border-t-2 border-dotted border-foreground/40" style={{ bottom: height(average) }} />
+          </span>
+        )}
+        {months.map(({ month, amount }) => {
+          const isShown = month === shown.month;
+          return (
+            <button
+              key={month}
+              type="button"
+              aria-pressed={isShown}
+              aria-label={`${bs.months[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}., ${formatKm(amount)}`}
+              onClick={() => setChosen(month)}
+              className="group relative flex min-w-0 flex-1 items-end justify-center rounded-t-xl outline-none focus-visible:ring-3 focus-visible:ring-ring"
+            >
+              <span className={cn('chart-bar relative block w-full max-w-12', month === last.month && 'chart-bar-now', isShown && 'chart-bar-shown', amount === 0 && 'min-h-0!')} style={{ height: height(amount) }}>
+                <span className={cn('absolute inset-x-[-0.5rem] bottom-full pb-1 text-center text-[0.75rem] leading-4 tabular-nums', isShown ? 'font-semibold text-foreground' : 'text-muted-foreground')}><span className="chart-label">{short(amount)}</span></span>
+              </span>
+            </button>
+          );
+        })}
       </div>
-      <div className="flex justify-between gap-2 pt-2 text-[0.6875rem] text-muted-foreground sm:text-xs">
+      <div aria-hidden className="flex gap-2 px-1 pt-2 text-[0.8125rem] leading-4 sm:gap-3">
         {months.map(({ month }) => (
-          <span key={month} className="flex-1 text-center">
-            {bs.months[month]?.slice(0, 3)}
+          <span key={month} className={cn('min-w-0 flex-1 text-center', month === shown.month ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
+            {shortMonth(month)}
           </span>
         ))}
       </div>
@@ -31,38 +66,56 @@ export function MonthBars({ months, className }: { months: { month: number; amou
   );
 }
 
-/** One thin column per day of the month. Pointing at a day shows its amount. */
-export function DayBars({ days, daysInMonth, label, className }: { days: number[]; daysInMonth: number; label: string; className?: string }) {
+/**
+ * One thin bar per day of a month. Thirty bars are too thin to hit one by one, so the whole chart is one control:
+ * tap or slide a finger over it, or use the arrow keys, and the exact amount of that day stands above.
+ */
+export function DayBars({ month, days, daysInMonth, label = bs.expenses.days, className }: { month: string; days: number[]; daysInMonth: number; label?: string; className?: string }) {
+  const [chosen, setChosen] = useState<number | null>(null);
+  const shown = Math.min(chosen ?? days.length, days.length);
   const largest = Math.max(1, ...days);
+  const dateOf = (day: number) => formatDate(`${month}-${String(day).padStart(2, '0')}`);
+  const amount = days[shown - 1] ?? 0;
+
+  function point(event: PointerEvent<HTMLDivElement>) {
+    if (event.type === 'pointermove' && event.pointerType !== 'mouse' && event.buttons === 0) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    if (box.width === 0) return;
+    setChosen(Math.min(days.length, Math.max(1, Math.ceil(((event.clientX - box.left) * daysInMonth) / box.width))));
+  }
+  function move(event: KeyboardEvent) {
+    const to = { ArrowLeft: shown - 1, ArrowDown: shown - 1, ArrowRight: shown + 1, ArrowUp: shown + 1, Home: 1, End: days.length }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    setChosen(Math.min(days.length, Math.max(1, to)));
+  }
+
   return (
     <div className="flex flex-1 flex-col">
-      <div role="img" aria-label={label} className={cn('flex h-40 flex-1 items-end border-b', className)}>
+      <Chosen label={dateOf(shown)} amount={amount} />
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label={label}
+        aria-valuemin={1}
+        aria-valuemax={days.length}
+        aria-valuenow={shown}
+        aria-valuetext={`${dateOf(shown)}, ${formatKm(amount)}`}
+        onPointerDown={point}
+        onPointerMove={point}
+        onKeyDown={move}
+        className={cn('chart-floor flex h-36 cursor-pointer touch-pan-y items-end rounded-t-lg outline-none focus-visible:ring-3 focus-visible:ring-ring', className)}
+      >
         {Array.from({ length: daysInMonth }, (_, index) => {
-          const amount = days[index] ?? 0;
-          const today = index === days.length - 1;
+          const value = days[index] ?? 0;
           return (
-            <div key={index} className="group relative flex h-full flex-1 items-end justify-center px-px">
-              {amount > 0 && (
-                <>
-                  <span
-                    className={cn('w-full max-w-3.5 rounded-t-[4px] transition-colors group-hover:bg-pale', today ? 'bg-mint' : 'bg-forest')}
-                    style={{ height: `${Math.max(3, (amount * 82) / largest)}%` }}
-                  />
-                  <span
-                    className={cn(
-                      'pointer-events-none absolute top-0 z-10 rounded-md bg-muted px-2 py-1 text-xs whitespace-nowrap opacity-0 group-hover:opacity-100',
-                      index < 4 ? 'left-0' : index > daysInMonth - 5 ? 'right-0' : 'left-1/2 -translate-x-1/2',
-                    )}
-                  >
-                    {formatDate(`2026-12-${String(index + 1).padStart(2, '0')}`)} <span className="font-medium">{formatKm(amount)}</span>
-                  </span>
-                </>
-              )}
-            </div>
+            <span key={index} aria-hidden className={cn('flex h-full flex-1 items-end justify-center px-px', index === shown - 1 && 'chart-day')}>
+              {value > 0 && <span className={cn('chart-bar block w-full max-w-3.5 rounded-t-[5px]!', (index === days.length - 1 || index === shown - 1) && 'chart-bar-now')} style={{ height: `${Math.max(3, (value * 100) / largest)}%` }} />}
+            </span>
           );
         })}
       </div>
-      <div className="flex pt-2 text-xs text-muted-foreground tabular-nums">
+      <div aria-hidden className="flex pt-2 text-[0.8125rem] leading-4 text-muted-foreground tabular-nums">
         {Array.from({ length: daysInMonth }, (_, index) => (
           <span key={index} className="flex w-0 flex-1 justify-center">
             {index === 0 || (index + 1) % 5 === 0 ? index + 1 : ''}

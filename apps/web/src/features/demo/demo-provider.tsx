@@ -3,7 +3,7 @@
 import type { ExpenseInput } from '@money-tracker/shared';
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 import { demoExpenses, inSpace, type DemoExpense, type DemoSpaceId } from './data';
-import { putBack, replace, toDemoExpense, without } from './list';
+import { replace, toDemoExpense, without } from './list';
 
 interface Demo {
   /** Every expense, for the cards of all spaces. */
@@ -15,8 +15,7 @@ interface Demo {
   changed: boolean;
   add: (inputs: ExpenseInput[]) => DemoExpense[];
   change: (id: string, input: ExpenseInput) => void;
-  /** Returns how to put it back. */
-  remove: (expense: DemoExpense) => () => void;
+  remove: (id: string) => void;
   reset: () => void;
 }
 
@@ -39,16 +38,12 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       setExpenses((old) => [...old, ...added]);
       return added;
     },
-    change: (id, input) => 
+    change: (id, input) =>
       setExpenses((old) => {
         const before = old.find((expense) => expense.id === id);
         return before ? replace(old, toDemoExpense(input, id, before.spaceId)) : old;
       }),
-    remove: (expense) => {
-      const index = all.findIndex(({ id }) => id === expense.id);
-      setExpenses((old) => without(old, expense.id));
-      return () => setExpenses((old) => putBack(old, expense, index));
-    },
+    remove: (id) => setExpenses((old) => without(old, id)),
     reset: () => setExpenses(demoExpenses),
   };
   return <DemoContext value={demo}>{children}</DemoContext>;

@@ -63,6 +63,7 @@ const PROTECTED: { route: string; path: (space: string, expense: string) => stri
   { route: 'GET /api/spaces/:id/expenses', path: (space) => `/spaces/${space}/expenses` },
   { route: 'POST /api/spaces/:id/expenses', path: (space) => `/spaces/${space}/expenses`, body: SAVE },
   { route: 'GET /api/spaces/:id/summary', path: (space) => `/spaces/${space}/summary` },
+  { route: 'GET /api/spaces/:id/categories/:category', path: (space) => `/spaces/${space}/categories/drinks` },
   { route: 'PATCH /api/expenses/:id', path: (_space, expense) => `/expenses/${expense}`, body: () => EDIT },
   { route: 'DELETE /api/expenses/:id', path: (_space, expense) => `/expenses/${expense}` },
 ];

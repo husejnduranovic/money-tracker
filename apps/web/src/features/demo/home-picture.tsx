@@ -25,11 +25,11 @@ export function DemoHomeView({ all, spaceId = 'privatno', onChange, entry, seeAl
           onChange={onChange && ((id) => onChange(id as DemoSpaceId))}
           peeks={Object.fromEntries(demoSpaces.map(({ id }) => [id, <Km key={id} amount={summaryOf(inSpace(all, id)).month} />]))}
         >
-          <SpaceCard space={demoSpaces.find(({ id }) => id === spaceId)!} month={bs.months[11]!} spent={totals.month} categories={totals.categories} />
+          <SpaceCard space={demoSpaces.find(({ id }) => id === spaceId)!} month={bs.months[11]!} spent={totals.month} categories={totals.selected.categories} />
         </SpaceCards>
       }
       entry={entry}
-      tiles={<Tiles totals={totals} />}
+      tiles={<Tiles totals={{ ...totals, largest: totals.selected.categories[0] }} />}
     >
       <HomeSection title={bs.home.latest} action={seeAll}>
         <ul>
@@ -46,7 +46,7 @@ export function DemoHomeView({ all, spaceId = 'privatno', onChange, entry, seeAl
       </HomeSection>
       <HomeSection title={bs.expenses.byCategory}>
         <div className="pt-3">
-          <CategoryBars categories={totals.categories} total={totals.month} />
+          <CategoryBars categories={totals.selected.categories} total={totals.month} />
         </div>
       </HomeSection>
     </HomeView>

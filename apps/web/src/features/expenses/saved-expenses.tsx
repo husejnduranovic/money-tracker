@@ -1,6 +1,6 @@
 'use client';
 
-import { formatKm, monthOf, summarySchema, type Expense, type SpaceSummary } from '@money-tracker/shared';
+import { cleanName, formatKm, monthOf, summarySchema, type Expense, type SpaceSummary } from '@money-tracker/shared';
 import type { ReactNode } from 'react';
 import useSWR from 'swr';
 import { spaceName } from '@/features/session/session';
@@ -19,7 +19,7 @@ export function SavedExpenses({ expenses, space, children }: { expenses: Expense
   const added = data ? sum(expenses.filter(({ date }) => monthOf(date) === data.selected.month)) : 0;
   return (
     <SavedCard
-      items={expenses.map(({ item }) => item).join(', ')}
+      items={expenses.map(({ item }) => cleanName(item)).join(', ')}
       total={formatKm(sum(expenses))}
       space={space ? spaceName(space) : ''}
       month={data ? { from: Math.max(0, data.month - added), to: data.month } : error || !space ? 'failed' : undefined}

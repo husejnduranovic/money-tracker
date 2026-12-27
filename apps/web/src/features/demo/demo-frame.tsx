@@ -18,7 +18,7 @@ export const DEMO_LINKS = { home: '/demo', expenses: '/demo/troskovi', add: '/de
 const action = 'flex h-control shrink-0 items-center gap-2 rounded-full px-3 font-medium outline-none hover:bg-note-text/10 focus-visible:ring-3 focus-visible:ring-ring';
 
 /** A screen of the demo: the frame of the app with a mark that never goes away. */
-export function DemoFrame({ current, title, detail, children }: { current: AppPage; title: string; detail?: string; children: ReactNode }) {
+export function DemoFrame({ current, title, detail, children }: { current: AppPage; /** A page with its own header has none. */ title?: string; detail?: string; children: ReactNode }) {
   const { changed, reset, spaceId, openSpace } = useDemo();
   return (
     <AppFrame
@@ -52,10 +52,12 @@ export function DemoFrame({ current, title, detail, children }: { current: AppPa
     >
       {/* On "Dodaj trošak" the title stands over the single column. */}
       <div className={current === 'add' ? 'mx-auto max-w-[560px]' : ''}>
-        <ScreenHeader title={title} detail={detail}>
-          <SpaceList spaces={demoSpaces} currentId={spaceId} onChange={(id) => openSpace(id as DemoSpaceId)} />
-        </ScreenHeader>
-        <div className="pt-3">{children}</div>
+        {title && (
+          <ScreenHeader title={title} detail={detail}>
+            <SpaceList spaces={demoSpaces} currentId={spaceId} onChange={(id) => openSpace(id as DemoSpaceId)} />
+          </ScreenHeader>
+        )}
+        {children}
       </div>
       {/* The side navigation has this on a computer. */}
       <div className="mt-10 flex flex-col items-center gap-4 rounded-[1.75rem] border border-sage/15 bg-sage/[0.05] p-5 text-center md:flex-row md:justify-between md:text-left lg:hidden">

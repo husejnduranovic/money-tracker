@@ -64,6 +64,16 @@ export function monthRange(month: string): { from: string; before: string } {
   return { from: `${month}-01`, before: `${addMonths(month, 1)}-01` };
 }
 
+/** "2026-12" -> 31 */
+export function daysInMonth(month: string): number {
+  return Number(addDays(monthRange(month).before, -1).slice(8));
+}
+
+/** From one day to another, both included. */
+export function countDays(from: string, to: string): number {
+  return Math.round((toUtc(to).getTime() - toUtc(from).getTime()) / 86_400_000) + 1;
+}
+
 /** "2026-12-24" -> "24.12.2026." */
 export function formatDate(date: string): string {
   const [year, month, day] = date.split('-');

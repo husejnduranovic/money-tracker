@@ -47,8 +47,8 @@ describe('the export', () => {
     expect(response.headers['content-disposition']).toMatch(/^attachment; filename="?troskovi-.+\.csv"?$/);
     expect(response.text.replace('\uFEFF', '').split('\r\n')).toEqual([
       'Datum;Prostor;Stavka;Kategorija;Iznos (KM);Uneseni iznos;Unesena valuta',
-      "05.01.2026.;Privatno;'=1+1;Piće;29,34;15,00;EUR",
-      '06.01.2026.;"Stan; ""naš""";Čaj;Piće;1234,50;1234,50;KM',
+      "05.01.2026.;Privatno;'=1+1;Kafa i piće;29,34;15,00;EUR",
+      '06.01.2026.;"Stan; ""naš""";Čaj;Kafa i piće;1234,50;1234,50;KM',
       '',
     ]);
   });
