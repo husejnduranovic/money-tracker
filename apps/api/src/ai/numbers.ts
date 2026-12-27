@@ -346,7 +346,7 @@ export interface Span {
   start: number;
   end: number;
 }
-const overlap = (a: Span, b: Span) => a.start < b.end && a.end > b.start;
+export const overlap = (a: Span, b: Span) => a.start < b.end && a.end > b.start;
 
 /** Where the message says this amount in the quoted words. Without such a place there is a problem. */
 export function findAmount(
@@ -428,7 +428,7 @@ export interface SaidNumbers {
 type Place = Span & { values: number[] };
 
 /** The ways to read a place, in thousandths. "0,350" has three decimals, which an amount never has. */
-function readingsOf(text: string, { start, end, values }: Place): number[] {
+export function readingsOf(text: string, { start, end, values }: Place): number[] {
   const decimals = /^(\d+)[.,](\d{3})$/.exec(text.slice(start, end));
   return [...values.map((value) => value * 10), ...(decimals ? [Number(decimals[1]! + decimals[2]!)] : [])];
 }
@@ -438,12 +438,17 @@ function findDates(text: string, days: SaidNumbers['day'][]): Span[] {
   const written = [...text.matchAll(/(?<![\d.,])(\d{1,2})\. ?(\d{1,2})\.(?: ?20\d\d(?!\d))?/g)].filter(
     ([, day, month]) => Number(day) >= 1 && Number(day) <= 31 && Number(month) >= 1 && Number(month) <= 12,
   );
-  const said = days.flatMap(({ day, month }) =>
-    day === null || month === null
-      ? []
-      : [...text.matchAll(new RegExp(`(?<![\\d.,])0?${day}[./-] ?0?${month}(?!\\d)(?:[./-] ?(?:20)?\\d\\d(?!\\d))?`, 'g'))],
-  );
-  return [...written, ...said].map(({ 0: match, index }) => ({ start: index, end: index + match.length }));
+  return [
+    ...written.map(({ 0: match, index }) => ({ start: index, end: index + match.length })),
+    ...days.flatMap((day) => findDate(text, day)),
+  ];
+}
+
+/** Every place where this date is written in numbers. */
+export function findDate(text: string, { day, month }: SaidNumbers['day']): Span[] {
+  if (day === null || month === null) return [];
+  const date = new RegExp(`(?<![\\d.,])0?${day}[./-] ?0?${month}(?!\\d)(?:[./-] ?(?:20)?\\d\\d(?!\\d))?`, 'g');
+  return [...text.matchAll(date)].map(({ 0: match, index }) => ({ start: index, end: index + match.length }));
 }
 
 /**

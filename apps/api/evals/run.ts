@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import Anthropic, { APIError } from '@anthropic-ai/sdk';
 import type { SuggestedExpense } from '@money-tracker/shared';
 import { createAnthropic } from '../src/ai/anthropic.js';
+import { autoSaveBlockers, BLOCKERS, type Blocker } from '../src/ai/auto-save.js';
 import { extractText, ExtractionFailed, type CallReport } from '../src/ai/extract-text.js';
 import { costInMicroUsd } from '../src/ai/models.js';
 import { TEXT_PROMPT } from '../src/ai/text-prompt.js';
@@ -57,6 +58,10 @@ interface Outcome {
   extra: number;
   missing: number;
   correct: boolean;
+  /** Why the preview would open if auto-save were on. Null when there is nothing to save. */
+  blockers: Blocker[] | null;
+  /** What Claude wrote, so that a rule can be tried again on it without paying. */
+  answers: string[];
 }
 
 interface Summary {
@@ -122,10 +127,11 @@ async function run(addCost: (microUsd: number) => number): Promise<void> {
   // Shows what our check refused, also when the second try repaired it. Otherwise we wouldn't see
   // whether the check is too strict.
   const refused: string[] = [];
-  const watch = (text: string): Pick<typeof client, 'messages'> => {
+  const watch = (text: string, answers: string[]): Pick<typeof client, 'messages'> => {
     const create = async (request: Anthropic.MessageCreateParamsNonStreaming, options?: Anthropic.RequestOptions) => {
       const answer = await client.messages.create(request, options);
       const written = answer.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
+      answers.push(written);
       const { problems } = readTextAnswer(written, text);
       if (problems.length > 0) refused.push(`"${text}"\n    ${problems.join('\n    ')}\n    answer: ${written}`);
       return answer;
@@ -139,8 +145,9 @@ async function run(addCost: (microUsd: number) => number): Promise<void> {
     for (let next = waiting.shift(); next; next = waiting.shift()) {
       const [index, sentence] = next;
       let got: SuggestedExpense[] | null = null;
+      const answers: string[] = [];
       try {
-        ({ expenses: got } = await extractText({ client: watch(sentence.text), model, effort, text: sentence.text, today: EVAL_TODAY, startCall }));
+        ({ expenses: got } = await extractText({ client: watch(sentence.text, answers), model, effort, text: sentence.text, today: EVAL_TODAY, startCall }));
       } catch (error) {
         if (!(error instanceof ExtractionFailed)) throw error;
         // A wrong key or an empty account fails for every sentence. Without this the result would be
@@ -152,7 +159,8 @@ async function run(addCost: (microUsd: number) => number): Promise<void> {
         if (cause) console.error(`"${sentence.text}": ${String(cause)}`);
       }
       const result = score(sentence, got ?? []);
-      outcomes[index] = { sentence, got, ...result, correct: got !== null && result.correct };
+      const correct = got !== null && result.correct;
+      outcomes[index] = { sentence, got, ...result, correct, blockers: got && blockersFor(sentence.text, answers), answers };
     }
   }
   // When one stops, no new calls start, but the open ones finish, so that their real cost is known.
@@ -164,6 +172,7 @@ async function run(addCost: (microUsd: number) => number): Promise<void> {
   for (const result of results) if (result.status === 'rejected') throw result.reason;
 
   showMistakes(outcomes);
+  showAutoSave(outcomes);
   console.log(`\n${refused.length} answers our check refused${refused.map((one) => `\n  ${one}`).join('')}`);
   const prompt = createHash('sha256').update(TEXT_PROMPT).digest('hex').slice(0, 8);
   const summary = summarize(outcomes, { model, effort, prompt, costMicroUsd: addCost(0) });
@@ -172,6 +181,44 @@ async function run(addCost: (microUsd: number) => number): Promise<void> {
   const file = `${resultsFolder}${new Date().toISOString().replaceAll(':', '-')}.json`;
   writeFileSync(file, JSON.stringify({ summary, outcomes, refused }, null, 2));
   console.log(`Saved in ${file}`);
+}
+
+/** Auto-save is off in the app. This only shows what it would do. */
+function blockersFor(text: string, answers: string[]): Blocker[] | null {
+  // With more than one answer, the last one says enough: "corrected" stops it anyway.
+  const answer = readTextAnswer(answers.at(-1) ?? '', text);
+  if (!answer.expenses) return ['corrected'];
+  if (answer.expenses.length === 0) return null;
+  return autoSaveBlockers(text, answer, { corrected: answers.length > 1, today: EVAL_TODAY });
+}
+
+function showAutoSave(outcomes: Outcome[]): void {
+  console.log('\nAuto-save (off in the app, this is what it would do)');
+  const groups = { 'invented and brief': false, real: true };
+  for (const [name, isReal] of Object.entries(groups)) {
+    const group = outcomes.filter(({ sentence }) => (sentence.origin === 'real') === isReal);
+    if (group.length === 0) continue;
+    const saved = group.filter(({ blockers }) => blockers?.length === 0);
+    const wrong = saved.filter(({ correct }) => !correct);
+    console.log(`  ${name}: ${saved.length} of ${group.length} sentences saved without a preview, ${wrong.length} of them wrong (target 0)`);
+    for (const { sentence } of wrong) console.log(`    WRONG: "${sentence.text}"`);
+    const blocked = group.flatMap(({ blockers }) => (blockers?.length ? [blockers] : []));
+    const rows = Object.entries(BLOCKERS).map(([key, reason]) => {
+      const having = blocked.filter((list) => list.includes(key as Blocker));
+      return { reason, all: having.length, only: having.filter((list) => list.length === 1).length };
+    });
+    for (const { reason, all, only } of rows.filter(({ all }) => all > 0).sort((a, b) => b.all - a.all)) {
+      console.log(`    ${String(all).padStart(3)} blocked, ${only} by this alone: ${reason}`);
+    }
+  }
+  // The owner's rule: a corrected answer with fewer expenses never wins. How often does that matter?
+  const count = (sentence: Sentence, answer: string) => readTextAnswer(answer, sentence.text).expenses?.length ?? 0;
+  const shorter = outcomes.filter(({ sentence, answers }) => {
+    const [first, second] = answers;
+    return first !== undefined && second !== undefined && count(sentence, second) > 0 && count(sentence, second) < count(sentence, first);
+  });
+  console.log(`  A corrected answer lost only because it had fewer expenses: ${shorter.length}`);
+  for (const { sentence } of shorter) console.log(`    "${sentence.text}"`);
 }
 
 type Answers = Pick<Outcome, 'sentence' | 'got'>[];

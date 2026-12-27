@@ -85,7 +85,7 @@ Two more checks came from the first evals. If an expense has no amount but your 
 
 Found in the last review of phase 3. Nothing wrong is saved unseen today, because the preview always opens.
 
-**Must be solved before auto-save is turned on**, because each of these could let it save an incomplete or wrong list:
+**Must be solved before auto-save is turned on**, because each of these could let it save an incomplete or wrong list. The auto-save rules already stop the examples below; the evals have to show if that is enough:
 
 1. **A lost expense without a notice.** If Claude leaves out an expense, the preview should show its number as unused. Sometimes it doesn't:
    - "prije 3 dana gorivo 60, sok 3 danas": the 3 of the juice is taken for a number of days.
@@ -143,6 +143,12 @@ Remove-Item Env:AI_TEXT_MODEL, Env:EVAL_MAX_USD
 ```
 
 Sonnet costs about 20 times more than Haiku. A run stops at $0.10 unless `EVAL_MAX_USD` says otherwise.
+
+### Auto-save, still turned off
+
+Auto-save would save simple sentences without a preview. It is **off**: the app always opens the preview. The rules are already written in `apps/api/src/ai/auto-save.ts`, but only the evals use them. A run shows how many sentences would be saved, how many of those would be wrong (the target is 0), and which rule opens the preview most often. It also counts how often a corrected answer lost only because it had fewer expenses.
+
+These rules are stricter than the notice in the preview. A number is explained only by the exact place where it stands: "2 kafe" explains its 2, but not the 2 in "sok 2". All sentences under "Known problems" that hide a lost expense, or count one price twice, open the preview here, and they are tests.
 
 ### Results
 
