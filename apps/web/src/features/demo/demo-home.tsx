@@ -19,8 +19,8 @@ export function DemoHome() {
         spaceId={spaceId}
         onChange={openSpace}
         entry={
-          <Link href={DEMO_LINKS.add} aria-label={bs.nav.add} className="group block rounded-[1.75rem] outline-none focus-visible:ring-3 focus-visible:ring-ring">
-            <ComposerPicture className="group-hover:border-mint/50">{site.app.placeholder}</ComposerPicture>
+          <Link href={DEMO_LINKS.add} aria-label={bs.nav.add} className="group flex flex-col rounded-[1.75rem] outline-none focus-visible:ring-3 focus-visible:ring-ring">
+            <ComposerPicture className="grow group-hover:border-mint/50">{site.app.placeholder}</ComposerPicture>
           </Link>
         }
         seeAll={

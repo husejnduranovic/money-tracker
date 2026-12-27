@@ -73,6 +73,7 @@ Some pairs look close to a colour-blind person, so a category colour never stand
 
 - Pages are at most 1200 px wide, with 16 px at the sides on a phone and 32 px from 768 px. Between sections 64 / 144 px.
 - Corners: large cards 28 px (`.panel`), pastel and glass cards 28 px, tiles 24 px, rows inside a pastel card 20 px, pieces in pictures 18 px (`.piece`), fields 12 px. Buttons are pills on the public pages.
+- The focused button is never behind the bar at the bottom (`.bottom-bar` with `scroll-padding` in `theme.css`).
 - Everything you can tap is at least 44 px high (`h-control`); the main buttons are 52 to 56 px. A `Chip` looks smaller, but its touch area is 44 px.
 
 ## Public pages on a phone
@@ -127,7 +128,7 @@ Icons are from lucide only.
 
 ## Movement
 
-- Parts of a page rise a little when they come into view (`.reveal`), bars grow (`.grow`), the top picture types its sentence once, the strip and the circling icons move slowly and have a pause button.
+- Parts of a page rise a little when they come into view (`.reveal`), bars rise (`.bars-rise`), the top picture types its sentence once, the strip and the circling icons move slowly and have a pause button.
 - All of it is inside `prefers-reduced-motion: no-preference`. When people turn movement off, or in an old browser, everything simply stands in its final state. So content never depends on movement.
 - A parent of `.reveal` uses `overflow-clip`, not `overflow-hidden`, otherwise the movement doesn't start.
 
@@ -154,6 +155,10 @@ Icons are from lucide only.
 **Reviews:** when there are real ones, write them into `site.home.reviews` in `bs.ts` in place of the placeholders and use `<PublicHome reviews />` on the site.
 
 **Drafts:** when a lawyer has approved Privatnost and Uslovi, remove the mark "Nacrt" and change `site.login.agree`, which now says they are drafts, back to "Nastavkom prihvataš Uslove".
+
+## Checking a screen
+
+`.claude/skills/ui-ux-pro-max` is a checklist from the internet, for checking finished screens only. This file always wins over it.
 
 ## Screens still to do
 

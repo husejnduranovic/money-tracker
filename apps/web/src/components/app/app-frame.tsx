@@ -27,7 +27,7 @@ export function AppFrame({
         {banner}
         <main className="mx-auto max-w-[1240px] px-4 pb-32 md:px-8 lg:pb-12">{children}</main>
       </div>
-      <BottomNav pages={pages} current={current} links={links} className="fixed inset-x-0 bottom-0 z-30 lg:hidden" />
+      <BottomNav pages={pages} current={current} links={links} className="bottom-bar fixed inset-x-0 bottom-0 z-30 lg:hidden" />
     </div>
   );
 }

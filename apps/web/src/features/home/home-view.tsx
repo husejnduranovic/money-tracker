@@ -11,7 +11,8 @@ export function HomeView({ cards, entry, tiles, children }: { cards: ReactNode; 
     <div className="@container">
       <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-12 @2xl:gap-5 @5xl:grid-rows-[auto_1fr]">
         <div className="min-w-0 @2xl:col-span-6 @5xl:col-span-5 @5xl:row-span-2">{cards}</div>
-        <div className="min-w-0 @2xl:col-span-6 @5xl:col-span-7">{entry}</div>
+        {/* The field takes all the room beside the cards. */}
+        <div className="flex min-w-0 flex-col *:first:grow @2xl:col-span-6 @5xl:col-span-7">{entry}</div>
         {tiles && <div className="min-w-0 @2xl:col-span-12 @5xl:col-span-7 @5xl:*:h-full">{tiles}</div>}
         {children}
       </div>

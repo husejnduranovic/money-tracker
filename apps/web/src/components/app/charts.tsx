@@ -9,7 +9,7 @@ export function MonthBars({ months, className }: { months: { month: number; amou
   const largest = Math.max(...months.map(({ amount }) => amount));
   return (
     <div role="img" aria-label={`${site.app.monthsLabel}: ${months.map(({ month, amount }) => `${bs.months[month]} ${formatKm(amount)}`).join(', ')}`}>
-      <div className={cn('grow flex h-44 items-end justify-between gap-2 border-b', className)}>
+      <div className={cn('bars-rise flex h-44 items-end justify-between gap-2 border-b', className)}>
         {months.map(({ month, amount }, index) => (
           <div key={month} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
             <span className={cn('text-[11px] tabular-nums sm:text-xs', index === months.length - 1 ? 'font-medium text-foreground' : 'text-muted-foreground')}>{short(amount)}</span>

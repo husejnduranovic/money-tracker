@@ -8,7 +8,7 @@ export function ComposerPicture({ children, filled = false, small = false, class
   return (
     <span className={cn('glass flex flex-col p-2 text-left', className)}>
       <span className={cn('px-3.5 pt-2.5 text-muted-foreground', small ? 'text-[13px]' : 'text-[15px]')}>{bs.add.text}</span>
-      <span className={cn('block px-3.5 pt-1.5 pb-2 tracking-[-0.01em]', small ? 'min-h-10 text-[17px] leading-7' : 'min-h-12 text-xl leading-8 md:text-[1.375rem]', !filled && 'text-muted-foreground')}>{children}</span>
+      <span className={cn('block grow px-3.5 pt-1.5 pb-2 tracking-[-0.01em]', small ? 'min-h-10 text-[17px] leading-7' : 'min-h-12 text-xl leading-8 md:text-[1.375rem]', !filled && 'text-muted-foreground')}>{children}</span>
       <span className={cn('ml-auto grid place-items-center rounded-full', small ? 'size-10' : 'size-12', filled ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground')}>
         <ArrowUp className="size-5.5" strokeWidth={2.4} aria-hidden />
       </span>

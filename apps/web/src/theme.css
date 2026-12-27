@@ -278,9 +278,9 @@
             animation-timeline: view();
             animation-range: entry 0% entry 200px;
         }
-        .grow > * {
+        .bars-rise > * {
             transform-origin: bottom;
-            animation: grow linear both;
+            animation: bars-rise linear both;
             animation-timeline: view();
             animation-range: entry 20% entry 260px;
         }
@@ -298,7 +298,7 @@
 @keyframes settle { from { opacity: 0; transform: scale(0.6); } }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes reveal { from { opacity: 0.15; transform: translateY(28px); } }
-@keyframes grow { from { transform: scaleY(0.1); } }
+@keyframes bars-rise { from { transform: scaleY(0.1); } }
 
 @layer base {
   * {
@@ -309,5 +309,9 @@
     }
   html {
     @apply font-sans;
+    }
+  /* The focused button never ends up behind the bar at the bottom or the note of the demo at the top. */
+  html:has(.bottom-bar) {
+    scroll-padding-block: 4.5rem 7rem;
     }
 }

@@ -93,7 +93,7 @@ export function Composer({
       <label htmlFor={id} className="px-3.5 pt-2.5 text-[15px] text-muted-foreground">
         {label}
       </label>
-      <div className="relative">
+      <div className="relative flex grow flex-col">
         <textarea
           ref={fieldRef}
           id={id}
@@ -113,7 +113,7 @@ export function Composer({
           }}
           className={cn(
             compact ? 'min-h-12' : 'min-h-[5.25rem]',
-            'field-sizing-content block max-h-72 w-full resize-none bg-transparent px-3.5 pt-1.5 pb-2 text-xl leading-8 tracking-[-0.01em] outline-none placeholder:text-muted-foreground md:text-[1.375rem]',
+            'field-sizing-content block max-h-72 w-full grow resize-none bg-transparent px-3.5 pt-1.5 pb-2 text-xl leading-8 tracking-[-0.01em] outline-none placeholder:text-muted-foreground md:text-[1.375rem]',
           )}
         />
         {caret && (
