@@ -3,9 +3,12 @@
 //   npm run eval        runs it, and compares the result with the run before
 // Your own sentences go in evals/private/real.json, in the same format as sentences.json. That
 // folder is ignored by git. The results are saved there too, because they contain the sentences.
+// Real sentences are counted apart and only check the result. Never change the prompt because of them:
+// then they would no longer show how the AI does on sentences it wasn't prepared for.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { APIError } from '@anthropic-ai/sdk';
 import type { SuggestedExpense } from '@money-tracker/shared';
 import { createAnthropic } from '../src/ai/anthropic.js';
 import { extractText, ExtractionFailed, type CallReport } from '../src/ai/extract-text.js';
@@ -14,7 +17,8 @@ import { TEXT_PROMPT } from '../src/ai/text-prompt.js';
 import { env } from '../src/env.js';
 import { EVAL_TODAY, FIELDS, score, sentencesSchema, type Field, type Sentence } from './score.js';
 
-const MAX_COST_USD = 0.5; // one run stops here, whatever happens
+/** One run stops here, whatever happens. Change it for one run with $env:EVAL_MAX_USD. */
+const MAX_COST_USD = Number(process.env.EVAL_MAX_USD ?? 0.5);
 const AT_ONCE = 5;
 
 // Guesses for the cost shown before a run. Corrected after the first real run.
@@ -51,6 +55,8 @@ interface Summary {
   prompt: string;
   sentences: number;
   percent: Record<string, number>;
+  /** The same for real sentences only. */
+  real?: Record<string, number>;
   costMicroUsd: number;
 }
 
@@ -63,7 +69,12 @@ console.log(`Model ${model}, effort ${effort}`);
 const estimate = costInMicroUsd(model, TOKENS_PER_CALL.input, TOKENS_PER_CALL.output) * sentences.length;
 console.log(`Expected cost about ${usd(estimate)}. The run stops before it passes $${MAX_COST_USD}.`);
 
-if (!process.argv.includes('--cost')) await run();
+if (!process.argv.includes('--cost')) {
+  await run().catch((error: unknown) => {
+    console.error(`\nThe run stopped and nothing was saved. ${String(error)}`);
+    process.exit(1);
+  });
+}
 
 async function run(): Promise<void> {
   const client = createAnthropic();
@@ -92,7 +103,13 @@ async function run(): Promise<void> {
         got = await extractText({ client: client!, model, effort, text: sentence.text, today: EVAL_TODAY, startCall });
       } catch (error) {
         if (!(error instanceof ExtractionFailed)) throw error;
-        if (error.cause) console.error(`"${sentence.text}": ${String(error.cause)}`);
+        // A wrong key or an empty account fails for every sentence. Without this the result would be
+        // 0%, which says nothing about the AI.
+        const { cause } = error;
+        if (cause instanceof APIError && cause.status && cause.status < 500 && cause.status !== 429) {
+          throw new Error(`Claude refused the request, so nothing was measured: ${cause.message}`);
+        }
+        if (cause) console.error(`"${sentence.text}": ${String(cause)}`);
       }
       const result = score(sentence, got ?? []);
       outcomes[index] = { sentence, got, ...result, correct: got !== null && result.correct };
@@ -111,12 +128,27 @@ async function run(): Promise<void> {
 }
 
 function summarize(outcomes: Outcome[], costMicroUsd: number): Summary {
+  const isReal = ({ sentence }: Outcome) => sentence.origin === 'real';
+  const real = outcomes.filter(isReal);
+  const percent = accuracy(outcomes.filter((outcome) => !isReal(outcome)));
+  const prompt = createHash('sha256').update(TEXT_PROMPT).digest('hex').slice(0, 8);
+  return {
+    model,
+    effort,
+    prompt,
+    sentences: outcomes.length,
+    percent,
+    real: real.length > 0 ? accuracy(real) : undefined,
+    costMicroUsd,
+  };
+}
+
+function accuracy(outcomes: Outcome[]): Record<string, number> {
   const share = (list: boolean[]) => Math.round((1000 * list.filter(Boolean).length) / list.length) / 10;
   const rows = outcomes.flatMap((outcome) => outcome.rows);
   const percent: Record<string, number> = { 'whole sentence': share(outcomes.map(({ correct }) => correct)) };
   for (const field of FIELDS) percent[field] = share(rows.map((row) => row[field]));
-  const prompt = createHash('sha256').update(TEXT_PROMPT).digest('hex').slice(0, 8);
-  return { model, effort, prompt, sentences: outcomes.length, percent, costMicroUsd };
+  return percent;
 }
 
 function previous(): Summary | null {
@@ -145,11 +177,19 @@ function showSummary(now: Summary, before: Summary | null): void {
     `${model}, effort ${effort}, prompt ${prompt}, ${sentences} sentences`;
   console.log(`\nNow:    ${name(now)}`);
   if (before) console.log(`Before: ${name(before)}`);
-  for (const [field, value] of Object.entries(now.percent)) {
-    const old = before?.percent[field];
-    console.log(`  ${field.padEnd(15)} ${old === undefined ? '' : `${old}% -> `}${value}%`);
+  showPercent(now.percent, before?.percent);
+  if (now.real) {
+    console.log('Real sentences, only to check:');
+    showPercent(now.real, before?.real);
   }
   console.log(`  ${'cost'.padEnd(15)} ${before ? `${usd(before.costMicroUsd)} -> ` : ''}${usd(now.costMicroUsd)}`);
+}
+
+function showPercent(now: Record<string, number>, before?: Record<string, number>): void {
+  for (const [field, value] of Object.entries(now)) {
+    const old = before?.[field];
+    console.log(`  ${field.padEnd(15)} ${old === undefined ? '' : `${old}% -> `}${value}%`);
+  }
 }
 
 function showCalls(reports: CallReport[]): void {
