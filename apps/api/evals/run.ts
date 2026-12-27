@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import Anthropic, { APIError } from '@anthropic-ai/sdk';
-import type { SuggestedExpense } from '@money-tracker/shared';
+import type { SuggestedExpense, Suggestions } from '@money-tracker/shared';
 import { createAnthropic } from '../src/ai/anthropic.js';
 import { autoSaveBlockers, BLOCKERS, type Blocker } from '../src/ai/auto-save.js';
 import { extractText, ExtractionFailed, type CallReport } from '../src/ai/extract-text.js';
@@ -17,7 +17,7 @@ import { costInMicroUsd } from '../src/ai/models.js';
 import { TEXT_PROMPT } from '../src/ai/text-prompt.js';
 import { env } from '../src/env.js';
 import { readTextAnswer } from '../src/ai/text-answer.js';
-import { accuracy, EVAL_TODAY, FIELDS, score, sentencesSchema, type Accuracy, type Field, type Sentence } from './score.js';
+import { accuracy, FIELDS, score, sentencesSchema, todayOf, type Accuracy, type Field, type Mistake, type Sentence } from './score.js';
 
 /** One run stops here, whatever happens. Change it for one run with $env:EVAL_MAX_USD. */
 const MAX_COST_USD = Number(process.env.EVAL_MAX_USD ?? 0.1);
@@ -58,6 +58,9 @@ interface Outcome {
   extra: number;
   missing: number;
   correct: boolean;
+  mistake: Mistake | null;
+  /** Money that Claude said was received. The app names it and never saves it. */
+  received: Suggestions['received'];
   /** Why the preview would open if auto-save were on. Null when there is nothing to save. */
   blockers: Blocker[] | null;
   /** What Claude wrote, so that a rule can be tried again on it without paying. */
@@ -72,8 +75,9 @@ interface Summary {
   sentences: number;
   /** The first set of sentences that aren't real. */
   main: Accuracy;
-  /** The second set. */
+  /** The sets that were added later. */
   second?: Accuracy;
+  third?: Accuracy;
   real?: Accuracy;
   costMicroUsd: number;
 }
@@ -85,6 +89,10 @@ const sentences = [...load('./sentences.json'), ...real];
 const GROUPS = { first: 'First set', second: 'Second set, invented later', third: 'Third set, about money that was not spent, and shops', real: 'Real sentences, only to check' };
 type Group = keyof typeof GROUPS;
 const groupOf = ({ origin, set }: Sentence): Group => (origin === 'real' ? 'real' : set);
+
+for (const { text, check } of real) {
+  if (check?.length) console.log(`Look at this one first, then delete "check": "${text}"\n  ${check.join('\n  ')}`);
+}
 
 const model = env.AI_TEXT_MODEL;
 const effort = env.AI_TEXT_EFFORT;
@@ -152,9 +160,10 @@ async function run(addCost: (microUsd: number) => number): Promise<void> {
     for (let next = waiting.shift(); next; next = waiting.shift()) {
       const [index, sentence] = next;
       let got: SuggestedExpense[] | null = null;
+      let received: Suggestions['received'] = [];
       const answers: string[] = [];
       try {
-        ({ expenses: got } = await extractText({ client: watch(sentence.text, answers), model, effort, text: sentence.text, today: EVAL_TODAY, startCall }));
+        ({ expenses: got, received } = await extractText({ client: watch(sentence.text, answers), model, effort, text: sentence.text, today: todayOf(sentence), startCall }));
       } catch (error) {
         if (!(error instanceof ExtractionFailed)) throw error;
         // A wrong key or an empty account fails for every sentence. Without this the result would be
@@ -166,8 +175,8 @@ async function run(addCost: (microUsd: number) => number): Promise<void> {
         if (cause) console.error(`"${sentence.text}": ${String(cause)}`);
       }
       const result = score(sentence, got ?? []);
-      const correct = got !== null && result.correct;
-      outcomes[index] = { sentence, got, ...result, correct, blockers: got && blockersFor(sentence.text, answers), answers };
+      const failed = got === null ? { correct: false, mistake: 'money' as const } : {};
+      outcomes[index] = { sentence, got, received, ...result, ...failed, blockers: got && blockersFor(sentence, answers), answers };
     }
   }
   // When one stops, no new calls start, but the open ones finish, so that their real cost is known.
@@ -191,12 +200,13 @@ async function run(addCost: (microUsd: number) => number): Promise<void> {
 }
 
 /** Auto-save is off in the app. This only shows what it would do. */
-function blockersFor(text: string, answers: string[]): Blocker[] | null {
+function blockersFor(sentence: Sentence, answers: string[]): Blocker[] | null {
+  const { text } = sentence;
   // With more than one answer, the last one says enough: "corrected" stops it anyway.
   const answer = readTextAnswer(answers.at(-1) ?? '', text);
   if (!answer.expenses) return ['corrected'];
-  if (answer.expenses.length === 0) return null;
-  return autoSaveBlockers(text, answer, { corrected: answers.length > 1, today: EVAL_TODAY });
+  if (answer.expenses.every(({ money }) => money === 'received')) return null; // nothing to save
+  return autoSaveBlockers(text, answer, { corrected: answers.length > 1, today: todayOf(sentence) });
 }
 
 function showAutoSave(outcomes: Outcome[]): void {
@@ -205,9 +215,11 @@ function showAutoSave(outcomes: Outcome[]): void {
     const group = outcomes.filter(({ sentence }) => groupOf(sentence) === key);
     if (group.length === 0) continue;
     const saved = group.filter(({ blockers }) => blockers?.length === 0);
-    const wrong = saved.filter(({ correct, sentence }) => !correct || sentence.mustOpenPreview);
-    console.log(`  ${name}: ${saved.length} of ${group.length} sentences saved without a preview, ${wrong.length} of them wrong (target 0)`);
+    const wrong = saved.filter(({ mistake, sentence }) => mistake === 'money' || sentence.mustOpenPreview);
+    const small = saved.filter((one) => !wrong.includes(one) && one.mistake === 'small');
+    console.log(`  ${name}: ${saved.length} of ${group.length} sentences saved without a preview, ${wrong.length} of them with a money mistake (target 0), ${small.length} with a small one`);
     for (const { sentence } of wrong) console.log(`    WRONG: "${sentence.text}"${sentence.mustOpenPreview ? ` (must open the preview: ${sentence.mustOpenPreview})` : ''}`);
+    for (const { sentence } of small) console.log(`    small: "${sentence.text}"`);
     for (const { sentence, blockers } of group) {
       if (!sentence.mustOpenPreview || blockers?.length === 0) continue;
       console.log(blockers ? `    opened the preview, as it must: "${sentence.text}" (${blockers.join(', ')})` : `    no expense found, so there was no preview: "${sentence.text}"`);
@@ -246,6 +258,7 @@ function summarize(answers: Answers, about: Pick<Summary, 'model' | 'effort' | '
     sentences: answers.length,
     main: count('first') ?? accuracy([]),
     second: count('second'),
+    third: count('third'),
     real: count('real'),
     costMicroUsd,
   };
@@ -267,9 +280,10 @@ function previous(): Summary | null {
 function showMistakes(outcomes: Outcome[]): void {
   const wrong = outcomes.filter(({ correct }) => !correct);
   const perGroup = countEach(wrong.map(({ sentence }) => groupOf(sentence)));
-  console.log(`\n${wrong.length} sentences with a mistake (${perGroup})`);
-  for (const { sentence, got, rows, extra, missing } of wrong) {
-    console.log(`\n  "${sentence.text}" (${groupOf(sentence)}, ${sentence.origin})`);
+  const kinds = countEach(wrong.flatMap(({ mistake }) => mistake ?? []));
+  console.log(`\n${wrong.length} sentences with a mistake (${perGroup}; ${kinds})`);
+  for (const { sentence, got, received, rows, extra, missing, mistake } of wrong) {
+    console.log(`\n  ${mistake === 'money' ? 'MONEY' : 'small'}: "${sentence.text}" (${groupOf(sentence)}, ${sentence.origin})`);
     if (sentence.openProblem) console.log(`    known open problem: ${sentence.openProblem}`);
     if (!got) {
       console.log('    no usable answer');
@@ -279,7 +293,13 @@ function showMistakes(outcomes: Outcome[]): void {
     console.log(`    wrong: ${[...fields, ...(missing ? [`${missing} missing`] : []), ...(extra ? [`${extra} extra`] : [])].join(', ')}`);
     console.log(`    expected ${JSON.stringify(sentence.expect)}`);
     console.log(`    got      ${JSON.stringify(got)}`);
+    if (received.length > 0) console.log(`    received ${JSON.stringify(received)}`);
   }
+  const text = ({ sentence }: Outcome) => `\n    "${sentence.text}" (${groupOf(sentence)})`;
+  const asked = outcomes.filter(({ got }) => got?.some(({ maybeNotSpent }) => maybeNotSpent));
+  console.log(`\nAsked "is this an expense?" in ${asked.length} sentences${asked.map((one) => `${text(one)}${one.sentence.mayAsk ? '' : ', not needed'}`).join('')}`);
+  const told = outcomes.filter(({ received }) => received.length > 0);
+  console.log(`Said "received money isn't an expense" in ${told.length} sentences${told.map(text).join('')}`);
 }
 
 function showSummary(now: Summary, before: Summary | null): void {
@@ -292,6 +312,10 @@ function showSummary(now: Summary, before: Summary | null): void {
   if (now.second) {
     console.log(`${GROUPS.second}:`);
     showAccuracy(now.second, before?.second);
+  }
+  if (now.third) {
+    console.log(`${GROUPS.third}:`);
+    showAccuracy(now.third, before?.third);
   }
   if (now.real) {
     console.log(`${GROUPS.real}:`);
@@ -307,6 +331,8 @@ function showAccuracy(now: Accuracy, before?: Accuracy): void {
     const old = before?.percent[field];
     line(field, `${value}%`, old === undefined ? undefined : `${old}%`);
   }
+  line('money mistakes', `${now.money} of ${now.sentences} sentences`, before && `${before.money}`);
+  line('only small ones', `${now.small} of ${now.sentences} sentences`, before && `${before.small}`);
   // The percentages are about the expected expenses only, so these two are shown apart.
   line('missing expenses', `${now.missing} of ${now.expected}`, before && `${before.missing} of ${before.expected}`);
   line('extra expenses', `${now.extra}`, before && `${before.extra}`);

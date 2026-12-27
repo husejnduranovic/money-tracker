@@ -44,6 +44,9 @@ export type SaidDay = z.infer<typeof daySchema>;
 
 const answeredExpenseSchema = z.strictObject({
   item: z.string().trim().max(MAX_ITEM_LENGTH).regex(/^\P{Cc}*$/u),
+  money: z
+    .enum(['spent', 'received', 'unclear'])
+    .describe('Whether the person clearly spent this money, received it, or it is not clear'),
   amountText: z.string().nullable().describe('The amount copied exactly from the message, or null'),
   amount: z
     .string()
@@ -66,7 +69,7 @@ export const textAnswerSchema = z.strictObject({
 });
 
 /** Fields with a fixed list of values. The API can return them with other capital letters. */
-const LIST_FIELDS = new Set(['said', 'priceFor', 'currency', 'category']);
+const LIST_FIELDS = new Set(['said', 'money', 'priceFor', 'currency', 'category']);
 
 /** An expense after our checks. When its amount couldn't be confirmed, the amount is empty. */
 export type CheckedExpense = AnsweredExpense & { unconfirmed?: true };
@@ -144,7 +147,8 @@ function check(expenses: AnsweredExpense[], original: string): CheckedAnswer {
 
   // The model sometimes leaves out an amount that is there. It gets one chance to look again. If it
   // still says there is none, that is accepted: the number can be something else, such as a time.
-  if (problems.length === 0 && unusedNumbers.length > 0 && expenses.some(({ amount }) => amount === null)) {
+  const lacksAmount = expenses.some(({ amount, money }) => amount === null && money !== 'received');
+  if (problems.length === 0 && unusedNumbers.length > 0 && lacksAmount) {
     problems.push(
       'An expense has no amount, but the message has a number that is not used. If it is the price of that expense, add it. If not, keep null',
     );

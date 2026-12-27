@@ -4,7 +4,7 @@ import { APIConnectionError, APIConnectionTimeoutError, APIError } from '@anthro
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import type { Suggestions } from '@money-tracker/shared';
 import { costInMicroUsd, type Model } from './models.js';
-import { toSuggestion } from './suggest.js';
+import { toSuggestions } from './suggest.js';
 import { betterAnswer, readTextAnswer, textAnswerSchema, type CheckedAnswer } from './text-answer.js';
 import { TEXT_PROMPT, wrapMessage } from './text-prompt.js';
 
@@ -76,10 +76,7 @@ export async function extractText(options: {
   let corrected = false; // asked to correct an answer
   /** The best answer with the right shape. Amounts we couldn't confirm are already empty in it. */
   let usable: CheckedAnswer | null = null;
-  const suggestions = ({ expenses, unusedNumbers }: CheckedAnswer): Suggestions => ({
-    expenses: expenses.map((said) => toSuggestion(said, today)),
-    unusedNumbers,
-  });
+  const suggestions = (answer: CheckedAnswer) => toSuggestions(answer, today);
 
   for (;;) {
     // No tools and nothing about the user: the model sees only our instructions and this message.

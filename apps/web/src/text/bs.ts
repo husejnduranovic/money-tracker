@@ -114,6 +114,10 @@ export const bs = {
     reading: 'Čitam…',
     readingLong: 'Čitam tekst. Ovo obično traje nekoliko sekundi.',
     nothingFound: 'U ovom tekstu nema troškova. Dopuni ga ili upiši trošak ručno.',
+    /** Money that came to the user. "amounts" is empty when the text doesn't say how much. */
+    received: (amounts: string) => `Primljeni novac nije trošak, pa ga nismo upisali${amounts && `: ${amounts}`}.`,
+    onlyReceived: 'Ako je ovo ipak trošak, upiši ga ručno.',
+    maybeNotSpent: 'Nije jasno je li ovo tvoj trošak. Ako nije, ukloni ga.',
     manual: 'Upiši ručno',
     manualTitle: 'Ručni unos',
     back: 'Nazad na pisanje',

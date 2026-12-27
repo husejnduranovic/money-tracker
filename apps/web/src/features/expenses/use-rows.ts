@@ -11,6 +11,8 @@ export interface ResultRow {
   problems: DraftProblems;
   /** How the amount was calculated. Disappears when the user changes the amount. */
   amountNote?: string;
+  /** It isn't clear that this money was spent, so the row asks. */
+  maybeNotSpent: boolean;
   /** The amount wasn't clear, so the row has a field for it. It stays while the user types. */
   askAmount: boolean;
   /** All fields are shown, not only the summary. */
@@ -20,15 +22,19 @@ export interface ResultRow {
 /** Something other than the amount must be filled in, and only the open row has a field for that. */
 const needsFields = ({ item, category, date, currency }: DraftProblems) => Boolean(item ?? category ?? date ?? currency);
 
+/** "12,50 KM" or "12,50 EUR", as it was said. */
+export const amountIn = (amount: number, currency: SuggestedExpense['currency']) => formatKm(amount).replace('KM', bs.expenses.currencies[currency]);
+
 export function toRow(suggestion: SuggestedExpense, id: number): ResultRow {
-  const { calculation, currency } = suggestion;
-  const price = calculation && formatKm(calculation.price).replace('KM', bs.expenses.currencies[currency]);
+  const { calculation, currency, maybeNotSpent } = suggestion;
+  const price = calculation && amountIn(calculation.price, currency);
   const { draft, problems } = draftOfSuggestion(suggestion);
   return {
     id,
     draft,
     problems,
     amountNote: calculation && price ? bs.add.calculation(calculation.quantity.replace('.', ','), price) : undefined,
+    maybeNotSpent,
     askAmount: problems.amount !== undefined,
     open: needsFields(problems),
   };

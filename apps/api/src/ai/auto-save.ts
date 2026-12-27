@@ -1,4 +1,5 @@
 import { eurCentsToFeninga } from '@money-tracker/shared';
+import { mayNotBeSpent } from './money-words.js';
 import { findAmount, findDate, isPriceOfEach, overlap, readingsOf, readMessage, simplify, type Span } from './numbers.js';
 import { toThousandths } from './quantity.js';
 import { toSuggestion } from './suggest.js';
@@ -22,6 +23,7 @@ export const BLOCKERS = {
   date: 'a date is not clear',
   limit: 'an expense is over 300 KM',
   name: 'an expense has no name',
+  money: "it isn't clear that the money was spent, or the text has a word such as \"vratio\" or \"dao\"",
 } as const;
 export type Blocker = keyof typeof BLOCKERS;
 
@@ -46,7 +48,10 @@ export function autoSaveBlockers(
   if (corrected || problems.length > 0) blockers.add('corrected');
   if (message.numbers.some(({ values, parts }) => values.length !== 1 || parts.length > 0)) blockers.add('ambiguous');
 
-  for (const expense of expenses) {
+  // Two checks that don't depend on each other: what Claude says, and a list of words.
+  if (expenses.some(({ money }) => money !== 'spent') || mayNotBeSpent(original)) blockers.add('money');
+
+  for (const expense of expenses.filter(({ money }) => money !== 'received')) {
     const { amount, currency, date } = toSuggestion(expense, today);
     if (expense.item.trim() === '') blockers.add('name');
     if (date === null) blockers.add('date');

@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleAlert, ChevronRight } from 'lucide-react';
+import { ChevronRight, CircleAlert, CircleHelp } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { BigAmount, Km } from '@/components/app/amount';
 import { CategoryIcon } from '@/components/app/category-icon';
@@ -144,7 +144,7 @@ function Result({
   onToggle: () => void;
   onRemove?: () => void;
 }) {
-  const { draft, problems, amountNote, askAmount, open } = row;
+  const { draft, problems, amountNote, maybeNotSpent, askAmount, open } = row;
   const itemRef = useRef<HTMLLIElement>(null);
   const amount = understoodAmount(draft);
 
@@ -176,7 +176,7 @@ function Result({
   const category = draft.category && bs.categories[draft.category];
   const details = [draft.date && dayWithDate(draft.date, today), amountNote, euros].filter(Boolean);
   return (
-    <li ref={itemRef} tabIndex={-1} className={cn('rounded-[1.25rem] outline-none', askAmount && (problems.amount || !amount) ? 'bg-note ring-1 ring-note-line/60' : 'bg-background')}>
+    <li ref={itemRef} tabIndex={-1} className={cn('rounded-[1.25rem] outline-none', maybeNotSpent || (askAmount && (problems.amount || !amount)) ? 'bg-note ring-1 ring-note-line/60' : 'bg-background')}>
       <button
         type="button"
         data-start
@@ -197,6 +197,17 @@ function Result({
         </span>
         <ChevronRight className="-mr-1 size-5 shrink-0 text-muted-foreground" aria-hidden />
       </button>
+      {maybeNotSpent && (
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3 pb-3">
+          <CircleHelp className="size-[18px] shrink-0 text-note-text" aria-hidden />
+          <p className="min-w-0 flex-[1_1_12rem] text-[0.9375rem] leading-5 font-medium text-note-text">{bs.add.maybeNotSpent}</p>
+          {onRemove && (
+            <Button type="button" variant="ghost" className="ml-auto rounded-full text-note-text" aria-label={bs.add.removeLabel(number)} disabled={busy} onClick={onRemove}>
+              {bs.add.remove}
+            </Button>
+          )}
+        </div>
+      )}
       {askAmount && (
         <div className="flex items-start gap-2.5 px-3 pb-3.5">
           <CircleAlert className={cn('mt-0.5 size-[18px] shrink-0 text-note-text', !problems.amount && amount && 'invisible')} aria-hidden />

@@ -6,9 +6,11 @@ import {
   parseAmount,
   startOfWeek,
   type SuggestedExpense,
+  type Suggestions,
 } from '@money-tracker/shared';
 import { toThousandths } from './quantity.js';
-import type { CheckedExpense, SaidDay } from './text-answer.js';
+import { isFoodShop } from './shops.js';
+import type { CheckedAnswer, CheckedExpense, SaidDay } from './text-answer.js';
 
 // Everything the model must not do: multiplying and working out dates. Plain code, no AI.
 
@@ -85,12 +87,25 @@ export function toSuggestion(said: CheckedExpense, today: string): SuggestedExpe
 
   return {
     item: said.item,
-    category: said.category,
+    category: isFoodShop(said.item) ? 'food' : said.category,
     date: dateOf(said.day, today),
     amount: usable ? amount : null,
     currency: said.currency === 'eur' ? 'EUR' : 'BAM', // no currency means KM
     otherCurrency,
     unconfirmed: said.unconfirmed ?? false,
+    maybeNotSpent: said.money === 'unclear',
     calculation: price !== null && multiplied && usable ? { quantity: said.quantity, price } : null,
+  };
+}
+
+/** The whole answer for the preview. Received money is never an expense: it is only named, so that the user knows. */
+export function toSuggestions({ expenses, unusedNumbers }: CheckedAnswer, today: string): Suggestions {
+  const rows = expenses.map((said) => ({ money: said.money, row: toSuggestion(said, today) }));
+  return {
+    expenses: rows.filter(({ money }) => money !== 'received').map(({ row }) => row),
+    received: rows
+      .filter(({ money }) => money === 'received')
+      .map(({ row: { item, amount, currency } }) => ({ item, amount, currency })),
+    unusedNumbers,
   };
 }

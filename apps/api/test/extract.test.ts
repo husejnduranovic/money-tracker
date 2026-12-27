@@ -74,7 +74,7 @@ it('works out the date in code', async () => {
 it('a message without expenses gives an empty list', async () => {
   create.mockResolvedValueOnce(answer({ expenses: [] }));
   const { status, body } = await extract('danas nisam ništa kupio');
-  expect([status, body]).toEqual([200, { expenses: [], unusedNumbers: [] }]);
+  expect([status, body]).toEqual([200, { expenses: [], received: [], unusedNumbers: [] }]);
 });
 
 describe('an answer that fails our checks', () => {

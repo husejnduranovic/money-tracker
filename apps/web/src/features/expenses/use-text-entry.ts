@@ -13,7 +13,8 @@ const TIMEOUT_MS = 30_000;
 const OPENS_MANUAL_FORM: FailureCode[] = ['ai_failed', 'ai_daily_limit', 'ai_unavailable'];
 
 export type Step =
-  | { name: 'text'; nothingFound?: boolean }
+  /** "nothingFound" is the answer without expenses. It can still say that money was received. */
+  | { name: 'text'; nothingFound?: Suggestions }
   | { name: 'preview'; suggestions: Suggestions }
   | { name: 'manual'; reason?: unknown };
 
@@ -49,7 +50,7 @@ export function useTextEntry() {
         setStep(
           suggestions.expenses.length > 0
             ? { name: 'preview', suggestions }
-            : { name: 'text', nothingFound: true },
+            : { name: 'text', nothingFound: suggestions },
         );
       } catch (failure) {
         if (!OPENS_MANUAL_FORM.includes(failureCode(failure))) throw failure;

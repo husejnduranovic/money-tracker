@@ -9,6 +9,7 @@ export function said(
 ): AnsweredExpense {
   return {
     item: 'kafa',
+    money: 'spent',
     amountText: '3 KM',
     amount: '3',
     priceFor: 'total',

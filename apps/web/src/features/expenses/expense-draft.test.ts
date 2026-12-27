@@ -56,7 +56,8 @@ describe('understoodAmount', () => {
 
 describe('draftOfSuggestion', () => {
   const suggestion: SuggestedExpense = {
-    item: 'gorivo', amount: 6050, currency: 'BAM', category: 'transport', date: today, otherCurrency: false, unconfirmed: false, calculation: null,
+    item: 'gorivo', amount: 6050, currency: 'BAM', category: 'transport', date: today, otherCurrency: false, unconfirmed: false,
+    maybeNotSpent: false, calculation: null,
   };
 
   it('fills the row, ready to save', () => {

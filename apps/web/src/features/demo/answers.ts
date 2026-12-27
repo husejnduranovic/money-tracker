@@ -16,6 +16,7 @@ const said = (item: string, category: SuggestedExpense['category'], amount: numb
   currency: 'BAM',
   otherCurrency: false,
   unconfirmed: false,
+  maybeNotSpent: false,
   calculation: null,
   ...more,
 });

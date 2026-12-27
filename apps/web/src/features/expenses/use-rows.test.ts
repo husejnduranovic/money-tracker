@@ -4,7 +4,7 @@ import { bs } from '@/text/bs';
 import { changeRow, checkRow, toggleRow, toRow } from './use-rows';
 
 const suggestion: SuggestedExpense = {
-  item: '3 piva', category: 'drinks', date: todayInSarajevo(), amount: 1200, currency: 'BAM', otherCurrency: false, unconfirmed: false, calculation: { quantity: '3', price: 400 },
+  item: '3 piva', category: 'drinks', date: todayInSarajevo(), amount: 1200, currency: 'BAM', otherCurrency: false, unconfirmed: false, maybeNotSpent: false, calculation: { quantity: '3', price: 400 },
 };
 
 describe('a row of the preview', () => {

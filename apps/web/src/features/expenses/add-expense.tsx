@@ -10,7 +10,7 @@ import { ErrorMessage } from '@/components/message';
 import { Button } from '@/components/ui/button';
 import { bs } from '@/text/bs';
 import { ManualExpense } from './manual-expense';
-import { Preview } from './preview';
+import { Preview, receivedText } from './preview';
 import { SavedExpenses } from './saved-expenses';
 import { useSpaceChoice } from './space-choice';
 import { useManualExpense } from './use-manual-expense';
@@ -68,7 +68,8 @@ export function AddExpense() {
           <div className="px-3.5">
             <p role="status" className="text-[0.9375rem] leading-6 not-empty:pb-2">
               {entry.busy && bs.add.readingLong}
-              {step.nothingFound && bs.add.nothingFound}
+              {step.nothingFound &&
+                (step.nothingFound.received.length > 0 ? `${receivedText(step.nothingFound)} ${bs.add.onlyReceived}` : bs.add.nothingFound)}
             </p>
             <ErrorMessage error={entry.error} />
             {!entry.busy && !entry.error && !step.nothingFound && (

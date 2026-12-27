@@ -26,7 +26,7 @@ function Pages() {
   );
 }
 
-async function readCoffee(answers: Parameters<typeof fakeApi>[0]) {
+async function readText(answers: Parameters<typeof fakeApi>[0]) {
   const api = fakeApi({ 'GET /me': ANA, 'POST /extract/text': COFFEE, ...answers });
   render(
     <SessionProvider>
@@ -37,11 +37,46 @@ async function readCoffee(answers: Parameters<typeof fakeApi>[0]) {
   );
   fireEvent.change(await screen.findByLabelText(bs.add.text), { target: { value: 'kafa 2' } });
   fireEvent.click(screen.getByRole('button', { name: bs.add.read }));
+  return api;
+}
+async function readCoffee(answers: Parameters<typeof fakeApi>[0]) {
+  const api = await readText(answers);
   await screen.findByRole('heading', { name: bs.add.preview });
   return api;
 }
 const save = () => fireEvent.click(screen.getByRole('button', { name: bs.common.save }));
 const saved = { expenses: [expense(PRIVATE)] };
+
+describe('money that was not spent', () => {
+  const RECEIVED = { item: 'pizza', amount: 2000, currency: 'BAM' as const };
+
+  it('says calmly that received money is not an expense, and keeps the sentence', async () => {
+    await readText({ 'POST /extract/text': { ...COFFEE, expenses: [], received: [RECEIVED] } });
+    expect(await screen.findByText(new RegExp(bs.add.received('20,00 KM').replaceAll('.', '\\.')))).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: bs.add.preview })).toBeNull();
+    expect(screen.getByLabelText<HTMLTextAreaElement>(bs.add.text).value).toBe('kafa 2');
+  });
+
+  it('names it in the preview of the other expenses, and saves only those', async () => {
+    let sent: unknown;
+    await readCoffee({
+      'POST /extract/text': { ...COFFEE, received: [RECEIVED] },
+      [`POST /spaces/${PRIVATE}/expenses`]: (body: unknown) => ((sent = body), saved),
+    });
+    expect(screen.getByText(bs.add.received('20,00 KM'))).toBeTruthy();
+    save();
+    await waitFor(() => expect(sent).toMatchObject({ rows: [{ item: 'Kafa' }] }));
+  });
+
+  it('asks about unclear money, and one touch removes it', async () => {
+    const lent = { ...COFFEE.expenses[0]!, item: 'Mirza', maybeNotSpent: true };
+    await readCoffee({ 'POST /extract/text': { ...COFFEE, expenses: [...COFFEE.expenses, lent] } });
+    expect(screen.getByText(bs.add.maybeNotSpent)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: bs.add.removeLabel(2) }));
+    expect(screen.queryByText(bs.add.maybeNotSpent)).toBeNull();
+    expect(screen.queryByText('Mirza')).toBeNull();
+  });
+});
 
 describe('saving from a sentence', () => {
   it('a slow save never erases a new sentence', async () => {

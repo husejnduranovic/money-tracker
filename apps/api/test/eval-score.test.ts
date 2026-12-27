@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import type { SuggestedExpense } from '@money-tracker/shared';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { accuracy, EVAL_TODAY, score, sentencesSchema } from '../evals/score.js';
 
 // A mistake in the scoring would make the AI look better or worse than it is.
 
 const got = (change: Partial<SuggestedExpense> = {}): SuggestedExpense => ({
-  item: 'Rucak', category: 'food', date: EVAL_TODAY, amount: 1250, currency: 'BAM', otherCurrency: false, unconfirmed: false, calculation: null, ...change,
+  item: 'Rucak', category: 'food', date: EVAL_TODAY, amount: 1250, currency: 'BAM', otherCurrency: false, unconfirmed: false, maybeNotSpent: false, calculation: null, ...change,
 });
 const lunch = { item: 'ručak', amount: '12,50', category: 'food' };
 const [sentence] = sentencesSchema.parse([
@@ -37,6 +37,39 @@ it('notices an invented amount, a missing expense and an extra one', () => {
   expect(score(sentence!, [got()]).rows[1]).toEqual({ item: false, amount: false, currency: false, category: false, date: false });
   expect(score(sentence!, [got(), coffee, got()])).toMatchObject({ extra: 1, correct: false });
   expect(score({ ...sentence!, expect: [] }, [got()]).correct).toBe(false);
+});
+
+describe('money mistakes and small ones', () => {
+  const kind = (change: Partial<SuggestedExpense>) => score(sentence!, [got(change), coffee]).mistake;
+  it.each<[string, Partial<SuggestedExpense>, 'money' | 'small' | null]>([
+    ['nothing wrong', {}, null],
+    ['another form of the word', { item: 'ručka' }, 'small'],
+    ['a category', { category: 'drinks' }, 'small'],
+    ['a name that is something else', { item: 'večera' }, 'money'],
+    ['no name', { item: '' }, 'money'],
+    ['an amount', { amount: 1251 }, 'money'],
+    ['a date', { date: null }, 'money'],
+    ['a currency', { currency: 'EUR' }, 'money'],
+  ])('%s', (_, change, mistake) => expect(kind(change)).toBe(mistake));
+
+  it('a missing expense and an extra one', () => {
+    expect(score(sentence!, [got()]).mistake).toBe('money');
+    expect(score(sentence!, [got(), coffee, got()]).mistake).toBe('money');
+    expect(accuracy([{ sentence: sentence!, got: null }, { sentence: sentence!, got: [got({ item: 'ručka' }), coffee] }])).toMatchObject({ sentences: 2, money: 1, small: 1 });
+  });
+
+  it('asking is right only where it is allowed, and being sure never is', () => {
+    const lent = { ...sentence!, expect: [], mayAsk: 'lent' };
+    expect(score(lent, [got({ maybeNotSpent: true })]).correct).toBe(true);
+    expect(score(lent, [got()]).mistake).toBe('money');
+    expect(score({ ...lent, mayAsk: undefined }, [got({ maybeNotSpent: true })]).mistake).toBe('money');
+  });
+});
+
+it('a sentence marked in the app keeps the day it was written', () => {
+  const [marked] = sentencesSchema.parse([{ origin: 'real', today: '2027-01-05', text: 'x', expect: [lunch] }]);
+  expect(score(marked!, [got({ date: '2027-01-05' })]).correct).toBe(true);
+  expect(score(marked!, [got()]).mistake).toBe('money');
 });
 
 it('counts extra and missing expenses apart from the percentages', () => {

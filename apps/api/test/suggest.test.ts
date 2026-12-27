@@ -59,7 +59,7 @@ describe('a row for the preview', () => {
 
   it('no currency means KM', () => {
     expect(suggest({ currency: 'not_said' })).toEqual({
-      item: 'kafa', category: 'drinks', date: TODAY, amount: 300, currency: 'BAM', otherCurrency: false, unconfirmed: false, calculation: null,
+      item: 'kafa', category: 'drinks', date: TODAY, amount: 300, currency: 'BAM', otherCurrency: false, unconfirmed: false, maybeNotSpent: false, calculation: null,
     });
   });
 
