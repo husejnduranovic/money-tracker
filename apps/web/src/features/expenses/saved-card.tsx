@@ -39,6 +39,7 @@ export function SavedCard({
   total,
   space,
   month,
+  budget,
   children,
 }: {
   items: string;
@@ -46,6 +47,8 @@ export function SavedCard({
   space: string;
   /** Empty while it loads. "failed" hides it: the expense is saved anyway. */
   month?: { from: number; to: number } | 'failed';
+  /** What is left of the budget after this, as one sentence. */
+  budget?: string;
   children?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -66,6 +69,7 @@ export function SavedCard({
           {month ? <MonthTotal {...month} /> : <span className="pulse block h-12 w-48 rounded-xl bg-muted" />}
         </div>
       )}
+      {budget && <p className="fade-in inset mt-4 rounded-[1.125rem] px-4 py-3 text-[1.0625rem] leading-6 font-semibold text-pretty">{budget}</p>}
       {children && <div className="grid gap-2 pt-6 sm:grid-cols-2">{children}</div>}
     </div>
   );

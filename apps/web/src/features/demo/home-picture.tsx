@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Km } from '@/components/app/amount';
 import { SpaceCard, SpaceCards } from '@/components/app/space-cards';
 import { CategoryBars, Tiles } from '@/components/app/tiles';
+import { BudgetPart } from '@/features/budget/budget-part';
 import { ExpenseRow } from '@/features/expenses/expense-row';
 import { HomeSection, HomeView } from '@/features/home/home-view';
 import { bs } from '@/text/bs';
@@ -25,7 +26,7 @@ export function DemoHomeView({ all, spaceId = 'privatno', onChange, entry, seeAl
           onChange={onChange && ((id) => onChange(id as DemoSpaceId))}
           peeks={Object.fromEntries(demoSpaces.map(({ id }) => [id, <Km key={id} amount={summaryOf(inSpace(all, id)).month} />]))}
         >
-          <SpaceCard space={demoSpaces.find(({ id }) => id === spaceId)!} month={bs.months[11]!} spent={totals.month} categories={totals.selected.categories} />
+          <SpaceCard space={demoSpaces.find(({ id }) => id === spaceId)!} month={bs.months[11]!} spent={totals.month} categories={totals.selected.categories} budget={<BudgetPart budget={totals.budget!} today={TODAY} />} />
         </SpaceCards>
       }
       entry={entry}

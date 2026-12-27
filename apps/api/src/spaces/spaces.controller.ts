@@ -4,7 +4,9 @@ import {
   groupInputSchema,
   idSchema,
   leaveGroupSchema,
+  spaceChangeSchema,
   transferGroupSchema,
+  type SpaceChange,
   type SpaceDetails,
   type SpaceSummary,
 } from '@money-tracker/shared';
@@ -33,12 +35,12 @@ export class SpacesController {
   }
 
   @Patch(':id')
-  rename(
+  change(
     @UserId() userId: string,
     @Param('id', { schema: idSchema }) id: string,
-    @Body({ schema: groupInputSchema }) body: z.infer<typeof groupInputSchema>,
+    @Body({ schema: spaceChangeSchema }) body: SpaceChange,
   ): Promise<SpaceSummary> {
-    return this.spaces.rename(id, userId, body.name);
+    return this.spaces.change(id, userId, body);
   }
 
   @Delete(':id')

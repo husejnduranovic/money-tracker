@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { budgetSchema } from './budget.js';
 import { isCalendarDate, todayInSarajevo } from './dates.js';
 import { idSchema } from './id.js';
+import { MAX_AMOUNT } from './money.js';
 import { lineOfText } from './spaces.js';
 
 export const categorySchema = z.enum([
@@ -20,8 +22,6 @@ export const currencySchema = z.enum(['BAM', 'EUR']);
 export type Currency = z.infer<typeof currencySchema>;
 
 export const MAX_ITEM_LENGTH = 120;
-/** 1.000.000,00 in either currency. Stops typing mistakes and keeps the result inside a database integer. */
-export const MAX_AMOUNT = 100_000_000;
 export const EARLIEST_DATE = '2000-01-01';
 
 export const calendarDateSchema = z.string().refine(isCalendarDate);
@@ -130,6 +130,8 @@ export const summarySchema = z.object({
   }),
   /** Six months, up to the selected one. */
   months: z.array(monthAmountSchema),
+  /** Always about the current month. Empty when the space has no budget. */
+  budget: budgetSchema.nullable(),
 });
 export type Summary = z.infer<typeof summarySchema>;
 export type CategoryFigures = Summary['selected']['categories'][number];

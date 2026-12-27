@@ -1,4 +1,4 @@
-import { addDays, formatDate, type Category, type ErrorCode } from '@money-tracker/shared';
+import { addDays, formatDate, formatKm, type Budget, type Category, type ErrorCode } from '@money-tracker/shared';
 
 /** All text shown to users. Bosnian, Latin script, ijekavica, informal "ti". */
 export const bs = {
@@ -103,6 +103,25 @@ export const bs = {
       examples: ['kafa 2', 'gorivo 60', 'jučer ručak 12'],
       examplesLabel: 'Probaj s primjerom',
     },
+  },
+
+  budget: {
+    title: 'Mjesečni budžet',
+    set: 'Postavi mjesečni budžet',
+    change: 'Promijeni budžet',
+    dialogText: (space: string) => `Koliko najviše želiš potrošiti u jednom mjesecu. Važi za: ${space}. Ostavi prazno ako ne želiš budžet.`,
+    amount: 'Iznos u KM',
+    placeholder: 'npr. 1500',
+    problem: 'Upiši iznos veći od nule, npr. 1500, ili ostavi prazno.',
+    left: (amount: string) => `Danas možeš još ${amount}.`,
+    over: (amount: string) => `Danas si ${amount} preko.`,
+    tomorrow: (amount: string) => `Od sutra možeš ${amount} na dan.`,
+    goal: (amount: string) => `Ostalo je još ${amount}, a to je dio za tvoj cilj uštede.`,
+    almost: (amount: string) => `Ostalo je još ${amount} do kraja mjeseca.`,
+    spent: (month: string) => `Budžet za ${month} je potrošen.`,
+    spentBy: (month: string, amount: string) => `Budžet za ${month} je potrošen, ${amount} preko.`,
+    remaining: 'Ostalo',
+    of: 'od',
   },
 
   add: {
@@ -364,6 +383,16 @@ export function expenseCount(count: number): string {
   const teen = count % 100 >= 11 && count % 100 <= 14;
   if (last === 1 && !teen) return `${count} trošak`;
   return `${count} ${last >= 2 && last <= 4 && !teen ? 'troška' : 'troškova'}`;
+}
+
+/** The one sentence about the budget, on Početna and after saving. "today" is a date. */
+export function budgetSentence({ state, goal }: Budget, today: string): string {
+  const text = bs.budget;
+  const month = bs.months[Number(today.slice(5, 7)) - 1]!;
+  if (state.kind === 'left') return text.left(formatKm(state.today));
+  if (state.kind === 'over') return [text.over(formatKm(state.by)), state.tomorrow !== null && text.tomorrow(formatKm(state.tomorrow))].filter(Boolean).join(' ');
+  if (state.kind === 'goal') return (goal > 0 ? text.goal : text.almost)(formatKm(state.left));
+  return state.by === 0 ? text.spent(month) : text.spentBy(month, formatKm(state.by));
 }
 
 /** "1 put", "3 puta", "14 puta", "21 put" */

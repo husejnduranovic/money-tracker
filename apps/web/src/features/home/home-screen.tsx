@@ -9,6 +9,7 @@ import { SpaceCard, SpaceCards, type CardSpace } from '@/components/app/space-ca
 import { CategoryBars, Tiles } from '@/components/app/tiles';
 import { LinkButton } from '@/components/link-button';
 import { ErrorMessage, LoadError, Skeleton } from '@/components/message';
+import { SpaceBudget } from '@/features/budget/space-budget';
 import { useEntryText } from '@/features/expenses/entry-text';
 import { ExpenseRow } from '@/features/expenses/expense-row';
 import { spaceName, useCurrentSpace, useMe } from '@/features/session/session';
@@ -50,7 +51,7 @@ export function HomeScreen() {
               onChange={change}
               peeks={Object.fromEntries(cards.map(({ id }) => [id, <PeekTotal key={id} spaceId={id} />]))}
             >
-              <SpaceCard space={cards.find(({ id }) => id === space.id)!} month={month} spent={data?.month} categories={data?.selected.categories ?? []}>
+              <SpaceCard space={cards.find(({ id }) => id === space.id)!} month={month} spent={data?.month} categories={data?.selected.categories ?? []} budget={data && <SpaceBudget space={space} budget={data.budget} today={today} />}>
                 {failed && <LoadError error={summary.error} retry={() => void Promise.all([summary.mutate(), latest.mutate()])} />}
               </SpaceCard>
             </SpaceCards>

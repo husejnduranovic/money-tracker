@@ -82,6 +82,11 @@ describe('a group', () => {
     expect((await owner.patch(`/spaces/${id}`, { name: ' More 2027 ' })).body.name).toBe('More 2027');
   });
 
+  it.each([{}, { name: 'Dom', ownerId: 'x' }, { monthlyBudget: 0 }, { monthlyBudget: 10.5 }, { monthlyBudget: '100' }, { monthlyBudget: 100_000_001 }])('refuses the change %j', async (change) => {
+    const id = await owner.createGroup();
+    expect((await owner.patch(`/spaces/${id}`, change)).body).toEqual({ error: 'invalid_input' });
+  });
+
   it.each(['', '   ', 'a'.repeat(61), 'dva\nreda'])('refuses the name %j', async (name) => {
     expect((await owner.post('/spaces', { name })).body).toEqual({ error: 'invalid_input' });
   });
@@ -107,6 +112,41 @@ describe('a group', () => {
     for (const user of users) {
       const own = user.id === owner.id ? owner.privateSpaceId : member.privateSpaceId;
       expect(user.currentSpaceId).toBe(own);
+    }
+  });
+});
+
+describe('a budget', () => {
+  const budgetOf = async (user: TestUser, id: string) => (await user.get(`/spaces/${id}/summary`)).body.budget;
+
+  it('is set, changed and removed by the owner, and never touches the name', async () => {
+    const group = await test.createGroupWith(owner, member);
+    for (const id of [owner.privateSpaceId, group]) {
+      expect(await budgetOf(owner, id)).toBeNull();
+      expect((await owner.patch(`/spaces/${id}`, { monthlyBudget: 50_000 })).status).toBe(200);
+      expect(await budgetOf(owner, id)).toMatchObject({ amount: 50_000, spent: 0 });
+      await owner.addExpense(id, { amount: 60_000 });
+      expect(await budgetOf(owner, id)).toMatchObject({ spent: 60_000, state: { kind: 'spent', by: 10_000 } });
+      expect((await owner.patch(`/spaces/${id}`, { monthlyBudget: null })).status).toBe(200);
+      expect(await budgetOf(owner, id)).toBeNull();
+    }
+    expect((await owner.get(`/spaces/${group}`)).body.name).toBe('Porodica');
+  });
+
+  it('of a group is seen by its members, but only the owner changes it', async () => {
+    const id = await test.createGroupWith(owner, member);
+    await owner.patch(`/spaces/${id}`, { monthlyBudget: 50_000 });
+    expect(await budgetOf(member, id)).toMatchObject({ amount: 50_000 });
+    expect((await member.patch(`/spaces/${id}`, { monthlyBudget: 1 })).body).toEqual({ error: 'not_allowed' });
+    expect(await budgetOf(member, id)).toMatchObject({ amount: 50_000 });
+  });
+
+  it('is not seen or changed by a stranger, in a group or in a private space', async () => {
+    for (const id of [owner.privateSpaceId, await test.createGroupWith(owner, member)]) {
+      await owner.patch(`/spaces/${id}`, { monthlyBudget: 50_000 });
+      expect((await third.patch(`/spaces/${id}`, { monthlyBudget: 1 })).body).toEqual({ error: 'not_found' });
+      expect((await third.get(`/spaces/${id}/summary`)).body).toEqual({ error: 'not_found' });
+      expect(await budgetOf(owner, id)).toMatchObject({ amount: 50_000 });
     }
   });
 });

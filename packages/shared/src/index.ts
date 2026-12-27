@@ -1,4 +1,5 @@
 export * from './account.js';
+export * from './budget.js';
 export * from './dates.js';
 export * from './errors.js';
 export * from './expenses.js';

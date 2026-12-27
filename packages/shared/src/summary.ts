@@ -1,3 +1,4 @@
+import { budgetOf } from './budget.js';
 import { addMonths, daysInMonth, monthOf, monthRange, startOfWeek } from './dates.js';
 import type { Category, CategoryMonth, MonthAmount, Summary } from './expenses.js';
 import { divideAmount } from './money.js';
@@ -76,7 +77,7 @@ function expectedTotal(rows: readonly DayTotal[], month: string, today: string, 
  * Everything on Početna and at the top of Troškovi. "rows" must hold the six months up to the selected one, and the
  * current month with the one before it. "first" is the day of the very first expense in this space.
  */
-export function summarize({ rows, largest, first, today, month }: { rows: readonly DayTotal[]; largest: readonly Summary['selected']['largest'][number][]; first: string | null; today: string; month: string }): Summary {
+export function summarize({ rows, largest, first, today, month, budget = null, goal = 0 }: { budget?: number | null; goal?: number; rows: readonly DayTotal[]; largest: readonly Summary['selected']['largest'][number][]; first: string | null; today: string; month: string }): Summary {
   const selected = inMonth(rows, month);
   const days = lastDayOf(month, today);
   const part = partBefore(month, today, first);
@@ -92,10 +93,12 @@ export function summarize({ rows, largest, first, today, month }: { rows: readon
   for (const { date, amount } of selected) perDay[dayOf(date) - 1]! += amount;
 
   const week = startOfWeek(today);
+  const spentToday = sum(rows.filter(({ date }) => date === today));
+  const spentThisMonth = sum(inMonth(rows, monthOf(today)));
   return {
-    today: sum(rows.filter(({ date }) => date === today)),
+    today: spentToday,
     week: sum(rows.filter(({ date }) => date >= week && date <= today)),
-    month: sum(inMonth(rows, monthOf(today))),
+    month: spentThisMonth,
     selected: {
       month,
       total,
@@ -110,6 +113,7 @@ export function summarize({ rows, largest, first, today, month }: { rows: readon
       largest: [...largest].sort((a, b) => b.amount - a.amount || b.date.localeCompare(a.date) || a.id.localeCompare(b.id)).slice(0, LARGEST),
     },
     months: monthsUpTo(rows, month),
+    budget: budget === null ? null : budgetOf({ amount: budget, goal, spent: spentThisMonth, spentToday, today }),
   };
 }
 

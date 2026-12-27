@@ -166,7 +166,9 @@ export function SpaceCards({
         style={{ gridRow: `${behind.length + 1} / -1` }}
         className={cn('pastel relative col-start-1 origin-top-left', toneOf(index), behind.length > 0 && 'in-stack', canSwipe && 'touch-pan-y select-none')}
         onPointerDown={(event) => {
-          if (canSwipe && event.isPrimary && event.button === 0) start.current = { x: event.clientX, pulled: 0 };
+          // A dialog opened from the card is its child for React, but doesn't lie on it.
+          const isOnCard = event.currentTarget.contains(event.target as Node);
+          if (canSwipe && isOnCard && event.isPrimary && event.button === 0) start.current = { x: event.clientX, pulled: 0 };
         }}
         onPointerMove={(event) => {
           if (!start.current || event.buttons === 0) return;
@@ -185,7 +187,7 @@ export function SpaceCards({
 }
 
 /** The front card: the name, how much was spent this month, and a small ring of categories. Empty "spent" is still loading. */
-export function SpaceCard({ space, month, spent, categories, children }: { space: CardSpace; month: string; spent?: number; categories: { category: Category; amount: number }[]; children?: ReactNode }) {
+export function SpaceCard({ space, month, spent, categories, budget, children }: { /** The budget, under the numbers. */ budget?: ReactNode; space: CardSpace; month: string; spent?: number; categories: { category: Category; amount: number }[]; children?: ReactNode }) {
   const Icon = space.type === 'private' ? LockKeyhole : Users;
   const largest = categories[0];
   return (
@@ -215,6 +217,7 @@ export function SpaceCard({ space, month, spent, categories, children }: { space
           <p className="min-h-5 pt-3 text-[0.9375rem] leading-5 text-muted-foreground">
             {spent !== undefined && (largest ? bs.home.mostly(bs.categories[largest.category], percentOf(largest.amount, spent)) : bs.home.nothingYet)}
           </p>
+          {budget}
         </>
       )}
     </div>

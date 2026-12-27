@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import type { SpaceDetails, SpaceSummary } from '@money-tracker/shared';
+import type { SpaceChange, SpaceDetails, SpaceSummary } from '@money-tracker/shared';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Space } from '../generated/prisma/client.js';
 import { ApiError } from '../http/api-error.js';
 import {
   deleteGroup,
+  lockAsOwner,
   lockGroup,
   lockGroupAsOwner,
   removeMember,
@@ -44,10 +45,12 @@ export class SpacesService {
     };
   }
 
-  async rename(spaceId: string, userId: string, name: string): Promise<SpaceSummary> {
+  /** The name of a group, and the budget of any space. Only the owner can change them; members see the budget. */
+  async change(spaceId: string, userId: string, { name, monthlyBudget }: SpaceChange): Promise<SpaceSummary> {
     return this.prisma.$transaction(async (tx) => {
-      await lockGroupAsOwner(tx, spaceId, userId);
-      const space = await tx.space.update({ where: { id: spaceId }, data: { name } });
+      if (name === undefined) await lockAsOwner(tx, spaceId, userId);
+      else await lockGroupAsOwner(tx, spaceId, userId); // a private space has no name
+      const space = await tx.space.update({ where: { id: spaceId }, data: { name, monthlyBudget } }); // Prisma leaves out what is undefined
       return toSpaceSummary(space, userId);
     });
   }

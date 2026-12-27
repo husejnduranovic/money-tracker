@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 import useSWR from 'swr';
 import { spaceName } from '@/features/session/session';
 import { request } from '@/lib/api';
+import { useToday } from '@/lib/use-today';
+import { budgetSentence } from '@/text/bs';
 import { SavedCard } from './saved-card';
 
 /** The message after saving in the real app, with the new total of the month from the API. */
@@ -15,6 +17,7 @@ export function SavedExpenses({ expenses, space, children }: { expenses: Expense
     ([, spaceId]) => request(summarySchema, `/spaces/${spaceId}/summary`),
     { revalidateOnFocus: false },
   );
+  const today = useToday();
   const sum = (list: Expense[]) => list.reduce((all, { amount }) => all + amount, 0);
   const added = data ? sum(expenses.filter(({ date }) => monthOf(date) === data.selected.month)) : 0;
   return (
@@ -23,6 +26,7 @@ export function SavedExpenses({ expenses, space, children }: { expenses: Expense
       total={formatKm(sum(expenses))}
       space={space ? spaceName(space) : ''}
       month={data ? { from: Math.max(0, data.month - added), to: data.month } : error || !space ? 'failed' : undefined}
+      budget={data?.budget ? budgetSentence(data.budget, today) : undefined}
     >
       {children}
     </SavedCard>

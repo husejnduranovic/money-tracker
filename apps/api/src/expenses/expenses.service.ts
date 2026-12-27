@@ -177,7 +177,7 @@ export class ExpensesService {
 
   /** The numbers of Početna and Troškovi. The calculation itself is in packages/shared, the same as for the demo. */
   async summary(spaceId: string, userId: string, requestedMonth?: string): Promise<Summary> {
-    await requireMember(this.prisma, spaceId, userId);
+    const space = await requireMember(this.prisma, spaceId, userId);
     const today = todayInSarajevo();
     const month = requestedMonth ?? monthOf(today);
     const [figures, largest] = await Promise.all([
@@ -189,7 +189,7 @@ export class ExpensesService {
         select: { id: true, item: true, category: true, date: true, amount: true },
       }),
     ]);
-    return summarize({ ...figures, today, month, largest: largest.map((one) => ({ ...one, date: fromDbDate(one.date) })) });
+    return summarize({ ...figures, today, month, budget: space.monthlyBudget, largest: largest.map((one) => ({ ...one, date: fromDbDate(one.date) })) });
   }
 
   /** The page of one category: its numbers and every expense in it this month. */

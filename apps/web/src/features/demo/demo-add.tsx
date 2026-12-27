@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ResultCard } from '@/features/expenses/result-card';
 import { SavedCard } from '@/features/expenses/saved-card';
 import { useRows } from '@/features/expenses/use-rows';
-import { site } from '@/text/bs';
+import { budgetSentence, site } from '@/text/bs';
 import { answers, type Answer } from './answers';
 import { demoSpaces, inSpace, sum, summaryOf, TODAY, type DemoExpense, type DemoSpaceId } from './data';
 import { DEMO_LINKS, DemoFrame } from './demo-frame';
@@ -40,6 +40,7 @@ export function DemoAdd() {
           items={saved.expenses.map(({ item }) => cleanName(item)).join(', ')}
           total={formatKm(sum(saved.expenses))}
           space={demoSpaces.find(({ id }) => id === saved.spaceId)?.name ?? ''}
+          budget={budgetSentence(summaryOf(inSpace(all, saved.spaceId)).budget!, TODAY)}
           month={{ from: saved.before, to: monthOfSpace(saved.spaceId) }}
         >
           <LinkButton href={DEMO_LINKS.home} className="h-13! flex-1 rounded-full text-base">

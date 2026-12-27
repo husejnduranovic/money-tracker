@@ -5,6 +5,9 @@
 const EUR_RATE = 195_583;
 const EUR_RATE_SCALE = 100_000;
 
+/** 1.000.000,00 in either currency. Stops typing mistakes and keeps the result inside a database integer. */
+export const MAX_AMOUNT = 100_000_000;
+
 function assertWholeAmount(value: number): void {
   if (!Number.isSafeInteger(value) || value < 0) {
     throw new RangeError(`Amount must be a whole number, zero or more. Got: ${value}`);

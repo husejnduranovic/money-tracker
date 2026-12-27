@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { idSchema } from './id.js';
+import { MAX_AMOUNT } from './money.js';
 
 /** One line of text: no line breaks or other control characters, no spaces at the ends. */
 export function lineOfText(maxLength: number) {
@@ -15,6 +16,15 @@ export const groupNameSchema = lineOfText(60);
 
 // What the browser sends. "strictObject" refuses fields we don't expect, such as a user id.
 export const groupInputSchema = z.strictObject({ name: groupNameSchema });
+/** What can be changed in a space. Only the fields that are sent are changed; null removes a budget. */
+export const spaceChangeSchema = z
+  .strictObject({
+    /** Only a group has a name. */
+    name: groupNameSchema.optional(),
+    monthlyBudget: z.int().min(1).max(MAX_AMOUNT).nullable().optional(),
+  })
+  .refine((change) => Object.values(change).some((value) => value !== undefined), 'Nothing to change');
+export type SpaceChange = z.infer<typeof spaceChangeSchema>;
 export const deleteGroupSchema = z.strictObject({ name: z.string().max(200) });
 export const leaveGroupSchema = z.strictObject({ deleteGroup: z.boolean().default(false) });
 export const transferGroupSchema = z.strictObject({ userId: idSchema });

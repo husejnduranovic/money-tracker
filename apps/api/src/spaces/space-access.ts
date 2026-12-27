@@ -48,6 +48,14 @@ export async function lockGroupAsOwner(tx: Db, spaceId: string, userId: string):
   return space;
 }
 
+/** For the settings that a private space has too, such as the budget. */
+export async function lockAsOwner(tx: Db, spaceId: string, userId: string): Promise<Space> {
+  await lockForChange(tx, spaceId);
+  const space = await requireMember(tx, spaceId, userId);
+  if (space.ownerId !== userId) throw new ApiError('not_allowed');
+  return space;
+}
+
 /** Everyone, or one user, who has this space open goes back to their private one. */
 export async function resetCurrentSpace(tx: Db, spaceId: string, userId?: string): Promise<void> {
   await tx.$executeRaw`

@@ -49,7 +49,7 @@ const firstOf = (list: DemoExpense[]) => list.reduce<string | null>((first, { da
 
 /** The numbers of Početna and Troškovi, from the same calculation as in the real app. */
 export const summaryOf = (list: DemoExpense[], month = THIS_MONTH): Summary =>
-  summarize({ rows: rowsOf(list), largest: inMonth(list, month), first: firstOf(list), today: TODAY, month });
+  summarize({ rows: rowsOf(list), largest: inMonth(list, month), first: firstOf(list), today: TODAY, month, budget: list[0]?.spaceId === 'dvoje' ? MOCK_BUDGETS.group : BUDGET });
 
 /** The numbers of one category, also from the same calculation. */
 export const categoryOf = (list: DemoExpense[], category: Category, month: string): CategoryMonth => ({
