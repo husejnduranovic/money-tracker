@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({ usePathname: () => '/demo/dodaj' }));
 
 function Other() {
   const { openSpace } = useDemo();
-  return <button onClick={() => openSpace('kuca')}>otvori Kuću</button>;
+  return <button onClick={() => openSpace('dvoje')}>otvori Kuću</button>;
 }
 
 describe('the demo', () => {

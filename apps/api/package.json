@@ -9,6 +9,7 @@
     "db:deploy": "prisma migrate deploy",
     "build": "nest build",
     "dev": "nest start --watch",
+    "dev:mock": "nest start --watch --path tsconfig.mock.json --entryFile mock/main",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

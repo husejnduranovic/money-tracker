@@ -1,3 +1,4 @@
+import { cleanName } from '@money-tracker/shared';
 import { CircleAlert } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -91,7 +92,7 @@ function LoginPicture() {
           {newestFirst(decemberExpenses)
             .slice(0, 2)
             .map(({ id, item, date, category, amount }) => (
-              <Row key={id} small category={category} title={item} detail={dayLabel(date, TODAY)} amount={amount} />
+              <Row key={id} small category={category} title={cleanName(item)} detail={dayLabel(date, TODAY)} amount={amount} />
             ))}
         </div>
       </div>

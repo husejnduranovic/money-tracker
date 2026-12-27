@@ -1,4 +1,4 @@
-import { eurCentsToFeninga, formatKm, type Category } from '@money-tracker/shared';
+import { cleanName, eurCentsToFeninga, formatKm, type Category } from '@money-tracker/shared';
 import { CalendarDays, Check, ChevronDown, ChevronRight, CircleAlert, Download, FileText, Link2, LockKeyhole, Mail, Mic, Pencil, Trash2, UserRound, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BigAmount, percentOf } from '@/components/app/amount';
@@ -152,7 +152,7 @@ export function DevicesPicture({ className }: { className?: string }) {
       <Window title={bs.nav.expenses} className="absolute top-0 left-6 w-[30rem] md:left-8">
         <div className="px-4 pt-2 pb-4">
           {latest.slice(0, 5).map(({ id, item, date, category, amount }) => (
-            <Row key={id} small category={category} title={item} detail={dayLabel(date, TODAY)} amount={amount} />
+            <Row key={id} small category={category} title={cleanName(item)} detail={dayLabel(date, TODAY)} amount={amount} />
           ))}
         </div>
       </Window>
@@ -162,7 +162,7 @@ export function DevicesPicture({ className }: { className?: string }) {
           {latest.slice(0, 5).map(({ id, item, category, amount }) => (
             <div key={id} className="flex items-center gap-2 py-1.5 text-[0.75rem]">
               <CategoryIcon category={category} size="sm" className="size-6 [&>svg]:size-3" />
-              <span className="flex-1 truncate">{item}</span>
+              <span className="flex-1 truncate">{cleanName(item)}</span>
               <span className="tabular-nums">{formatKm(amount).replace(' KM', '')}</span>
             </div>
           ))}
@@ -202,7 +202,7 @@ export function PrivacyPicture({ className }: { className?: string }) {
         {newestFirst(decemberExpenses)
           .slice(0, 4)
           .map(({ id, item, date, category, amount }) => (
-            <Row key={id} small category={category} title={item} detail={dayLabel(date, TODAY)} amount={amount} />
+            <Row key={id} small category={category} title={cleanName(item)} detail={dayLabel(date, TODAY)} amount={amount} />
           ))}
       </div>
     </Decor>
@@ -221,7 +221,7 @@ export function PrivateRowsPicture({ className }: { className?: string }) {
       {newestFirst(decemberExpenses)
         .slice(0, 3)
         .map(({ id, item, date, category, amount }) => (
-          <Row key={id} small category={category} title={item} detail={dayLabel(date, TODAY)} amount={amount} />
+          <Row key={id} small category={category} title={cleanName(item)} detail={dayLabel(date, TODAY)} amount={amount} />
         ))}
     </Decor>
   );
@@ -243,7 +243,7 @@ export function ListPicture({ className, csv = true }: { className?: string; csv
           {rows.map(({ id, item, date, category, amount }, index) =>
             index === 1 ? (
               <div key={id} className="-mx-2 my-1 grid grid-cols-[1.2fr_1fr_auto] items-end gap-3 rounded-xl border border-mint/40 bg-mint/5 p-3">
-                <Box label={bs.expenses.item}>{item}</Box>
+                <Box label={bs.expenses.item}>{cleanName(item)}</Box>
                 <Box label={bs.expenses.amount}>
                   <span className="flex items-center">
                     {formatKm(4500).replace(' KM', '')}
@@ -254,7 +254,7 @@ export function ListPicture({ className, csv = true }: { className?: string; csv
                 <Pill className="h-10 bg-primary text-primary-foreground">{bs.common.save}</Pill>
               </div>
             ) : (
-              <Row key={id} small category={category} title={item} detail={`${dayLabel(date, TODAY)} · ${bs.categories[category]}`} amount={amount}>
+              <Row key={id} small category={category} title={cleanName(item)} detail={`${dayLabel(date, TODAY)} · ${bs.categories[category]}`} amount={amount}>
                 <span className="ml-2 flex gap-3 text-muted-foreground">
                   <Pencil className="size-4" />
                   <Trash2 className="size-4" />

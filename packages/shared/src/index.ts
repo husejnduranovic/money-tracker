@@ -6,4 +6,5 @@ export * from './extract.js';
 export * from './health.js';
 export * from './id.js';
 export * from './money.js';
+export * from './names.js';
 export * from './spaces.js';

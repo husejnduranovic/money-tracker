@@ -1,6 +1,6 @@
 'use client';
 
-import { formatKm, type Category } from '@money-tracker/shared';
+import { cleanName, formatKm, type Category } from '@money-tracker/shared';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Km } from '@/components/app/amount';
@@ -16,7 +16,7 @@ import { useDemo } from './demo-provider';
 import { byDay } from './list';
 
 const text = site.demo;
-const FIRST = '2026-11';
+const FIRST = '2026-07';
 const LAST = '2026-12';
 
 const dayTitle = (date: string) => dayLabel(date, TODAY);
@@ -124,7 +124,7 @@ export function DemoExpenses() {
                             }}
                             className="group flex min-w-0 flex-1 items-center rounded-2xl pl-4 text-left outline-none hover:bg-sage/[0.05] focus-visible:ring-3 focus-visible:ring-ring"
                           >
-                            <Row category={expense.category} title={expense.item} detail={[bs.categories[expense.category], expense.by].filter(Boolean).join(' · ')} amount={expense.amount} className="min-w-0 flex-1 py-3" />
+                            <Row category={expense.category} title={cleanName(expense.item)} detail={[bs.categories[expense.category], expense.spaceId === 'dvoje' && expense.createdBy?.name].filter(Boolean).join(' · ')} amount={expense.amount} className="min-w-0 flex-1 py-3" />
                             <Pencil className="mx-3 size-[18px] shrink-0 text-muted-foreground group-hover:text-mint" aria-hidden />
                           </button>
                           <Button variant="ghost" size="icon" className="hidden rounded-full text-muted-foreground hover:text-destructive md:inline-flex" aria-label={text.remove(expense.item)} onClick={() => erase(expense)}>

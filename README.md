@@ -33,6 +33,18 @@ Open http://localhost:3000. You should see the start page with a login button. T
 
 Always open the app at `localhost`, not `127.0.0.1`, because Google accepts only the exact address.
 
+## Trying it with invented expenses
+
+```powershell
+npm run dev:mock
+```
+
+This starts the same app at http://localhost:3000, with a database of its own called `money_tracker_mock`. Log in with your normal Google account. The first login gives you invented expenses from July 2026 until today (at most until the end of December 2026) and one group. The public demo at `/demo` uses the same expenses, always as on 27.12.2026.
+
+- Stop `npm run dev` first, because both use the same ports. After switching, log in again.
+- What you change stays until you run `npm run mock:reset`. That deletes only the invented database.
+- It can't reach your normal database or one on the internet: the address is written into the script, and the API refuses any other.
+
 ## Writing expenses as a sentence
 
 This uses Claude and costs a small amount per sentence. Without a key everything else still works.
@@ -59,6 +71,8 @@ These lines in `.env` are optional:
 | Command | What it does |
 |---|---|
 | `npm run dev` | Starts the web app (port 3000) and the API (port 4000) |
+| `npm run dev:mock` | The same with invented expenses, in a database of its own |
+| `npm run mock:reset` | Deletes the invented database, so that the next start makes a new one |
 | `npm run lint` | Checks code style and common mistakes |
 | `npm run typecheck` | Checks types |
 | `npm test` | Runs all tests. Needs the database running. Uses its own test database, never your data |

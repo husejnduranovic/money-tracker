@@ -1,26 +1,11 @@
-import type { Expense } from '@money-tracker/shared';
 import type { ReactNode } from 'react';
 import { Km } from '@/components/app/amount';
 import { SpaceCard, SpaceCards } from '@/components/app/space-cards';
 import { CategoryBars, Tiles } from '@/components/app/tiles';
 import { ExpenseRow } from '@/features/expenses/expense-row';
 import { HomeSection, HomeView } from '@/features/home/home-view';
-import { bs, site } from '@/text/bs';
+import { bs } from '@/text/bs';
 import { demoSpaces, inSpace, newestFirst, summaryOf, TODAY, type DemoExpense, type DemoSpaceId } from './data';
-
-/** In the demo you are Amra. The id is never sent anywhere. */
-export const toRealExpense = ({ id, space, item, category, date, amount, by }: DemoExpense): Expense => ({
-  id,
-  spaceId: space,
-  item,
-  category,
-  date,
-  amount,
-  originalAmount: amount,
-  originalCurrency: 'BAM',
-  createdBy: { name: by ?? '', isMe: by === undefined || by === site.app.groups.people.amra },
-  canEdit: true,
-});
 
 /**
  * Početna with invented data, for the demo and for the pictures on the public pages. The pieces are the ones from
@@ -53,7 +38,7 @@ export function DemoHomeView({ all, spaceId = 'privatno', onChange, entry, seeAl
             .map((expense, index) => (
               <li key={expense.id} className={index < arriving ? 'arrive grid' : ''} style={index < arriving ? { ['--wait' as string]: `${5.4 - index * 0.25}s` } : undefined}>
                 <div className="min-h-0 overflow-clip">
-                  <ExpenseRow expense={toRealExpense(expense)} showAuthor={isGroup} today={TODAY} />
+                  <ExpenseRow expense={expense} showAuthor={isGroup} today={TODAY} />
                 </div>
               </li>
             ))}

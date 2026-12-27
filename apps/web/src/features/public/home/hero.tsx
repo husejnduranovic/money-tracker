@@ -6,6 +6,7 @@ import { PillLink } from '@/components/public/pill-link';
 import { Replay } from '@/components/public/replay';
 import { demoExpenses, TODAY, YESTERDAY, type DemoExpense } from '@/features/demo/data';
 import { DemoHomeView } from '@/features/demo/home-picture';
+import { toDemoExpense } from '@/features/demo/list';
 import { bs, site } from '@/text/bs';
 import { GoogleButton } from '../google-button';
 import { ResultPicture, YESTERDAY_ROWS } from '../pictures';
@@ -13,8 +14,8 @@ import { ResultPicture, YESTERDAY_ROWS } from '../pictures';
 const text = site.home.hero;
 
 const typed: DemoExpense[] = [
-  { id: 'kafa', date: YESTERDAY, item: site.demo.items.coffee, category: 'drinks', amount: 200, space: 'privatno' },
-  { id: 'burek', date: YESTERDAY, item: site.demo.items.burek, category: 'food', amount: 500, space: 'privatno' },
+  toDemoExpense({ item: site.demo.items.coffee, category: 'drinks', date: YESTERDAY, amount: 200, currency: 'BAM' }, 'kafa'),
+  toDemoExpense({ item: site.demo.items.burek, category: 'food', date: YESTERDAY, amount: 500, currency: 'BAM' }, 'burek'),
 ];
 // Without today's coffee, so that the two new expenses come first in the list.
 const expenses = [...demoExpenses.filter(({ date }) => date < TODAY), ...typed];

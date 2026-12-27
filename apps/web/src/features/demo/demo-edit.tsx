@@ -8,7 +8,7 @@ import { ExpenseFields } from '@/features/expenses/expense-fields';
 import { bs } from '@/text/bs';
 import type { DemoExpense } from './data';
 
-export const amountToDraft = ({ item, amount, category, date }: DemoExpense): ExpenseDraft => ({ item, amount: amountToInput(amount), currency: 'BAM', category, date });
+export const amountToDraft = ({ item, originalAmount, originalCurrency, category, date }: DemoExpense): ExpenseDraft => ({ item, amount: amountToInput(originalAmount), currency: originalCurrency, category, date });
 
 /** The form in place of a row, with the same fields and rules as in the real app. */
 export function DemoEdit({ start, onSave, onCancel, onDelete }: { start: ExpenseDraft; onSave: (input: ExpenseInput) => void; onCancel: () => void; onDelete: () => void }) {

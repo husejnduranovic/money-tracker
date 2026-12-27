@@ -44,7 +44,8 @@ describe('ready answers', () => {
 describe('the spaces of the demo', () => {
   it('each have their own expenses, and only groups show who added them', () => {
     expect(demoSpaces.flatMap(({ id }) => inSpace(demoExpenses, id))).toHaveLength(demoExpenses.length);
-    expect(demoExpenses.every(({ space, by }) => (by === undefined) === (space === 'privatno'))).toBe(true);
+    // Your own are always yours, and in the group you can't change what your partner added.
+    expect(demoExpenses.every(({ spaceId, createdBy, canEdit }) => createdBy?.isMe === canEdit && (canEdit || spaceId === 'dvoje'))).toBe(true);
     expect(new Set(demoExpenses.map(({ id }) => id)).size).toBe(demoExpenses.length);
   });
 });
@@ -72,21 +73,21 @@ describe('the list of the demo', () => {
     const days = byDay(inSpace(demoExpenses, 'privatno'), '2026-11', 'food');
     expect(days.map(([date]) => date)).toEqual(days.map(([date]) => date).toSorted().reverse());
     expect(days.flatMap(([, list]) => list).every(({ date, category }) => date.startsWith('2026-11') && category === 'food')).toBe(true);
-    expect(days.flatMap(([, list]) => list)).toHaveLength(8);
+    expect(days.flatMap(([, list]) => list)).toHaveLength(inSpace(demoExpenses, 'privatno').filter(({ date, category }) => date.startsWith('2026-11') && category === 'food').length);
   });
 });
 
 describe('invented numbers', () => {
   it('add up the same by category and by day', () => {
     const total = sum(decemberExpenses);
-    expect(formatKm(total)).toBe('874,30 KM');
+    expect(formatKm(total)).toBe('2.697,96 KM');
     expect(sum(totalsByCategory(decemberExpenses))).toBe(total);
     expect(totalsByDay(decemberExpenses).reduce((all, day) => all + day, 0)).toBe(total);
   });
 
   it('divides what is left before today by the days with today', () => {
-    // 1100,00 budget - 150,00 goal - 871,30 spent before today = 78,70, over 5 days = 15,74
-    expect(formatKm(perDay(decemberExpenses))).toBe('15,74 KM');
+    // 3000,00 budget - 150,00 goal - 2666,96 spent before today = 183,04, over 5 days = 36,608
+    expect(formatKm(perDay(decemberExpenses))).toBe('36,60 KM');
   });
 
   it('has the right word after each number', () => {

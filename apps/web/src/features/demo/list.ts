@@ -1,11 +1,11 @@
 import { eurCentsToFeninga, type Category, type ExpenseInput } from '@money-tracker/shared';
-import { inMonth, newestFirst, type DemoExpense, type DemoSpaceId } from './data';
+import { inMonth, ME, newestFirst, type DemoExpense, type DemoSpaceId } from './data';
 
 // Changes to the list of the demo. It exists only in the memory of the open page.
 
 /** What the form gives, as an expense of the demo. Amounts are always kept in feninga. */
-export function toDemoExpense({ item, category, date, amount, currency }: ExpenseInput, id: string, space: DemoSpaceId = 'privatno', by?: string): DemoExpense {
-  return { id, space, by, item, category, date, amount: currency === 'EUR' ? eurCentsToFeninga(amount) : amount };
+export function toDemoExpense({ item, category, date, amount, currency }: ExpenseInput, id: string, spaceId: DemoSpaceId = 'privatno'): DemoExpense {
+  return { id, spaceId, item, category, date, amount: currency === 'EUR' ? eurCentsToFeninga(amount) : amount, originalAmount: amount, originalCurrency: currency, createdBy: ME, canEdit: true };
 }
 
 export const replace = (list: DemoExpense[], changed: DemoExpense) => list.map((expense) => (expense.id === changed.id ? changed : expense));
