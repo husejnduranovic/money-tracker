@@ -53,8 +53,9 @@ Money Tracker is a web app for tracking spending, made for people in Bosnia and 
     - every expense has a name, and no number in the text is left unexplained
     - every written amount belongs to one expense, so "kafa i sok po 3" opens the preview
     - Claude's first answer passed our checks, without a correction
+    - Claude says that all the money was clearly spent, and the text has no word such as "vratio", "dobio", "posudio" or "dao". Received money is never an expense: the app says so and leaves it out
 
-    Otherwise the preview opens, as now. The evals count how many sentences would be auto-saved, how many of those would be wrong (the target is 0), and which conditions block the most. No condition is loosened without asking the owner. Before it is turned on, the problems marked for it under "Known problems" in `docs/how-the-ai-works.md` must be solved.
+    Otherwise the preview opens, as now. The evals count how many sentences would be auto-saved, how many of those would have a money mistake (a wrong, extra or missing expense, a wrong amount or date; the target is 0), and which conditions block the most. No condition is loosened without asking the owner. Before it is turned on, the problems marked for it under "Known problems" in `docs/how-the-ai-works.md` must be solved. **It doesn't block going online:** the app is deployed with the preview, and the owner decides about auto-save after the first week of real use.
 22. After auto-save the screen shows what was saved and in which space, with "Poništi" and "Uredi". "Poništi" removes everything from that save at once. It stays until the user leaves the screen or adds the next expense. After that, expenses can still be edited and deleted in the list.
 23. Auto-save is only for text the user typed or dictated. Receipt photos always open the preview, and anything from an email always waits for confirmation, whatever the amount.
 24. **Dictation instead of our own voice button.** Until phase 5, people dictate with their phone's keyboard into the normal text field. No speech service and no voice button before that.
@@ -432,9 +433,10 @@ The design of the public pages, the demo, "Dodaj trošak" and Početna is done o
 
 | Step | Content | Done when |
 |---|---|---|
-| 1. Sentences, evals, auto-save | The owner's real sentences (`evals/private`), the gaps they show, a full eval run (costs money, say how much first), then the problems marked "must be solved" in `docs/how-the-ai-works.md`, then auto-save (decision 21) | No sentence in the evals is auto-saved with a wrong amount, a wrong date or an extra expense, and "Poništi" removes the whole save |
-| 2. Deploy | Hosting, allowed emails, automatic backups of the database, **one tested restore**, PWA | Login works from a phone through a public link, and an expense can be dictated on an iPhone and an Android phone. A backup was restored into an empty database, the numbers of rows and the totals match, and the steps are written down |
-| 3. Reasons to come back | See below. Then the design of the remaining screens | Every item works on a real iPhone and a real Android phone |
+| 1. Sentences and evals | Money that wasn't spent, well-known shops, a full eval run, and a button with which the owner marks wrongly read sentences ("Pogrešno pročitano") | Done on 27 December 2026. The results are in `docs/how-the-ai-works.md` |
+| 2. Deploy, **always with the preview** | Hosting, allowed emails, automatic backups of the database, **one tested restore**, PWA | Login works from a phone through a public link, and an expense can be dictated on an iPhone and an Android phone. A backup was restored into an empty database, the numbers of rows and the totals match, and the steps are written down |
+| After one week of real use: auto-save, yes or no | The owner's marked sentences go in `evals/private` and only check the result. A full eval run (costs money, say how much first). Then the owner decides. If yes: the problems marked "must be solved" first, then decision 21 | No sentence in the evals is auto-saved with a money mistake, and "Poništi" removes the whole save |
+| 3. Reasons to come back | See below | Every item works on a real iPhone and a real Android phone |
 | 4. Test with about 10 invited people | Four weeks, some of them in pairs with a shared group | The report after week 4 is read, and the owner decides what comes next |
 | 5. Savings plan | Decision 25 | As in phase 4 above |
 | 6. Receipts, invoices by email or voice | Only if testers ask for it, and only the one they ask for. Each still has its own rules above. Invoices by email also need the open problem solved | As in phases 6, 7 and 5 above |
