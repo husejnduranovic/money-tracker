@@ -39,18 +39,18 @@ function Ring({ label, rotate, size, stroke, open = 1, arcs, glow, children }: {
             <stop offset="1" stopColor={shining?.color} stopOpacity="0" />
           </radialGradient>
           <filter id={`${id}-under`} x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy={stroke * 0.22} stdDeviation={stroke * 0.2} floodColor="#000" floodOpacity="0.55" />
+            <feDropShadow dx="0" dy={stroke * 0.22} stdDeviation={stroke * 0.2} style={{ floodColor: 'var(--cord-shade)' }} />
           </filter>
         </defs>
         {/* The light on the lower edge of the track stands outside the turned group, because light doesn't turn. */}
         <g transform={`translate(0 ${edge * 0.45}) ${turn}`}>{round(stroke + edge * 2, 'var(--track-rim)', 0, whole)}</g>
-        <g transform={turn}>{round(stroke + edge * 2, 'var(--ring-track, #050b09)', 0, whole)}</g>
+        <g transform={turn}>{round(stroke + edge * 2, 'var(--ring-track)', 0, whole)}</g>
         {shining && <circle cx={end.x} cy={end.y} r={stroke * 2.1} fill={`url(#${id}-glow)`} transform={turn} />}
         <g filter={`url(#${id}-under)`}>
           <g transform={turn}>{parts.map(({ color, from, length }, index) => round(stroke, color, from, length, index))}</g>
         </g>
         <g transform={`translate(0 ${-stroke * 0.2}) ${turn}`}>
-          {parts.map(({ from, length }, index) => length > stroke * 0.5 && round(stroke * 0.26, 'rgb(255 255 255 / 24%)', from, length, index))}
+          {parts.map(({ from, length }, index) => length > stroke * 0.5 && round(stroke * 0.26, 'var(--cord-light)', from, length, index))}
         </g>
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>

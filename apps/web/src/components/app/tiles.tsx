@@ -62,7 +62,7 @@ export function CategoryBars({ categories, total, all = false }: { categories: {
               </span>
             </div>
             <div aria-hidden className="mt-1.5 h-2 rounded-full bg-(--track) sunken">
-              <div className="h-full min-w-2 rounded-full shadow-[inset_0_1px_0_rgb(255_255_255/35%)]" style={{ width: `${(amount * 100) / largest}%`, background: categoryColor(category) }} />
+              <div className="h-full min-w-2 rounded-full shadow-[inset_0_1px_0_var(--cord-light)]" style={{ width: `${(amount * 100) / largest}%`, background: categoryColor(category) }} />
             </div>
           </div>
         </li>

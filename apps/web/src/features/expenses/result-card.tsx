@@ -156,7 +156,13 @@ function Result({
 
   if (open) {
     return (
-      <li ref={itemRef} tabIndex={-1} role="group" aria-label={bs.add.row(number)} className="flex flex-col gap-4 rounded-[1.25rem] bg-background p-4 outline-none">
+      <li ref={itemRef} tabIndex={-1} role="group" aria-label={bs.add.row(number)} className={cn('flex flex-col gap-4 rounded-[1.25rem] p-4 outline-none', maybeNotSpent ? 'bg-note ring-1 ring-note-line/60' : 'bg-background')}>
+        {/* A row without a name opens by itself. The question must be there too: "posudio 50 maraka" often has no name. */}
+        {maybeNotSpent && (
+          <p className="flex items-start gap-2.5 text-[0.9375rem] leading-5 font-medium text-note-text">
+            <CircleHelp className="size-[18px] shrink-0" aria-hidden /> {bs.add.maybeNotSpent}
+          </p>
+        )}
         <ExpenseFields draft={draft} problems={problems} amountNote={amountNote} onChange={onChange} />
         <div className="flex gap-2">
           <Button type="button" variant="secondary" className="flex-1 rounded-full" disabled={busy} onClick={toggle}>

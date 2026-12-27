@@ -17,7 +17,7 @@ import { bs } from '@/text/bs';
 /** At the end of the page, apart from the rest. */
 export function LeaveOrDelete({ group }: { group: SpaceDetails }) {
   return (
-    <LastSection title={bs.groups.leaveOrDelete}>
+    <LastSection title={group.isOwner ? bs.groups.leaveOrDelete : bs.groups.leaveTitleOnly}>
       <LeaveGroup group={group} />
       {group.isOwner && <DeleteGroup group={group} />}
     </LastSection>

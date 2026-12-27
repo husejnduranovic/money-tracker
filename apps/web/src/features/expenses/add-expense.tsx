@@ -73,6 +73,8 @@ export function AddExpense() {
               {entry.busy && bs.add.readingLong}
               {step.nothingFound &&
                 (step.nothingFound.received.length > 0 ? `${receivedText(step.nothingFound)} ${bs.add.onlyReceived}` : bs.add.nothingFound)}
+              {/* "dobio 50, kafa 3": the coffee must not disappear silently. */}
+              {step.nothingFound && step.nothingFound.received.length > 0 && step.nothingFound.unusedNumbers.length > 0 && ` ${bs.add.unusedNumbers([...new Set(step.nothingFound.unusedNumbers)].join('; '))}`}
             </p>
             <ErrorMessage error={entry.error} />
             {!entry.busy && !entry.error && !step.nothingFound && (

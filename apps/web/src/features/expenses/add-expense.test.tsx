@@ -68,6 +68,18 @@ describe('money that was not spent', () => {
     await waitFor(() => expect(sent).toMatchObject({ rows: [{ item: 'Kafa' }] }));
   });
 
+  it('also names a number that was not used', async () => {
+    await readText({ 'POST /extract/text': { ...COFFEE, expenses: [], received: [RECEIVED], unusedNumbers: ['3'] } });
+    expect(await screen.findByText((_, element) => element?.getAttribute('role') === 'status' && element.textContent.includes(bs.add.unusedNumbers('3')))).toBeTruthy();
+  });
+
+  it('asks about unclear money also when the row has no name and opens by itself', async () => {
+    const lent = { ...COFFEE.expenses[0]!, item: '', amount: 5000, maybeNotSpent: true };
+    await readCoffee({ 'POST /extract/text': { ...COFFEE, expenses: [lent] } });
+    fireEvent.change(screen.getByLabelText(bs.expenses.item), { target: { value: 'Edin' } });
+    expect(screen.getByText(bs.add.maybeNotSpent)).toBeTruthy();
+  });
+
   it('asks about unclear money, and one touch removes it', async () => {
     const lent = { ...COFFEE.expenses[0]!, item: 'Mirza', maybeNotSpent: true };
     await readCoffee({ 'POST /extract/text': { ...COFFEE, expenses: [...COFFEE.expenses, lent] } });

@@ -66,7 +66,7 @@ export function MonthCard({
             <p className="min-h-5 pt-3 text-[0.9375rem] leading-5 text-muted-foreground">{selected && largest && bs.home.mostly(bs.categories[largest.category], percentOf(largest.amount, selected.total))}</p>
           </div>
           {selected && largest && (
-            <div className="grid size-24 shrink-0 place-items-center rounded-full bg-ink [--track-rim:rgb(255_255_255/9%)] shadow-[inset_0_3px_8px_#000,0_1px_0_rgb(255_255_255/75%)]">
+            <div className="grid size-24 shrink-0 place-items-center rounded-full ring-well">
               <CategoryRing parts={selected.categories} label={bs.home.ringLabel(selected.categories.map((one) => `${bs.categories[one.category]} ${percentOf(one.amount, selected.total)}`).join(', '))} size={84} stroke={27} space={10}>
                 <CategoryIcon category={largest.category} tone="ink" size="sm" />
               </CategoryRing>

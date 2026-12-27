@@ -257,6 +257,7 @@ export const bs = {
     revokeLabel: (date: string) => `Poništi poziv koji važi do ${date}`,
     settings: 'Postavke grupe',
     leaveOrDelete: 'Napuštanje i brisanje',
+    leaveTitleOnly: 'Napuštanje grupe',
     thisMonth: 'Ovaj mjesec',
     noTotal: 'Iznos se nije učitao.',
     rename: 'Promijeni ime',

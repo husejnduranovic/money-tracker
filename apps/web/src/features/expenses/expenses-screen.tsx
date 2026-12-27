@@ -98,14 +98,16 @@ function ExpenseList({ spaceId, isGroup, month, category, search }: { spaceId: s
     return list.error ? <LoadError error={list.error} retry={list.reload} /> : <div className="layer rounded-[1.5rem] px-4"><Skeleton rows={5} /></div>;
   }
   const found = isSearching ? list.expenses.filter(({ item }) => isFound(item, search)) : list.expenses;
-  const days = groupByDay(found);
+  // An open row stays while someone searches, so that what they changed in it isn't lost.
+  const shown = isSearching ? list.expenses.filter((expense) => found.includes(expense) || expense.id === editingId) : found;
+  const days = groupByDay(shown);
   return (
     <section aria-label={bs.expenses.list} className="flex flex-col gap-5">
       {list.error !== undefined && <LoadError error={list.error} retry={list.reload} />}
       <p role="status" className="px-1 text-[0.9375rem] leading-6 text-foreground/85 empty:hidden">
-        {isSearching && (hasMore ? bs.expenses.searching : found.length > 0 && bs.expenses.found(expenseCount(found.length), formatKm(sumOf(found))))}
+        {isSearching && error === undefined && (hasMore ? bs.expenses.searching : found.length > 0 && bs.expenses.found(expenseCount(found.length), formatKm(sumOf(found))))}
       </p>
-      {found.length === 0 && !(isSearching && hasMore) && (
+      {shown.length === 0 && !(isSearching && hasMore) && (
         <p className="layer rounded-[1.5rem] px-5 py-10 text-center text-pretty text-muted-foreground">{isSearching ? bs.expenses.notFound(search.trim()) : bs.expenses.empty}</p>
       )}
       {days.map(([date, expenses], index) => (

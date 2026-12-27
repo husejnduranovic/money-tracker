@@ -30,7 +30,7 @@ export function AppFrame({
         <main className="stage mx-auto max-w-[1240px] px-4 pb-36 md:px-8 lg:pb-14">{children}</main>
       </div>
       {/* What scrolls away under the bar gets darker, so that nothing disturbs the names in it. */}
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-32 bg-linear-to-b from-transparent to-[rgb(4_9_7/90%)] lg:hidden" />
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-32 bg-linear-to-b from-transparent to-(--under-bar) lg:hidden" />
       <BottomNav pages={pages} current={current} links={links} className="bottom-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 lg:hidden" />
     </div>
   );

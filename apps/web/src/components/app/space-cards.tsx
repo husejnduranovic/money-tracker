@@ -201,7 +201,7 @@ export function SpaceCard({ space, month, spent, categories, children }: { space
           </div>
         </div>
         {spent !== undefined && largest && (
-          <div className="grid size-24 shrink-0 place-items-center rounded-full bg-ink [--track-rim:rgb(255_255_255/9%)] shadow-[inset_0_3px_8px_#000,0_1px_0_rgb(255_255_255/75%)] @max-[17rem]:hidden">
+          <div className="grid size-24 shrink-0 place-items-center rounded-full ring-well @max-[17rem]:hidden">
             <CategoryRing parts={categories} label={bs.home.ringLabel(categories.map(({ category, amount }) => `${bs.categories[category]} ${percentOf(amount, spent)}`).join(', '))} size={84} stroke={27} space={10}>
               <CategoryIcon category={largest.category} tone="ink" size="sm" />
             </CategoryRing>
