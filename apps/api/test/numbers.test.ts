@@ -102,7 +102,10 @@ describe('an amount from the model', () => {
 it('every amount in the eval sentences can be read', () => {
   const file = readFileSync(new URL('../evals/sentences.json', import.meta.url), 'utf8');
   const sentences = JSON.parse(file) as { text: string; expect: { amount: string | null }[] }[];
-  const priceOfOne: Record<string, string> = { '12 of 3 piva po 4': '4', '14 of sinoć 4 pive po 3,5 i ćevapi 11': '3,5', '4,80 of dva kila jabuka po 2,40': '2,40' };
+  const priceOfOne: Record<string, string> = {
+    '12 of 3 piva po 4': '4', '14 of sinoć 4 pive po 3,5 i ćevapi 11': '3,5', '4,80 of dva kila jabuka po 2,40': '2,40',
+    '3,60 of autobus 1,80 x2': '1,80',
+  };
   for (const { text, expect: expenses } of sentences) {
     for (const { amount } of expenses) {
       if (amount === null) continue;
