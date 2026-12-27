@@ -4,10 +4,16 @@ import { cn } from '@/lib/utils';
 import { Soon } from './soon';
 
 /** The width and the space above and below that every part of a public page shares. */
-export function Section({ className, children, label, id, lit = false }: { className?: string; children: ReactNode; label?: string; id?: string; lit?: boolean }) {
+export function Section({ className, children, label, id, lit = false, arc = false }: { className?: string; children: ReactNode; label?: string; id?: string; lit?: boolean; arc?: boolean }) {
   return (
     <div className="relative isolate">
       {lit && <div aria-hidden className="ambient" />}
+      {/* A piece of the glow beside the title of a page, on wide screens. */}
+      {arc && (
+        <div aria-hidden className="absolute top-0 right-0 -z-10 hidden h-[430px] w-1/2 overflow-clip [mask-image:linear-gradient(#000_60%,transparent)] lg:block">
+          <div className="glow-ring top-6 -right-40 w-[980px] rotate-[24deg]" />
+        </div>
+      )}
       <section id={id} aria-label={label} className={cn('mx-auto w-full max-w-[1200px] px-4 pt-24 md:px-8 md:pt-36', className)}>
         {children}
       </section>

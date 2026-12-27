@@ -1,4 +1,4 @@
-import { eurCentsToFeninga, formatKm, type Category } from '@money-tracker/shared';
+import { amountToInput, eurCentsToFeninga, formatKm, type Category } from '@money-tracker/shared';
 import { CalendarDays, Check, ChevronDown, Download, FileText, Link2, LockKeyhole, Mail, Mic, Pencil, Trash2, UserRound, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BigAmount, percentOf } from '@/components/app/amount';
@@ -253,7 +253,7 @@ export function ListPicture({ className, csv = true }: { className?: string; csv
             {bs.expenses.allCategories} <ChevronDown className="size-4" />
           </Pill>
         </div>
-        <div className="px-5 pt-1 pb-28">
+        <div className={cn('px-5 pt-1', csv ? 'pb-28' : 'pb-6')}>
           {rows.map(({ id, item, date, category, amount }, index) =>
             index === 1 ? (
               <div key={id} className="-mx-2 my-1 grid grid-cols-[1.2fr_1fr_auto] items-end gap-3 rounded-xl border border-mint/40 bg-mint/5 p-3">
@@ -353,26 +353,41 @@ export function BudgetPicture({ className, goal = true }: { className?: string; 
   );
 }
 
-/** What was read from "kafa 2, kino": one complete expense and one without an amount. */
-export function PreviewPicture({ className }: { className?: string }) {
+/** The field on "Dodaj trošak" with a sentence in it. */
+export function TypedPicture({ className }: { className?: string }) {
+  return (
+    <Decor className={cn('piece p-5', className)}>
+      <p className="pb-2 text-[13px] text-muted-foreground">{bs.add.text}</p>
+      <div className="min-h-28 rounded-xl border border-mint/50 bg-ink/60 p-4 text-xl">
+        {site.demo.sentences.friday}
+        <span className="ml-0.5 inline-block h-5 w-0.5 translate-y-0.5 bg-mint" />
+      </div>
+      <Pill className="mt-4 h-11 w-full bg-primary text-[15px] text-primary-foreground">{bs.add.read}</Pill>
+    </Decor>
+  );
+}
+
+const MISSING = [
+  { item: site.demo.items.coffee, amount: 200 },
+  { item: site.demo.items.cinema, amount: null },
+];
+
+/** The preview before saving. Without "rows": what comes out of "kafa 2, kino", where one amount is missing. */
+export function PreviewPicture({ className, rows = MISSING }: { className?: string; rows?: { item: string; amount: number | null }[] }) {
   return (
     <Decor className={cn('piece p-5', className)}>
       <p className="text-[17px] font-medium">{bs.add.preview}</p>
       <p className="pt-0.5 pb-4 text-[13px] text-muted-foreground">{bs.add.previewText}</p>
       <div className="flex flex-col gap-3">
-        <div className="grid grid-cols-[1.3fr_1fr] gap-3 rounded-xl border p-3.5">
-          <Box label={bs.expenses.item}>{site.demo.items.coffee}</Box>
-          <Box label={bs.expenses.amount}>
-            2,00 <span className="text-muted-foreground">KM</span>
-          </Box>
-        </div>
-        <div className="grid grid-cols-[1.3fr_1fr] gap-3 rounded-xl border border-[#8a7a48] bg-[#2a2616]/40 p-3.5">
-          <Box label={bs.expenses.item}>{site.demo.items.cinema}</Box>
-          <Box label={bs.expenses.amount}>
-            <span className="h-4 w-px bg-mint" /> <span className="text-muted-foreground">KM</span>
-          </Box>
-          <p className="col-span-2 text-[13px] text-[#e6d9ac]">{bs.add.problems.amount}</p>
-        </div>
+        {rows.map(({ item, amount }) => (
+          <div key={item} className={cn('grid grid-cols-[1.3fr_1fr] gap-3 rounded-xl border p-3.5', amount === null && 'border-[#8a7a48] bg-[#2a2616]/40')}>
+            <Box label={bs.expenses.item}>{item}</Box>
+            <Box label={bs.expenses.amount}>
+              {amount === null ? <span className="h-4 w-px bg-mint" /> : amountToInput(amount)} <span className="text-muted-foreground">KM</span>
+            </Box>
+            {amount === null && <p className="col-span-2 text-[13px] text-[#e6d9ac]">{bs.add.problems.amount}</p>}
+          </div>
+        ))}
       </div>
       <Pill className="mt-4 h-11 w-full bg-primary text-[15px] text-primary-foreground">{bs.common.save}</Pill>
     </Decor>
@@ -496,8 +511,8 @@ export function GoalPicture({ className }: { className?: string }) {
 
 export function ReceiptPicture({ className }: { className?: string }) {
   return (
-    <Decor className={cn('flex items-end justify-center gap-4', className)}>
-      <div className="w-32 -rotate-3 rounded-sm bg-[#e9ecdf] px-3 pt-4 pb-5 text-[11px] text-ink shadow-xl [clip-path:polygon(0_0,100%_0,100%_95%,92%_100%,84%_95%,76%_100%,68%_95%,60%_100%,52%_95%,44%_100%,36%_95%,28%_100%,20%_95%,12%_100%,4%_95%,0_98%)]">
+    <Decor className={cn('flex flex-col items-center', className)}>
+      <div className="w-40 -rotate-2 rounded-t-sm bg-[#e9ecdf] px-4 pt-4 pb-12 text-[12px] text-ink">
         <p className="pb-2 text-center font-semibold">{text.receipt}</p>
         {[38, 60, 46, 54].map((width, index) => (
           <p key={width} className="flex items-center justify-between py-1">
@@ -505,11 +520,8 @@ export function ReceiptPicture({ className }: { className?: string }) {
             <span className="tabular-nums">{['1,60', '4,20', '2,75', '9,90'][index]}</span>
           </p>
         ))}
-        <p className="mt-1 flex justify-between border-t border-dashed border-ink/40 pt-1.5 font-semibold">
-          <span>{text.total}</span> 18,45
-        </p>
       </div>
-      <Row small category="food" title={text.items.groceries} detail={text.today} amount={1845} className="piece mb-4 flex-1 px-3" />
+      <Row small category="food" title={text.items.groceries} detail={text.today} amount={1845} className="piece relative -mt-10 w-full px-4 py-3" />
     </Decor>
   );
 }
@@ -555,7 +567,7 @@ export function VoicePicture({ className }: { className?: string }) {
 export function DaysPicture({ className }: { className?: string }) {
   return (
     <Decor className={cn('piece p-5', className)}>
-      <DayBars days={days} daysInMonth={DAYS_IN_MONTH} label={text.byDay} className="h-32" />
+      <DayBars days={days} daysInMonth={DAYS_IN_MONTH} label={text.byDay} className="h-32 flex-none" />
     </Decor>
   );
 }
