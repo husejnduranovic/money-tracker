@@ -74,9 +74,8 @@ export async function extractText(options: {
   let repeated = false; // the same call again, after a passing error
   let corrected = false; // asked to correct an answer
   /** The last answer with the right shape. Amounts we couldn't confirm are already empty in it. */
-  let usable: { expenses: CheckedExpense[]; problems: string[] } | null = null;
-  const suggestions = ({ expenses }: { expenses: CheckedExpense[] }) =>
-    expenses.map((said) => toSuggestion(said, today));
+  let usable: CheckedExpense[] | null = null;
+  const suggestions = (expenses: CheckedExpense[]) => expenses.map((said) => toSuggestion(said, today));
 
   for (;;) {
     // No tools and nothing about the user: the model sees only our instructions and this message.
@@ -132,8 +131,7 @@ export async function extractText(options: {
     });
 
     if ((outcome.result === 'ok' || outcome.result === 'invalid') && outcome.expenses) {
-      const latest = { expenses: outcome.expenses, problems: outcome.result === 'invalid' ? outcome.problems : [] };
-      usable = usable ? { ...latest, expenses: joinAnswers(usable, latest, text) } : latest;
+      usable = usable ? joinAnswers(usable, outcome.expenses, text) : outcome.expenses;
       if (outcome.result === 'ok') return suggestions(usable);
     }
     // After a refusal or a cut-off answer, asking again would give the same.

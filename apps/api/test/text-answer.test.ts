@@ -120,6 +120,8 @@ describe('one price is used once', () => {
     ['3 piva po 4, burek i jogurt 3'], // this "po" belongs to another price
     ['išao po hljeb i mlijeko 3'],
     ['kafa i kisela 3 i po piva'],
+    ['kafa i kisela 3, burek isto 4'],
+    ['kafa i kisela 3 svaki dan'],
   ])('%j as two expenses is refused, whatever "po" means elsewhere', (message) => {
     const quote = message.includes('3 i po') ? '3 i po' : '3';
     const value = message.includes('3 i po') ? '3.50' : '3';
@@ -133,7 +135,7 @@ describe('one price is used once', () => {
     expect(read(both, 'kafa i kisela 3').problems).toHaveLength(1);
   });
 
-  it.each(['kafa 3, sok 3', 'kafa i sok po 3', 'kafa i sok 3 KM svaki', 'kafa 3, sok isto'])('%j as two expenses is accepted', (message) => {
+  it.each(['kafa 3, sok 3', 'kafa i sok po 3', 'kafa i sok 3 KM svaki', 'kafa 3, sok isto', 'kafa 3, sok isto, gorivo 60'])('%j as two expenses is accepted', (message) => {
     expect(read(two('3', '3'), message).problems).toEqual([]);
   });
 });
@@ -208,33 +210,46 @@ it.each([
 });
 
 describe('joining the first answer with the corrected one', () => {
+  type Row = [item: string, amountText: string | null, amount?: string, change?: object];
+  const rows = (list: Row[]) =>
+    list.map(([item, amountText, value = amountText, change = {}]) =>
+      said({ item, amountText, amount: value, currency: 'not_said', ...change }),
+    );
+  const join = (message: string, first: Row[], second: Row[]) =>
+    joinAnswers(read(rows(first), message).expenses!, read(rows(second), message).expenses!, message).map(
+      ({ item, amount: value, unconfirmed }) => [item, value, ...(unconfirmed ? ['unconfirmed'] : [])],
+    );
   const text = 'kafa 3, gorivo 60, sok 5';
-  const row = (item: string, value: string | null) => said({ item, amountText: value, amount: value, currency: 'not_said' });
-  const join = (first: object[], second: object[], message = text) => {
-    const [one, two] = [read(first, message), read(second, message)];
-    const joined = joinAnswers({ ...one, expenses: one.expenses! }, { ...two, expenses: two.expenses! }, message);
-    return joined.map(({ item, amount: value }) => [item, value]);
-  };
-  const wrong = [row('kafa', '3'), said({ item: 'gorivo', amountText: '60', amount: '600' }), row('sok', '5')];
+  const wrong: Row[] = [['kafa', '3'], ['gorivo', '60', '600'], ['sok', '5']];
   const right = [['kafa', '3'], ['gorivo', '60'], ['sok', '5']];
 
-  it('uses a whole corrected list', () => {
-    expect(join(wrong, [row('kafa', '3'), row('gorivo', '60'), row('sok', '5')])).toEqual(right);
-  });
-
-  it('keeps the others when only the corrected part comes back', () => {
-    expect(join(wrong, [row('Gorivo', '60')]).map(([, value]) => value)).toEqual(['3', '60', '5']);
-    expect(join(wrong, [])).toEqual([['kafa', '3'], ['gorivo', null], ['sok', '5']]);
-  });
-
-  it('keeps an amount that was confirmed once, also when the correction breaks it', () => {
-    expect(join(wrong, [row('kafa', '9'), row('gorivo', '60'), row('sok', null)])).toEqual(right);
-  });
-
-  it('accepts fewer expenses when one price was used twice', () => {
-    expect(join([row('kafa', '3'), row('kisela', '3')], [row('kafa i kisela', '3')], 'kafa i kisela 3')).toEqual([
-      ['kafa i kisela', '3'],
-    ]);
+  it.each<[string, string, Row[], Row[], unknown[]]>([
+    ['uses a whole corrected list', text, wrong, [['kafa', '3'], ['gorivo', '60'], ['sok', '5']], right],
+    ['keeps the others when only the corrected part comes back', text, wrong, [['gorivo', '60']], right],
+    ['keeps everything when nothing comes back', text, wrong, [], [['kafa', '3'], ['gorivo', null, 'unconfirmed'], ['sok', '5']]],
+    ['keeps a confirmed amount that the correction breaks', text, wrong, [['kafa', '3', '9'], ['gorivo', '60'], ['sok', '5']], right],
+    ['keeps an unconfirmed expense that is left out', text, wrong, [['kafa', '3'], ['sok', '5']],
+      [['kafa', '3'], ['gorivo', null, 'unconfirmed'], ['sok', '5']]],
+    ['knows two expenses with the same amount', 'kafa 3, sok 3', [['kafa', '3'], ['sok', '3']], [['kafa', '3']], [['kafa', '3'], ['sok', '3']]],
+    ['in any order', 'sok 3, kafa 3', [['sok', '3'], ['kafa', '3']], [['kafa', '3']], [['sok', '3'], ['kafa', '3']]],
+    ['accepts one expense for a shared price', 'kafa i kisela 3', [['kafa', '3'], ['kisela', '3']], [['kafa i kisela', '3']], [['kafa i kisela', '3']]],
+    ['and keeps the others then', 'kafa i kisela 3, gorivo 60', [['kafa', '3'], ['kisela', '3'], ['gorivo', '60']], [['kafa i kisela', '3']],
+      [['kafa i kisela', '3'], ['gorivo', '60']]],
+    ['also when the lists are equally long', 'kafa 3, cipele i torba 80', [['kafa', '3'], ['cipele i torba', '80', '800']], [['cipele', '80'], ['torba', null]],
+      [['kafa', '3'], ['cipele', '80'], ['torba', null]]],
+    ['does not count one price twice under another name', '3 piva po 4', [['pivo', '4', '4']], [['3 piva', '4', '4']], [['3 piva', '4']]],
+    // From the review: the first version brought back amounts that must stay empty
+    ['keeps an empty amount next to the same item', 'jučer kafa 3, danas kafa u 10 sati', [['kafa', '3'], ['kafa', null]], [['kafa', '3'], ['kafa', null]],
+      [['kafa', '3'], ['kafa', null]]],
+    ['also for the price of one', 'jučer 3 piva po 4, danas pivo u 10 sati',
+      [['pivo', '4', '4', { priceFor: 'one', quantity: '3' }], ['pivo', null]], [['pivo', '4', '4', { priceFor: 'one', quantity: '3' }], ['pivo', null]],
+      [['pivo', '4'], ['pivo', null]]],
+    ['does not bring back an amount that the model took back', 'kafa, prije 3 dana gorivo šezdeset', [['kafa', '3'], ['gorivo', 'dana', '60']], [['kafa', null], ['gorivo', 'šezdeset', '60']],
+      [['kafa', null], ['gorivo', '60']]],
+    ['nor one that moved to another expense', 'kafa, burek 5, sok 3', [['kafa', '5'], ['burek', '5', '50'], ['sok', '3']], [['kafa', null], ['burek', '5'], ['sok', '3']],
+      [['kafa', null], ['burek', '5'], ['sok', '3']]],
+  ])('%s', (_name, message, first, second, expected) => {
+    expect(join(message, first, second)).toEqual(expected);
   });
 });
 

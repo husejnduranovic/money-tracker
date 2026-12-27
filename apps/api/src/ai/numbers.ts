@@ -496,7 +496,8 @@ export function isPriceOfEach({ text, numbers }: ReadMessage, price: Span): bool
   const after = text.slice(price.end, next?.start);
   return (
     (/\b(po|svak\w*|each) ?$/.test(before) && !/\bi po ?$/.test(before)) ||
-    /^ ?(svak|each|komad|po (kom|osob|glav))/.test(after) ||
-    /\b(isto|same)\b/.test(after)
+    /^ ?(svak\w*\b(?! (dan|put|jutro|vece|sedmic|mjesec))|each|komad|po (kom|osob|glav))/.test(after) ||
+    // Not in "kafa 3, burek isto 4": there the burek has a price of its own.
+    (next ? /\b(isto|same)\b(?! ?$)/ : /\b(isto|same)\b/).test(after)
   );
 }

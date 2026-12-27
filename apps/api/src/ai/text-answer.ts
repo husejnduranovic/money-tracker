@@ -72,9 +72,6 @@ const LIST_FIELDS = new Set(['said', 'priceFor', 'currency', 'category']);
 /** An expense after our checks. When its amount couldn't be confirmed, the amount is empty. */
 export type CheckedExpense = AnsweredExpense & { unconfirmed?: true };
 
-const SHARED_PRICE =
-  'The same price is used for more than one expense. One price for several things is one expense';
-
 /**
  * Rules the schema can't express. The most important one: an amount must really be in the message.
  * An expense that breaks a rule stays in the list without its amount, so that the others aren't lost.
@@ -136,7 +133,9 @@ function check(expenses: CheckedExpense[], original: string): { expenses: Checke
   // "Kafa i kisela 5,5" is one expense. As two, the same 5,50 would be counted twice.
   const sharing = findSharing(places);
   if (sharing.length > 0) {
-    problems.push(SHARED_PRICE);
+    problems.push(
+      'The same price is used for more than one expense. One price for several things is one expense',
+    );
     for (const index of sharing) unconfirmed.set(index, expenses[index]!.currency);
   }
 
@@ -199,24 +198,42 @@ export function readTextAnswer(
   return check(result.data.expenses, message);
 }
 
-interface Checked {
-  expenses: CheckedExpense[];
-  problems: string[];
-}
-
 /**
- * Joins the corrected answer with the first one. The model is asked for the whole list, but can send
- * only the corrected part, or break what was right. What we confirmed once is never lost.
+ * Joins the corrected answer with the first one. The corrected one counts, but the model can send only
+ * the part it corrected, or break what was right. So we bring back what is missing in it:
+ * - a confirmed expense, if no expense in the corrected answer uses the same amount in the message
+ * - an expense without an amount, if nothing in the corrected answer has a similar name
+ * An amount that the model took back itself stays empty.
  */
-export function joinAnswers(first: Checked, second: Checked, message: string): CheckedExpense[] {
-  // Then fewer expenses is exactly what we asked for.
-  if (first.problems.includes(SHARED_PRICE) && second.expenses.length > 0) return second.expenses;
-  const shorter = second.expenses.length < first.expenses.length;
-  const [main, other] = shorter ? [first.expenses, [...second.expenses]] : [second.expenses, [...first.expenses]];
-  const joined = main.map((expense) => {
-    if (expense.amount !== null) return expense;
-    const match = other.findIndex(({ item, amount }) => amount !== null && simplify(item) === simplify(expense.item));
-    return match < 0 ? expense : other.splice(match, 1)[0]!;
+export function joinAnswers(first: CheckedExpense[], second: CheckedExpense[], original: string): CheckedExpense[] {
+  if (second.length === 0) return first;
+  const message = readMessage(original);
+  const joined = [...second];
+  const placesOf = ({ amount, amountText }: CheckedExpense) =>
+    amount === null || amountText === null ? [] : findAmount(amountText, amount, message).spans;
+  // "Kafa 3, sok 3" has two places for the same amount, so it is taken only when both are used.
+  const isTaken = (places: Span[]) => {
+    const starts = new Set(places.map(({ start }) => start));
+    return joined.filter((one) => placesOf(one).some(({ start }) => starts.has(start))).length >= starts.size;
+  };
+
+  const unpaired = [...second];
+  first.forEach((expense, index) => {
+    const name = simplify(expense.item);
+    const pair = unpaired.findIndex(({ item, amount }) => simplify(item) === name && amount === expense.amount);
+    if (pair >= 0) {
+      unpaired.splice(pair, 1);
+      return; // the corrected answer has it too
+    }
+    if (expense.amount === null) {
+      const names = joined.map(({ item }) => simplify(item));
+      if (!names.some((other) => other.includes(name) || name.includes(other))) joined.splice(index, 0, expense);
+      return;
+    }
+    if (isTaken(placesOf(expense))) return;
+    const same = joined.findIndex((one) => one.amount === null && simplify(one.item) === name);
+    if (same < 0) joined.splice(index, 0, expense);
+    else if (joined[same]!.unconfirmed) joined[same] = expense;
   });
-  return check(joined, message).expenses;
+  return joined.slice(0, MAX_ROWS);
 }
