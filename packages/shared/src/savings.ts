@@ -1,0 +1,287 @@
+import { z } from 'zod';
+import { addDays, countDays, weekday } from './dates.js';
+import { calendarDateSchema, categorySchema, type Category } from './expenses.js';
+import { divideAmount } from './money.js';
+import { groupByName, nameKey, simplify } from './names.js';
+
+// "Uštedi": what someone could spend less on. Everything here is counted by code from their own expenses, and only in
+// whole feninga. The AI later gets the finished numbers and only puts them into words.
+//
+// A "month" here is the last 30 days, so that the page is equally good on the 3rd and on the 28th.
+
+export const ENOUGH_DAYS = 30;
+export const ENOUGH_EXPENSES = 20;
+export const DAYS_BACK = 180; // the last 30 days, and up to five times 30 days before them
+const MONTH = 30;
+
+/** One step of a cut in a whole category: 10 KM. */
+export const CATEGORY_STEP = 1000;
+const SMALL = 1500; // on average up to 15 KM is a small expense
+const OFTEN = 8; // times in 30 days, about twice a week
+const ABOVE_AMOUNT = 1500;
+const ABOVE_PERCENT = 15;
+
+export const cutSchema = z.object({
+  id: z.string().min(1).max(200),
+  /** habit: a small expense that happens often. category: more than usual. subscription: comes every month. */
+  kind: z.enum(['habit', 'category', 'subscription']),
+  category: categorySchema,
+  /** What it is, for example "Kafa". Empty for a whole category. */
+  name: z.string().nullable(),
+  /** What it cost in the last 30 days. */
+  amount: z.int().positive(),
+  /** habit: how many times a week now. */
+  times: z.int().positive().nullable(),
+  /** category: what 30 days usually cost. */
+  usual: z.int().nonnegative().nullable(),
+  /** A category in which something else on this list is counted separately. */
+  isRest: z.boolean(),
+  /** How many steps it can go down, and how many we suggest at most. */
+  max: z.int().positive(),
+  suggested: z.int().positive(),
+});
+export type Cut = z.infer<typeof cutSchema>;
+
+/** How far down someone wants to go: times a week, steps of 10 KM, or 1 for cancelling a subscription. */
+export const choiceSchema = z.strictObject({ id: z.string().min(1).max(200), less: z.int().min(0).max(1_000_000) });
+export type Choice = z.infer<typeof choiceSchema>;
+
+const readySchema = z.object({
+  status: z.literal('ready'),
+  from: calendarDateSchema,
+  until: calendarDateSchema,
+  /** Everything spent in these 30 days. */
+  total: z.int(),
+  cuts: z.array(cutSchema),
+  /** The most that our suggestions add up to. */
+  possible: z.int(),
+  above: z.array(z.object({ category: categorySchema, amount: z.int(), usual: z.int() })),
+  /** The average per day, without bills. Empty when there are fewer than four whole weeks. */
+  week: z.object({ weekend: z.int(), workday: z.int(), weeks: z.int() }).nullable(),
+  /** The most expensive days, without bills, and what cost the most on each. */
+  expensiveDays: z.array(z.object({ date: calendarDateSchema, amount: z.int(), item: z.string(), category: categorySchema })),
+  /** Names of bills that are higher than usual. Never with an amount, and never as something to cut. */
+  billsToCheck: z.array(z.string()),
+});
+export const savingsFactsSchema = z.discriminatedUnion('status', [z.object({ status: z.literal('not_enough'), days: z.int(), expenses: z.int() }), readySchema]);
+export type SavingsFacts = z.infer<typeof savingsFactsSchema>;
+export type ReadySavings = z.infer<typeof readySchema>;
+
+/** The explanation by the AI. It stands only next to the plan that it was written for. */
+export const adviceSchema = z.object({
+  intro: z.string(),
+  steps: z.array(z.object({ id: z.string(), text: z.string() })),
+  closing: z.string(),
+  goal: z.int(),
+  choices: z.array(choiceSchema),
+});
+export type Advice = z.infer<typeof adviceSchema>;
+
+export const savingsSchema = z.object({ goal: z.int().nullable(), facts: savingsFactsSchema, advice: adviceSchema.nullable() });
+export type Savings = z.infer<typeof savingsSchema>;
+
+/** "strictObject" refuses anything else, so nobody can send amounts of their own. */
+export const askAdviceSchema = z.strictObject({ choices: z.array(choiceSchema).max(100) });
+
+/** Never on the list, in any category: a home, loans, bills, health, children and what the law asks for. */
+const PROTECTED = /^(kirij|stanarin|najam|najm|kredit|rat[aeu]$|rent$|hipotek|struj|vod[aeu]$|plin|grijanj|komunalij|odvoz|internet|telefon|racun|lijek|lijec|apotek|ljekar|doktor|zubar|stomatolog|bolnic|pregled|terapij|naocal|vrtic|skol|fakultet|udzbeni|pelen|alimentacij|osiguranj|porez|registracij|kazn)/;
+/** Everyday food. Eating less bread is not advice. */
+const BASICS = /^(hljeb|kruh|mlijek|jaj[aei]$|namirnic|pijac|povrc|voc[aeu]$|market|prodavnic|kupovina$)/;
+/** Fuel, a ticket or parking are how someone gets to work. A taxi can be a choice. */
+const RIDES = /^(taksi|taxi|bolt|uber)/;
+const SUBSCRIPTIONS = /^(netflix|spotify|hbo|max$|disney|youtube|icloud|deezer|prime|audible|patreon|canva|chatgpt|claude|dropbox|playstation|xbox|teretan|clanarin|pretplat)/;
+
+const words = (item: string) => simplify(item).split(/[^a-z0-9]+/);
+const has = (item: string, pattern: RegExp) => words(item).some((word) => pattern.test(word));
+
+export interface SavingsExpense {
+  date: string;
+  category: Category;
+  item: string;
+  amount: number;
+}
+
+const sum = (list: readonly { amount: number }[]) => list.reduce((total, { amount }) => total + amount, 0);
+
+/** Bills and health are never cut, whatever they are called. */
+const canCut = ({ category, item }: SavingsExpense) => category !== 'bills' && category !== 'health' && !has(item, PROTECTED);
+
+/** "expenses" are those of the last DAYS_BACK days. "first" is the day of the very first expense in the space. */
+export function savingsFacts({ expenses, first, today }: { expenses: readonly SavingsExpense[]; first: string | null; today: string }): SavingsFacts {
+  const days = first === null ? 0 : countDays(first, today);
+  if (days < ENOUGH_DAYS || expenses.length < ENOUGH_EXPENSES) return { status: 'not_enough', days, expenses: expenses.length };
+
+  const from = addDays(today, 1 - MONTH);
+  const latest = expenses.filter(({ date }) => date >= from && date <= today);
+  // Whole blocks of 30 days before that. A block that began before the first expense would make "usual" too low.
+  const blocks = [1, 2, 3, 4, 5]
+    .map((back) => ({ from: addDays(from, -MONTH * back), before: addDays(from, -MONTH * (back - 1)) }))
+    .filter((block) => first !== null && first <= block.from)
+    .map((block) => expenses.filter(({ date }) => date >= block.from && date < block.before));
+
+  const subscriptions = findSubscriptions(expenses, today, from);
+  const habits = findHabits(latest, new Set(subscriptions.map(({ id }) => id)));
+  const taken = new Set([...subscriptions, ...habits].map(({ id }) => id));
+  const above = findAbove(latest.filter(({ category }) => category !== 'bills' && category !== 'health'), blocks);
+  // Each expense belongs to one cut only. So the sum of all cuts can never be more than what was really spent.
+  const isFree = (expense: SavingsExpense) => canCut(expense) && !taken.has(nameKey(expense.item));
+  const categories = findAbove(latest.filter(isFree), blocks.map((block) => block.filter(isFree))).flatMap(({ category, amount, usual }): Cut[] => {
+    const max = Math.floor(amount / 2 / CATEGORY_STEP); // never more than half
+    if (max === 0) return [];
+    return [{
+      id: `kategorija ${category}`,
+      kind: 'category',
+      category,
+      name: null,
+      amount,
+      times: null,
+      usual,
+      isRest: latest.some((expense) => expense.category === category && !isFree(expense)),
+      max,
+      suggested: Math.min(max, Math.ceil((amount - usual) / CATEGORY_STEP)),
+    }];
+  });
+  const cuts = [...habits, ...categories, ...subscriptions].sort((a, b) => savingOf(b, b.suggested) - savingOf(a, a.suggested) || a.id.localeCompare(b.id));
+
+  return {
+    status: 'ready',
+    from,
+    until: today,
+    total: sum(latest),
+    cuts,
+    possible: cuts.reduce((total, cut) => total + savingOf(cut, cut.suggested), 0),
+    above,
+    week: weekendsAndWorkdays(expenses, first!, today),
+    expensiveDays: mostExpensiveDays(latest),
+    billsToCheck: findBillsToCheck(expenses, today),
+  };
+}
+
+function findHabits(latest: readonly SavingsExpense[], taken: ReadonlySet<string>): Cut[] {
+  const list = latest.filter((expense) => canCut(expense) && !has(expense.item, BASICS) && (expense.category !== 'transport' || has(expense.item, RIDES)));
+  return groupByName(list)
+    .filter(({ key, count, amount }) => !taken.has(key) && count >= OFTEN && amount <= SMALL * count)
+    .map(({ key, name, count, amount, expenses }) => {
+      const times = Math.round((count * 7) / MONTH);
+      return { id: key, kind: 'habit', category: expenses[0]!.category, name, amount, times, usual: null, isRest: false, max: times, suggested: Math.floor(times / 2) };
+    });
+}
+
+/** Known names, or the same amount once a month for at least three months in a row. */
+function findSubscriptions(expenses: readonly SavingsExpense[], today: string, from: string): Cut[] {
+  return groupByName(expenses.filter((expense) => canCut(expense) && !has(expense.item, BASICS))).flatMap(({ key, name, expenses: list }): Cut[] => {
+    const newest = list.toSorted((a, b) => b.date.localeCompare(a.date));
+    const [last, ...earlier] = newest;
+    if (last!.date < from || last!.date > today) return [];
+    const inMonth = newest.filter(({ date }) => date >= from);
+    const isKnown = has(last!.item, SUBSCRIPTIONS);
+    const isMonthly =
+      earlier.length >= 2 &&
+      newest.slice(0, -1).every(({ date }, index) => {
+        const gap = countDays(newest[index + 1]!.date, date) - 1;
+        return gap >= 26 && gap <= 35;
+      }) &&
+      earlier.every(({ amount }) => Math.abs(amount - last!.amount) * 10 <= last!.amount);
+    if (!isMonthly && !(isKnown && inMonth.length <= 2)) return [];
+    return [{ id: key, kind: 'subscription', category: last!.category, name, amount: last!.amount, times: null, usual: null, isRest: false, max: 1, suggested: 1 }];
+  });
+}
+
+/** Categories that cost clearly more than in an average earlier block. */
+function findAbove(latest: readonly SavingsExpense[], blocks: readonly (readonly SavingsExpense[])[]) {
+  if (blocks.length === 0) return [];
+  return categorySchema.options
+    .map((category) => ({
+      category,
+      amount: sum(latest.filter((one) => one.category === category)),
+      usual: divideAmount(sum(blocks.flat().filter((one) => one.category === category)), blocks.length),
+    }))
+    .filter(({ amount, usual }) => amount - usual >= ABOVE_AMOUNT && (amount - usual) * 100 >= usual * ABOVE_PERCENT)
+    .sort((a, b) => b.amount - b.usual - (a.amount - a.usual));
+}
+
+function weekendsAndWorkdays(expenses: readonly SavingsExpense[], first: string, today: string) {
+  const weeks = Math.min(12, Math.floor(countDays(first, today) / 7));
+  if (weeks < 4) return null;
+  const from = addDays(today, 1 - weeks * 7);
+  const list = expenses.filter(({ date, category }) => date >= from && date <= today && category !== 'bills');
+  const isWeekend = ({ date }: SavingsExpense) => weekday(date) >= 5;
+  return {
+    weekend: divideAmount(sum(list.filter(isWeekend)), weeks * 2),
+    workday: divideAmount(sum(list.filter((one) => !isWeekend(one))), weeks * 5),
+    weeks,
+  };
+}
+
+function mostExpensiveDays(latest: readonly SavingsExpense[]) {
+  const days = new Map<string, SavingsExpense[]>();
+  for (const expense of latest) if (expense.category !== 'bills') days.set(expense.date, [...(days.get(expense.date) ?? []), expense]);
+  return [...days]
+    .map(([date, list]) => {
+      const largest = list.reduce((best, one) => (one.amount > best.amount ? one : best));
+      return { date, amount: sum(list), item: largest.item, category: largest.category };
+    })
+    .sort((a, b) => b.amount - a.amount || b.date.localeCompare(a.date))
+    .slice(0, 3);
+}
+
+/** A bill whose last amount is at least 10 % and 3 KM above its own average. Rent and loans can't be checked away. */
+function findBillsToCheck(expenses: readonly SavingsExpense[], today: string): string[] {
+  const bills = expenses.filter(({ category, item }) => category === 'bills' && !has(item, /^(kirij|stanarin|najam|najm|kredit|rat[aeu]$|rent$|hipotek|alimentacij)/));
+  return groupByName(bills)
+    .filter(({ expenses: list }) => {
+      const [last, ...earlier] = list.toSorted((a, b) => b.date.localeCompare(a.date));
+      if (earlier.length < 2 || countDays(last!.date, today) > 35) return false;
+      const usual = divideAmount(sum(earlier), earlier.length);
+      return last!.amount - usual >= 300 && (last!.amount - usual) * 10 >= usual;
+    })
+    .map(({ name }) => name);
+}
+
+/** What one cut saves in a month, rounded down, so that the plan never promises too much. */
+export function savingOf(cut: Cut, less: number): number {
+  const steps = Math.min(cut.max, Math.max(0, less));
+  if (cut.kind === 'category') return steps * CATEGORY_STEP;
+  if (cut.kind === 'subscription') return steps * cut.amount;
+  const product = cut.amount * steps;
+  return (product - (product % cut.times!)) / cut.times!;
+}
+
+/**
+ * The first plan for a goal: only as much as needed, and a little of everything instead of a lot of one thing.
+ * Subscriptions come last, because those disappear completely.
+ */
+export function planFor(cuts: readonly Cut[], goal: number | null): Choice[] {
+  const less = new Map(cuts.map(({ id }) => [id, 0]));
+  const isReached = () => cuts.reduce((total, cut) => total + savingOf(cut, less.get(cut.id)!), 0) >= (goal ?? 0);
+  const goFurther = (list: readonly Cut[]) => {
+    for (let changed = true; changed; ) {
+      changed = false;
+      for (const cut of list) {
+        const now = less.get(cut.id)!;
+        if (now >= cut.suggested || isReached()) continue;
+        less.set(cut.id, now + 1);
+        changed = true;
+      }
+    }
+  };
+  goFurther(cuts.filter(({ kind }) => kind !== 'subscription'));
+  goFurther(cuts.filter(({ kind }) => kind === 'subscription'));
+  return cuts.map(({ id }) => ({ id, less: less.get(id)! }));
+}
+
+export interface PlannedCut {
+  cut: Cut;
+  less: number;
+  saving: number;
+}
+
+/** The choices of a person applied to the facts. Unknown ones are left out, and none can go further than possible. */
+export function applyChoices(cuts: readonly Cut[], choices: readonly Choice[]): { cuts: PlannedCut[]; total: number } {
+  const wanted = new Map(choices.map(({ id, less }) => [id, less]));
+  const planned = cuts.map((cut) => {
+    const less = Math.min(cut.max, Math.max(0, wanted.get(cut.id) ?? 0));
+    return { cut, less, saving: savingOf(cut, less) };
+  });
+  return { cuts: planned, total: planned.reduce((total, { saving }) => total + saving, 0) };
+}

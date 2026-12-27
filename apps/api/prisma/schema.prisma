@@ -99,6 +99,7 @@ model Space {
   name          String? // empty for a private space
   ownerId       String    @db.Uuid
   monthlyBudget Int? // feninga
+  savingsGoal   Int? // feninga a month
   createdAt     DateTime  @default(now()) @db.Timestamptz(3)
 
   owner      User          @relation("SpaceOwner", fields: [ownerId], references: [id], onDelete: Restrict)
@@ -106,8 +107,19 @@ model Space {
   members    SpaceMember[]
   invites    Invite[]
   expenses   Expense[]
+  advice     Advice?
 
   @@index([ownerId])
+}
+
+// The last saving advice per space, reused until the facts change.
+model Advice {
+  spaceId   String   @id @db.Uuid
+  factsHash String
+  tips      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
 }
 
 // Who belongs to which space. Every access check reads this table.

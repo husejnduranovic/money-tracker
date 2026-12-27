@@ -1,4 +1,4 @@
-import { addDays, formatDate, formatKm, type Budget, type Category, type ErrorCode } from '@money-tracker/shared';
+import { addDays, formatDate, formatKm, type Budget, type Category, type Cut, type ErrorCode } from '@money-tracker/shared';
 
 /** All text shown to users. Bosnian, Latin script, ijekavica, informal "ti". */
 export const bs = {
@@ -29,7 +29,7 @@ export const bs = {
     home: 'Početna',
     expenses: 'Troškovi',
     add: 'Dodaj trošak',
-    groups: 'Grupe',
+    savings: 'Uštedi',
     profile: 'Profil',
   },
 
@@ -79,6 +79,8 @@ export const bs = {
     private: 'Privatno',
     privateHint: 'Vidiš samo ti.',
     groupHint: 'Vide svi članovi grupe.',
+    openGroup: 'Članovi i pozivi',
+    openGroupLabel: (group: string) => `Članovi i pozivi: ${group}`,
   },
 
   home: {
@@ -122,6 +124,75 @@ export const bs = {
     spentBy: (month: string, amount: string) => `Budžet za ${month} je potrošen, ${amount} preko.`,
     remaining: 'Ostalo',
     of: 'od',
+    /** The amount for today already leaves this part out. */
+    withGoal: (goal: string) => `Od toga ${goal} čuvaš za cilj uštede.`,
+  },
+
+  savings: {
+    title: 'Uštedi',
+    question: 'Koliko želiš trošiti manje?',
+    questionText: 'Izaberi iznos za jedan mjesec, a mi ti pokažemo gdje ga možeš naći.',
+    noGoal: 'Grupa još nema cilj uštede',
+    noGoalText: 'Cilj postavlja vlasnik grupe. Prijedloge ispod svejedno možeš isprobati.',
+    otherGoal: 'Drugi iznos',
+    change: 'Promijeni cilj',
+    goalTitle: 'Cilj uštede',
+    goalDialog: (space: string) => `Koliko manje želiš potrošiti u jednom mjesecu. Važi za: ${space}. Ako imaš budžet, ovaj dio se čuva sa strane. Ostavi prazno ako ne želiš cilj.`,
+    goalAmount: 'Iznos u KM',
+    goalPlaceholder: 'npr. 150',
+    goalProblem: 'Upiši iznos veći od nule, npr. 150, ili ostavi prazno.',
+    plan: 'Tvoj plan, mjesečno',
+    ofGoal: (goal: string) => `od cilja ${goal}`,
+    reached: 'Ovaj plan dostiže cilj.',
+    missing: (amount: string) => `Do cilja nedostaje još ${amount}.`,
+    tooHigh: (amount: string) => `Cilj je veći od onoga što vidimo u troškovima. Naši prijedlozi zajedno daju najviše ${amount}.`,
+    spent: 'Zadnjih 30 dana',
+    after: 'Uz ovaj plan',
+    possible: 'Svi naši prijedlozi zajedno',
+    cuts: 'Gdje možeš manje',
+    cutsText: 'Računato iz zadnjih 30 dana. Pomjeri svaki prijedlog koliko ti odgovara.',
+    noCuts: 'U zadnjih 30 dana ne vidimo ništa što bismo ti predložili da smanjiš.',
+    reset: 'Vrati početni plan',
+    aMonth: 'mjesečno',
+    rest: (category: string) => `${category}, ostalo`,
+    aboveUsual: (amount: string, usual: string) => `${amount}, a obično ${usual}`,
+    everyMonth: (amount: string) => `${amount} svaki mjesec`,
+    keep: 'Zadrži',
+    without: 'Bez toga',
+    howFar: (name: string) => `Koliko smanjiti: ${name}`,
+    lessCut: (name: string) => `${name}: smanji manje`,
+    moreCut: (name: string) => `${name}: smanji više`,
+    above: 'Više nego obično',
+    usually: (amount: string) => `obično ${amount}`,
+    week: 'Vikend i radni dan',
+    weekText: (weeks: number) => `Prosjek na dan bez računa, ${weeks < 5 ? `zadnje ${weeks} sedmice` : `zadnjih ${weeks} sedmica`}.`,
+    weekend: 'Dan vikenda',
+    workday: 'Radni dan',
+    weekendMore: (amount: string) => `Dan vikenda košta ${amount} više.`,
+    weekendLess: (amount: string) => `Dan vikenda košta ${amount} manje.`,
+    days: 'Najskuplji dani',
+    daysText: 'Zadnjih 30 dana, bez računa.',
+    mostly: (item: string) => `najviše: ${item}`,
+    bills: 'Vrijedi provjeriti',
+    billsText: 'Ovi računi su zadnji put bili viši nego obično.',
+    tooEarly: 'Još je rano za prijedloge',
+    tooEarlyText: 'Dobar savjet traži bar 30 dana i 20 troškova. Nastavi upisivati, a mi ćemo ti ovdje pokazati gdje možeš manje.',
+    days30: 'Dani od prvog troška',
+    expenses20: 'Upisani troškovi',
+    outOf: (has: number, needs: number) => `${has} od ${needs}`,
+    explain: 'Objasni mi plan',
+    explaining: 'Pišem objašnjenje…',
+    explainNote: 'Claude napiše plan običnim riječima, jednom dnevno. Šaljemo mu samo izračunate iznose i nazive iz plana.',
+    explainWait: 'Ovo obično traje nekoliko sekundi.',
+    explained: 'Plan u nekoliko rečenica',
+    writtenBy: 'Tekst je napisao Claude, a svaki iznos u njemu smo provjerili.',
+    explainProblems: {
+      ai_failed: 'Objašnjenje ovaj put nije uspjelo. Plan iznad vrijedi i bez njega.',
+      ai_daily_limit: 'Za danas više nema novih objašnjenja. Pokušaj ponovo sutra.',
+      ai_unavailable: 'Objašnjenja trenutno ne rade. Plan iznad vrijedi i bez njih.',
+      no_connection: 'Nema veze sa serverom. Provjeri internet i pokušaj ponovo.',
+    },
+    demoExplain: 'U pravoj aplikaciji ovdje možeš tražiti da ti Claude ovaj plan objasni običnim riječima.',
   },
 
   add: {
@@ -282,6 +353,8 @@ export const bs = {
 
   groups: {
     title: 'Grupe',
+    open: 'Sve grupe i nova grupa',
+    toProfile: 'Profil',
     intro: 'U grupi svi članovi vide sve troškove i ko ih je dodao.',
     empty: 'Još nisi ni u jednoj grupi.',
     owner: 'Vlasnik',
@@ -393,6 +466,15 @@ export function budgetSentence({ state, goal }: Budget, today: string): string {
   if (state.kind === 'over') return [text.over(formatKm(state.by)), state.tomorrow !== null && text.tomorrow(formatKm(state.tomorrow))].filter(Boolean).join(' ');
   if (state.kind === 'goal') return (goal > 0 ? text.goal : text.almost)(formatKm(state.left));
   return state.by === 0 ? text.spent(month) : text.spentBy(month, formatKm(state.by));
+}
+
+/** "Kafa", or for a whole category "Hrana". When a part of it stands on its own in the list: "Kafa i piće, ostalo". */
+export const cutName = ({ name, category, isRest }: Pick<Cut, 'name' | 'category' | 'isRest'>) => name ?? (isRest && category !== 'other' ? bs.savings.rest(bs.categories[category]) : bs.categories[category]);
+
+/** "5 umjesto 9 puta sedmično" */
+export function habitChange(now: number, then: number): string {
+  if (now === then) return `sada ${timesCount(now)} sedmično`;
+  return then === 0 ? `nijednom, umjesto ${timesCount(now)} sedmično` : `${then} umjesto ${timesCount(now)} sedmično`;
 }
 
 /** "1 put", "3 puta", "14 puta", "21 put" */
@@ -518,14 +600,14 @@ export const site = {
         title: 'Mjesec po mjesec',
         text: 'Vrati se na bilo koji raniji mjesec i vidi koliko je ukupno potrošeno i na šta.',
         points: [
-          { text: 'Ukupno za dan, sedmicu i mjesec' },
-          { text: 'Svaki mjesec podijeljen po kategorijama' },
-          { text: 'Grafikon s više mjeseci', soon: true },
+          'Ukupno za dan, sedmicu i mjesec',
+          'Svaki mjesec podijeljen po kategorijama',
+          'Grafikon za šest mjeseci, ukupno i za svaku kategoriju',
         ],
       },
       categories: { title: 'Na šta najviše ode', text: 'Kategorije su poredane od najveće do najmanje, s iznosom i postotkom.' },
       budget: {
-        title: 'Budžet i cilj štednje',
+        title: 'Budžet i cilj uštede',
         text: 'Postaviš koliko želiš potrošiti i koliko ostaviti sa strane, a aplikacija ti kaže koliko još imaš na dan.',
       },
     },
@@ -555,7 +637,7 @@ export const site = {
 
   features: {
     title: ['Šta sve', 'možeš'],
-    description: 'Pisanje troškova rečenicom, kategorije, grupe, lista i izvoz. I šta stiže uskoro.',
+    description: 'Pisanje troškova rečenicom, kategorije, budžet, cilj uštede, grupe i izvoz. I šta stiže uskoro.',
     intro: 'Ovo radi već sada. Na dnu je i ono što tek pravimo, da znaš šta dolazi.',
     now: 'Radi sada',
     later: ['Ovo tek', 'pravimo'],
@@ -578,7 +660,7 @@ export const site = {
     totals: { title: 'Danas, sedmica, mjesec', text: 'Tri broja na početnoj. Sedmica počinje ponedjeljkom.' },
     list: {
       title: 'Lista koju možeš srediti',
-      text: 'Svi troškovi po danima, s filterom po mjesecu i kategoriji.',
+      text: 'Prvo kategorije, a jednim dodirom i svi troškovi po danima.',
       points: ['Ispravi naziv, iznos, datum ili kategoriju', 'Obriši ono što ne treba', 'Prelistaj ranije mjesece'],
     },
     groups: {
@@ -588,13 +670,12 @@ export const site = {
     },
     export: { title: 'Izvoz u CSV', text: 'Svoje privatne troškove i one iz grupa u kojima si preuzmeš u jednoj datoteci koju otvara Excel.' },
     account: { title: 'Brisanje računa', text: 'Obrišeš račun iz profila, bez slanja zahtjeva. Biraš i da li se brišu tvoji troškovi iz grupa.' },
+    budget: { title: 'Budžet', text: 'Vidiš koliko je ostalo do kraja mjeseca i koliko danas još možeš potrošiti.' },
+    goal: { title: 'Cilj uštede', text: 'Kažeš koliko želiš trošiti manje, a mi ti iz tvojih troškova pokažemo gdje. Svaki prijedlog pomjeriš kako ti odgovara.' },
     soon: {
-      budget: { title: 'Budžet', text: 'Koliko je ostalo do kraja mjeseca i koliko to izađe na dan.' },
-      goal: { title: 'Cilj štednje', text: 'Kažeš koliko želiš ostaviti sa strane i dobiješ prijedlog gdje da smanjiš.' },
       receipt: { title: 'Slika računa', text: 'Slikaš račun iz trgovine, a stavke se upišu umjesto tebe.' },
       email: { title: 'Računi e-mailom', text: 'Proslijediš račun na svoju adresu i on te čeka da ga potvrdiš.' },
       voice: { title: 'Glasovni unos', text: 'Kažeš šta je potrošeno, a tekst se napiše sam.' },
-      charts: { title: 'Grafikoni kroz vrijeme', text: 'Potrošnja po danima i mjesecima, da vidiš kad najviše ode.' },
     },
   },
 
@@ -640,13 +721,13 @@ export const site = {
         { q: 'Ko vidi moje troškove?', a: 'Ono što je u privatnom prostoru vidiš samo ti. Ono što upišeš u grupu vide svi članovi te grupe.' },
         {
           q: 'Šta se šalje umjetnoj inteligenciji?',
-          a: 'Samo tekst koji napišeš u polje. Ne šaljemo tvoje ime, email, grupe ni ranije troškove. Ručni unos ne šalje ništa.',
+          a: 'Tekst koji napišeš u polje. A kad dodirneš „Objasni mi plan”, izračunati iznosi i nazivi stavki iz tog plana. Ne šaljemo tvoje ime ni email. Ručni unos ne šalje ništa.',
         },
         { q: 'Računa li ko kome duguje u grupi?', a: 'Ne. Grupa pokazuje šta je potrošeno i ko je upisao, ali ne dijeli račune.' },
         { q: 'Povezuje li se s mojom bankom?', a: 'Ne. U aplikaciji je samo ono što upišeš.' },
         {
           q: 'Mogu li slikati račun ili izgovoriti trošak?',
-          a: 'Još ne. Slike računa, računi e-mailom, budžet i cilj štednje označeni su sa „Uskoro” dok ne prorade.',
+          a: 'Još ne. Slike računa, računi e-mailom i glasovni unos označeni su sa „Uskoro” dok ne prorade.',
         },
         {
           q: 'Trebam li instalirati aplikaciju?',
@@ -754,7 +835,6 @@ export const site = {
     perDay: ' na dan',
     spent: 'Potrošeno',
     spentByCategory: 'Potrošeno po kategorijama',
-    byDay: 'Po danima',
     today: 'Danas',
     placeholder: 'npr. kafa 3 KM, gorivo 60',
     name: 'Naziv',
@@ -808,7 +888,7 @@ export const legal = {
     description: 'Koje podatke čuvamo, kome ih šaljemo i kako ih obrišeš.',
     short: [
       'Čuvamo ono što upišeš i osnovne podatke iz Google računa.',
-      'Rečenice koje pišeš čita Claude, model firme Anthropic. Uz njih ne šaljemo tvoje ime ni email.',
+      'Rečenice koje pišeš čita Claude, model firme Anthropic. Na tvoj zahtjev objasni i plan uštede. Uz to ne šaljemo tvoje ime ni email.',
       'Nema oglasa ni alata za praćenje posjeta.',
       'Podatke možeš preuzeti i račun obrisati iz profila.',
     ],
@@ -841,7 +921,8 @@ export const legal = {
         text: [
           'Kad pošalješ tekst iz polja „Napiši troškove”, šaljemo ga firmi Anthropic, čiji model Claude vrati prijedlog troškova. Šaljemo samo taj tekst i naša uputstva. Ne šaljemo tvoje ime, email, grupe ni druge troškove. Ako u rečenicu napišeš nečije ime ili drugi lični podatak, i to ide s tekstom.',
           'Rečenicu ne čuvamo u svojoj bazi. Čuvaju se samo troškovi koje potvrdiš. Koliko dugo Anthropic čuva tekst i u kojoj ga zemlji obrađuje: [[provjeriti ugovor i uslove]].',
-          'Ako ne želiš da se tekst šalje, koristi ručni unos.',
+          'Kad na stranici „Uštedi” dodirneš „Objasni mi plan”, šaljemo cilj, izračunate iznose i nazive stavki iz plana, npr. „Kafa”. Ne šaljemo pojedinačne troškove ni datume. Napisani tekst čuvamo uz prostor dok se troškovi ili cilj ne promijene, a u grupi ga vide svi članovi.',
+          'Ako ne želiš da se tekst šalje, koristi ručni unos i ne traži objašnjenje.',
         ],
       },
       {
@@ -858,7 +939,7 @@ export const legal = {
         title: 'Kome šaljemo podatke',
         list: [
           'Google, da te prijavi. Google zna da se prijavljuješ u ovu aplikaciju.',
-          'Anthropic, da pročita rečenicu, kako je opisano iznad.',
+          'Anthropic, da pročita rečenicu ili objasni plan uštede, kako je opisano iznad.',
           'Server i baza: [[naziv i zemlja firme kod koje je aplikacija smještena]].',
         ],
       },

@@ -12,8 +12,8 @@ import { demoSpaces, type DemoSpaceId } from './data';
 import { useDemo } from './demo-provider';
 
 const text = site.demo;
-const PAGES: AppPage[] = ['home', 'add', 'expenses'];
-export const DEMO_LINKS = { home: '/demo', expenses: '/demo/troskovi', add: '/demo/dodaj' };
+const PAGES: AppPage[] = ['home', 'expenses', 'add', 'savings'];
+export const DEMO_LINKS = { home: '/demo', expenses: '/demo/troskovi', add: '/demo/dodaj', savings: '/demo/ustedi' };
 
 const action = 'flex h-control shrink-0 items-center gap-2 rounded-full px-3 font-medium outline-none hover:bg-note-text/10 focus-visible:ring-3 focus-visible:ring-ring';
 

@@ -6,7 +6,6 @@ import { Symbol } from '@/components/public/brand';
 import { Moving } from '@/components/public/moving';
 import { PillLink } from '@/components/public/pill-link';
 import { Heading, Panel, Points, Section } from '@/components/public/section';
-import { Soon } from '@/components/public/soon';
 import { site } from '@/text/bs';
 import { GoogleButton } from '../google-button';
 import { BudgetPicture, CategoriesPicture, CategoryRingPicture, DevicesPicture, GroupPicture, ListPicture, MonthsPicture, PrivacyPicture, PrivateRowsPicture, SentencePicture, TilesPicture } from '../pictures';
@@ -132,9 +131,7 @@ function Reports() {
           <div aria-hidden className="glow-corner opacity-70 [--x:0%] [--y:108%]" />
           <BudgetPicture className="relative px-6 pt-9" />
           <div className="relative mt-auto p-6 md:p-8">
-            <h3 className="flex flex-wrap items-center gap-3 text-xl leading-7 font-bold tracking-[-0.015em]">
-              {budget.title} <Soon />
-            </h3>
+            <h3 className="text-xl leading-7 font-bold tracking-[-0.015em]">{budget.title}</h3>
             <p className="max-w-[46ch] pt-2 text-[0.9375rem] leading-6 text-pretty text-foreground/75">{budget.text}</p>
           </div>
         </article>

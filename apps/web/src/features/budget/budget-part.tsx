@@ -1,11 +1,11 @@
-import type { Budget } from '@money-tracker/shared';
+import { formatKm, type Budget } from '@money-tracker/shared';
 import { Pencil } from 'lucide-react';
 import { Km } from '@/components/app/amount';
 import { budgetSentence, bs } from '@/text/bs';
 
 /** On the card of a space: how much can still be spent today, and how much of the budget is left. */
 export function BudgetPart({ budget, today, onEdit }: { budget: Budget; today: string; /** Only for the owner. */ onEdit?: () => void }) {
-  const { amount, spent } = budget;
+  const { amount, spent, goal } = budget;
   return (
     <div className="inset mt-4 rounded-[1.25rem] px-4 py-3.5">
       <div className="flex items-start justify-between gap-2">
@@ -22,6 +22,7 @@ export function BudgetPart({ budget, today, onEdit }: { budget: Budget; today: s
       {spent <= amount && (
         <p className="flex flex-wrap gap-x-1.5 pt-2 text-[0.9375rem] leading-5 text-muted-foreground">
           {bs.budget.remaining} <Km amount={amount - spent} className="font-semibold text-foreground" /> {bs.budget.of} <Km amount={amount} />
+          {goal > 0 && amount - spent > goal && <span className="w-full">{bs.budget.withGoal(formatKm(goal))}</span>}
         </p>
       )}
     </div>

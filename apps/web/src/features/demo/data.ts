@@ -1,4 +1,4 @@
-import { categoryFigures, eurCentsToFeninga, summarize, type Category, type CategoryMonth, type DayTotal, type Expense, type Summary } from '@money-tracker/shared';
+import { categoryFigures, eurCentsToFeninga, savingsFacts, summarize, type Category, type CategoryMonth, type DayTotal, type Expense, type Savings, type Summary } from '@money-tracker/shared';
 import { MOCK_BUDGETS, MOCK_GOAL, MOCK_GROUP, mockExpenses } from '@money-tracker/shared/mock';
 import { bs, site } from '@/text/bs';
 
@@ -41,6 +41,8 @@ export const demoSpaces: { id: DemoSpaceId; type: 'private' | 'group'; name: str
   { id: 'dvoje', type: 'group', name: MOCK_GROUP.name },
 ];
 
+export const demoGoals: Record<DemoSpaceId, number | null> = { privatno: GOAL, dvoje: null };
+
 export const inSpace = (list: DemoExpense[], space: DemoSpaceId) => list.filter(({ spaceId }) => spaceId === space);
 
 const THIS_MONTH = TODAY.slice(0, 7);
@@ -48,8 +50,11 @@ const rowsOf = (list: DemoExpense[]): DayTotal[] => list.map(({ date, category, 
 const firstOf = (list: DemoExpense[]) => list.reduce<string | null>((first, { date }) => (first === null || date < first ? date : first), null);
 
 /** The numbers of Početna and Troškovi, from the same calculation as in the real app. */
-export const summaryOf = (list: DemoExpense[], month = THIS_MONTH): Summary =>
-  summarize({ rows: rowsOf(list), largest: inMonth(list, month), first: firstOf(list), today: TODAY, month, budget: list[0]?.spaceId === 'dvoje' ? MOCK_BUDGETS.group : BUDGET });
+export const summaryOf = (list: DemoExpense[], month = THIS_MONTH, goals = demoGoals): Summary =>
+  summarize({ rows: rowsOf(list), largest: inMonth(list, month), first: firstOf(list), today: TODAY, month, budget: list[0]?.spaceId === 'dvoje' ? MOCK_BUDGETS.group : BUDGET, goal: goals[list[0]?.spaceId ?? 'privatno'] ?? 0 });
+
+/** What "Uštedi" shows, from the same calculation as in the real app. */
+export const savingsOf = (list: DemoExpense[], goal: number | null): Savings => ({ goal, facts: savingsFacts({ expenses: list, first: firstOf(list), today: TODAY }), advice: null });
 
 /** The numbers of one category, also from the same calculation. */
 export const categoryOf = (list: DemoExpense[], category: Category, month: string): CategoryMonth => ({

@@ -1,0 +1,175 @@
+'use client';
+
+import { ENOUGH_DAYS, ENOUGH_EXPENSES, formatKm, type ReadySavings, type Savings } from '@money-tracker/shared';
+import { Check, Pencil, Sparkles } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { BigAmount } from '@/components/app/amount';
+import { SectionCard } from '@/components/app/section-card';
+import { ErrorMessage } from '@/components/message';
+import { Button } from '@/components/ui/button';
+import { Figure } from '@/features/expenses/month-parts';
+import { useAction } from '@/lib/use-action';
+import { bs, cutName } from '@/text/bs';
+import { CutRow } from './cut-row';
+import { GoalDialog } from './goal-dialog';
+import { SavingsFactCards } from './savings-facts';
+import { usePlan, type Plan } from './use-plan';
+
+const text = bs.savings;
+const GOALS = [5000, 10_000, 15_000, 20_000];
+
+/**
+ * Uštedi, in the real app and in the demo: the goal, the cuts that can lead to it, and the facts behind them. Give it
+ * a key with the space and the goal, so that changes to one plan never show up in another.
+ */
+export function SavingsView({ savings, spaceName, today, onGoal, explain }: { savings: Savings; spaceName: string; today: string; /** Only for the owner of the space. */ onGoal?: (goal: number | null) => Promise<void>; /** The part with "Objasni mi plan". */ explain: (plan: Plan) => ReactNode }) {
+  const { goal, facts } = savings;
+  const plan = usePlan(savings);
+  if (facts.status === 'not_enough') return <NotEnough days={facts.days} expenses={facts.expenses} />;
+  return (
+    <div className="flex flex-col gap-5 pt-3 lg:gap-6">
+      <GoalCard goal={goal} plan={plan} facts={facts} spaceName={spaceName} onGoal={onGoal} />
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.5fr_1fr] lg:gap-6">
+        <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
+          {facts.cuts.length === 0 ? (
+            <p className="layer rounded-[1.5rem] px-5 py-10 text-center text-pretty text-muted-foreground">{text.noCuts}</p>
+          ) : (
+            <section aria-labelledby="cuts">
+              <div className="flex flex-wrap items-end justify-between gap-x-4 px-1 pb-3">
+                <div className="min-w-0 flex-[1_1_16rem]">
+                  <h2 id="cuts" className="text-[1.25rem] leading-7 font-semibold tracking-[-0.01em]">
+                    {text.cuts}
+                  </h2>
+                  <p className="pt-0.5 text-[0.9375rem] leading-6 text-pretty text-muted-foreground">{text.cutsText}</p>
+                </div>
+                {plan.isChanged && (
+                  <Button variant="outline" className="rounded-full" onClick={plan.reset}>
+                    {text.reset}
+                  </Button>
+                )}
+              </div>
+              <ul className="flex flex-col gap-3">
+                {plan.cuts.map((planned) => (
+                  <CutRow key={planned.cut.id} planned={planned} onChange={(less) => plan.change(planned.cut.id, less)} />
+                ))}
+              </ul>
+            </section>
+          )}
+          {goal !== null && facts.cuts.length > 0 && explain(plan)}
+        </div>
+        <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
+          <SavingsFactCards facts={facts} today={today} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GoalCard({ goal, plan, facts, spaceName, onGoal }: { goal: number | null; plan: Plan; facts: ReadySavings; spaceName: string; onGoal?: (goal: number | null) => Promise<void> }) {
+  const [isOpen, setOpen] = useState(false);
+  const { busy, error, run } = useAction();
+  const isReached = goal !== null && plan.total >= goal;
+  return (
+    <section aria-label={text.plan} className="main-card pastel @container bg-pastel-green p-5 sm:p-7">
+      {goal === null ? (
+        <>
+          <h2 className="text-[1.5rem] leading-8 font-bold tracking-[-0.02em] text-balance">{onGoal ? text.question : text.noGoal}</h2>
+          <p className="max-w-[46ch] pt-1.5 text-[1.0625rem] leading-7 text-pretty text-muted-foreground">{onGoal ? text.questionText : text.noGoalText}</p>
+          {onGoal && (
+            <div className="flex flex-wrap gap-2.5 pt-5">
+              {GOALS.map((amount) => (
+                <Button key={amount} variant="outline" className="rounded-full px-5 text-[1.0625rem] font-semibold" disabled={busy} onClick={() => void run(() => onGoal(amount))}>
+                  {formatKm(amount).replace(',00', '')}
+                </Button>
+              ))}
+              <Button variant="outline" className="rounded-full px-5" disabled={busy} onClick={() => setOpen(true)}>
+                {text.otherGoal}
+              </Button>
+            </div>
+          )}
+          <ErrorMessage error={error} />
+        </>
+      ) : (
+        <div className="grid gap-x-10 gap-y-5 @2xl:grid-cols-[1.4fr_1fr] @2xl:items-center">
+          <div className="min-w-0">
+            <div className="flex items-start justify-between gap-3">
+              <p className="pt-2 text-[0.9375rem] leading-5 text-muted-foreground">{text.plan}</p>
+              {onGoal && (
+                <Button variant="outline" className="-mt-1 rounded-full" onClick={() => setOpen(true)}>
+                  <Pencil aria-hidden /> {text.change}
+                </Button>
+              )}
+            </div>
+            <div className="@container" aria-live="polite">
+              <BigAmount amount={plan.total} fit={64} className="pt-1 leading-none" />
+              <p className="pt-2 text-[1.0625rem] leading-6 text-muted-foreground">{text.ofGoal(formatKm(goal))}</p>
+            </div>
+            <div aria-hidden className="mt-4 h-4 rounded-full bg-(--track) sunken">
+              {plan.total > 0 && <div className="cord h-full min-w-4 rounded-full transition-[width] duration-300 [--cord:var(--fill)]" style={{ width: `${Math.min(100, (plan.total * 100) / goal)}%` }} />}
+            </div>
+            <p className="flex items-start gap-2 pt-3 text-[1.0625rem] leading-6 font-semibold text-pretty">
+              {isReached && <Check className="mt-0.5 size-5 shrink-0" strokeWidth={3} aria-hidden />}
+              {isReached ? text.reached : text.missing(formatKm(goal - plan.total))}
+            </p>
+            {facts.possible < goal && <p className="pt-1 text-[1rem] leading-6 text-pretty">{text.tooHigh(formatKm(facts.possible))}</p>}
+          </div>
+          <dl className="grid grid-cols-2 gap-2.5">
+            <Figure label={text.spent}>{formatKm(facts.total)}</Figure>
+            <Figure label={text.after}>{formatKm(facts.total - plan.total)}</Figure>
+            <Figure label={text.possible} className="col-span-2">
+              {formatKm(facts.possible)}
+            </Figure>
+          </dl>
+        </div>
+      )}
+      {isOpen && onGoal && <GoalDialog goal={goal} spaceName={spaceName} onClose={() => setOpen(false)} onSave={onGoal} />}
+    </section>
+  );
+}
+
+/** Says exactly what is missing, instead of giving weak advice. */
+function NotEnough({ days, expenses }: { days: number; expenses: number }) {
+  return (
+    <section className="main-card pastel mt-3 bg-pastel-green p-5 sm:p-8">
+      <h2 className="text-[1.5rem] leading-8 font-bold tracking-[-0.02em] text-balance">{text.tooEarly}</h2>
+      <p className="max-w-[52ch] pt-1.5 text-[1.0625rem] leading-7 text-pretty text-muted-foreground">{text.tooEarlyText}</p>
+      <dl className="grid gap-5 pt-6 sm:grid-cols-2 sm:gap-8">
+        {([[text.days30, days, ENOUGH_DAYS], [text.expenses20, expenses, ENOUGH_EXPENSES]] as const).map(([label, has, needs]) => (
+          <div key={label}>
+            <div className="flex items-baseline justify-between gap-3">
+              <dt>{label}</dt>
+              <dd className="font-semibold tabular-nums">{text.outOf(Math.min(has, needs), needs)}</dd>
+            </div>
+            <div aria-hidden className="mt-2 h-3.5 rounded-full bg-(--track) sunken">
+              {has > 0 && <div className="cord h-full min-w-3.5 rounded-full [--cord:var(--fill)]" style={{ width: `${Math.min(100, (has * 100) / needs)}%` }} />}
+            </div>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+/** The words of Claude, next to the names of the cuts they belong to. */
+export function AdviceCard({ advice, plan }: { advice: NonNullable<Savings['advice']>; plan: Plan }) {
+  return (
+    <SectionCard title={text.explained} className="fade-in">
+      <p className="text-[1.0625rem] leading-7 text-pretty">{advice.intro}</p>
+      <ol className="flex flex-col gap-4">
+        {advice.steps.map(({ id, text: words }) => {
+          const cut = plan.cuts.find((one) => one.cut.id === id)?.cut;
+          return (
+            <li key={id} className="border-l-2 border-mint/60 pl-4">
+              {cut && <p className="font-semibold wrap-anywhere">{cutName(cut)}</p>}
+              <p className="leading-7 text-pretty text-foreground/90 wrap-anywhere">{words}</p>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="text-[1.0625rem] leading-7 text-pretty">{advice.closing}</p>
+      <p className="flex items-start gap-2 text-[0.875rem] leading-5 text-muted-foreground">
+        <Sparkles className="mt-0.5 size-4 shrink-0" aria-hidden /> {text.writtenBy}
+      </p>
+    </SectionCard>
+  );
+}

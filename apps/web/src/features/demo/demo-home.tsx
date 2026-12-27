@@ -11,12 +11,13 @@ import { useDemo } from './demo-provider';
 import { DemoHomeView } from './home-picture';
 
 export function DemoHome() {
-  const { all, spaceId, openSpace } = useDemo();
+  const { all, goals, spaceId, openSpace } = useDemo();
   return (
     <DemoFrame current="home" title={bs.home.title} detail={`${bs.weekdays[weekday(TODAY)]}, ${formatDate(TODAY)}`}>
       <div className="pt-3">
       <DemoHomeView
         all={all}
+        goals={goals}
         spaceId={spaceId}
         onChange={openSpace}
         entry={

@@ -30,6 +30,7 @@ const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().default(''),
   AI_TEXT_MODEL: z.enum(models).default('claude-haiku-5-5'),
   AI_TEXT_EFFORT: z.enum(['low', 'medium', 'high']).default('low'),
+  AI_ADVICE_MODEL: z.enum(models).default('claude-haiku-5-5'), // for "Objasni mi plan"
   AI_MAX_TEXT_LENGTH: z.coerce.number().int().min(1).max(20_000).default(1000),
   AI_DAILY_TEXT_LIMIT: z.coerce.number().int().min(0).default(50), // calls per user
   AI_MONTHLY_LIMIT_USD: z.coerce.number().int().min(0).default(5), // for the whole app

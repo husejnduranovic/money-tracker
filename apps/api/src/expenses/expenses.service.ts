@@ -189,7 +189,7 @@ export class ExpensesService {
         select: { id: true, item: true, category: true, date: true, amount: true },
       }),
     ]);
-    return summarize({ ...figures, today, month, budget: space.monthlyBudget, largest: largest.map((one) => ({ ...one, date: fromDbDate(one.date) })) });
+    return summarize({ ...figures, today, month, budget: space.monthlyBudget, goal: space.savingsGoal ?? 0, largest: largest.map((one) => ({ ...one, date: fromDbDate(one.date) })) });
   }
 
   /** The page of one category: its numbers and every expense in it this month. */

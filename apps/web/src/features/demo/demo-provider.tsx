@@ -2,7 +2,7 @@
 
 import type { ExpenseInput } from '@money-tracker/shared';
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
-import { demoExpenses, inSpace, type DemoExpense, type DemoSpaceId } from './data';
+import { demoExpenses, demoGoals, inSpace, type DemoExpense, type DemoSpaceId } from './data';
 import { replace, toDemoExpense, without } from './list';
 
 interface Demo {
@@ -12,6 +12,9 @@ interface Demo {
   expenses: DemoExpense[];
   spaceId: DemoSpaceId;
   openSpace: (id: DemoSpaceId) => void;
+  /** The savings goal of every space. */
+  goals: Record<DemoSpaceId, number | null>;
+  setGoal: (goal: number | null) => void;
   changed: boolean;
   add: (inputs: ExpenseInput[]) => DemoExpense[];
   change: (id: string, input: ExpenseInput) => void;
@@ -25,6 +28,7 @@ const DemoContext = createContext<Demo | null>(null);
 export function DemoProvider({ children }: { children: ReactNode }) {
   const [all, setExpenses] = useState(demoExpenses);
   const [spaceId, openSpace] = useState<DemoSpaceId>('privatno');
+  const [goals, setGoals] = useState(demoGoals);
   const nextId = useRef(1);
 
   const demo: Demo = {
@@ -32,7 +36,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     expenses: inSpace(all, spaceId),
     spaceId,
     openSpace,
-    changed: all !== demoExpenses,
+    goals,
+    setGoal: (goal) => setGoals((old) => ({ ...old, [spaceId]: goal })),
+    changed: all !== demoExpenses || goals !== demoGoals,
     add: (inputs) => {
       const added = inputs.map((input) => toDemoExpense(input, `novi-${nextId.current++}`, spaceId));
       setExpenses((old) => [...old, ...added]);
@@ -44,7 +50,10 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         return before ? replace(old, toDemoExpense(input, id, before.spaceId)) : old;
       }),
     remove: (id) => setExpenses((old) => without(old, id)),
-    reset: () => setExpenses(demoExpenses),
+    reset: () => {
+      setExpenses(demoExpenses);
+      setGoals(demoGoals);
+    },
   };
   return <DemoContext value={demo}>{children}</DemoContext>;
 }

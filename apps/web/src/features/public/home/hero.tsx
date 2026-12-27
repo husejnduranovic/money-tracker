@@ -43,7 +43,7 @@ export function Hero() {
           <Picture label={text.picture} className="relative block h-[560px] md:h-[620px]">
             <Window title={bs.nav.home} className="fade-bottom absolute top-0 left-0 hidden md:block md:h-[620px] md:w-[88%] xl:w-[84%]">
               <div className="flex">
-                <SideNav pages={['home', 'expenses', 'add', 'groups', 'profile']} current="home" links={{}} className="hidden h-[640px] w-52 shrink-0 xl:flex" />
+                <SideNav pages={['home', 'expenses', 'add', 'savings', 'profile']} current="home" links={{}} className="hidden h-[640px] w-52 shrink-0 xl:flex" />
                 <div className="relative w-full p-5 md:min-w-[720px] lg:min-w-0 xl:pr-12">
                   <DemoHomeView all={expenses} arriving={2} entry={<ComposerPicture>{site.app.placeholder}</ComposerPicture>} />
                 </div>

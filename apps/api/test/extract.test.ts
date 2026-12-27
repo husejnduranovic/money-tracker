@@ -2,11 +2,14 @@ import Anthropic from '@anthropic-ai/sdk';
 import { addDays, todayInSarajevo } from '@money-tracker/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAnthropic } from '../src/ai/anthropic.js';
+import { aiTestsTakeTurns } from './setup/ai-turns.js';
 import { startApp, type TestApp, type TestUser } from './setup/app.js';
 import { answer, fakeClaude, said } from './setup/claude.js';
 
 // The whole way from the request to the answer, with a stand-in for Claude.
 // Limits here: 5 calls per user and day, 1 dollar per month (see vitest.config.ts).
+
+aiTestsTakeTurns();
 
 const lines: string[] = [];
 const write = (...parts: unknown[]) => void lines.push(parts.map(String).join(' '));

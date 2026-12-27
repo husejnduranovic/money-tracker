@@ -1,7 +1,8 @@
 'use client';
 
 import type { Category, SpaceSummary } from '@money-tracker/shared';
-import { LockKeyhole, Users } from 'lucide-react';
+import { ChevronRight, LockKeyhole, Users } from 'lucide-react';
+import Link from 'next/link';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { bs } from '@/text/bs';
@@ -187,7 +188,7 @@ export function SpaceCards({
 }
 
 /** The front card: the name, how much was spent this month, and a small ring of categories. Empty "spent" is still loading. */
-export function SpaceCard({ space, month, spent, categories, budget, children }: { /** The budget, under the numbers. */ budget?: ReactNode; space: CardSpace; month: string; spent?: number; categories: { category: Category; amount: number }[]; children?: ReactNode }) {
+export function SpaceCard({ space, month, spent, categories, budget, groupHref, children }: { /** Leads from the card of a group to its members. */ groupHref?: string; /** The budget, under the numbers. */ budget?: ReactNode; space: CardSpace; month: string; spent?: number; categories: { category: Category; amount: number }[]; children?: ReactNode }) {
   const Icon = space.type === 'private' ? LockKeyhole : Users;
   const largest = categories[0];
   return (
@@ -200,6 +201,11 @@ export function SpaceCard({ space, month, spent, categories, budget, children }:
           <div className="min-w-0">
             <h2 className="line-clamp-2 text-[1.0625rem] leading-6 font-semibold wrap-anywhere">{space.name}</h2>
             <p className="text-[0.875rem] leading-5 text-muted-foreground">{space.type === 'private' ? bs.spaces.privateHint : bs.spaces.groupHint}</p>
+            {groupHref && (
+              <Link href={groupHref} aria-label={bs.spaces.openGroupLabel(space.name)} draggable={false} className="-ml-2 flex h-control items-center gap-1 rounded-full px-2 text-[0.9375rem] font-semibold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring">
+                {bs.spaces.openGroup} <ChevronRight className="size-4" aria-hidden />
+              </Link>
+            )}
           </div>
         </div>
         {spent !== undefined && largest && (

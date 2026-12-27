@@ -74,10 +74,10 @@ Money Tracker is a web app for tracking spending, made for people in Bosnia and 
     - On an iPhone people will probably dictate in Croatian: Apple's list seems to have no Bosnian. To be checked on real phones in phase 2.
 25. **Savings plan.** The user picks a goal, such as 150 KM a month. The app doesn't know the user's income, so "saving" means spending less than they usually do.
     - Code calculates the usual spending, a list of possible cuts with an amount for each, and their sum.
-    - Claude only chooses from that list and explains the choice in Bosnian. It writes no amounts; code puts them in.
+    - Changed on 27 December 2026: code also makes the first plan, and the user adjusts every cut. Claude only explains the finished plan, when the user asks for it, at most once a day. It may write amounts, but code checks every number, and one that isn't from the calculation means that the plan is shown without the text.
     - Medicine and health, rent and bills are never on the list. At most the plan says that a bill is worth checking, without an amount.
     - With too little data, or a goal higher than the possible cuts, the app says so and shows what is possible.
-    - The exact limits (proposal: at least 30 days and 20 expenses) are agreed at the start of phase 4.
+    - It needs at least 30 days and 20 expenses. "A month" is the last 30 days, compared with the average of up to five 30-day blocks before it.
     - It is tested with invented expenses, in the local database only.
 26. **One whole answer.** When Claude corrects its answer, the app uses one of the two answers as a whole: the one with fewer problems. A corrected answer with fewer expenses than the first never wins; the evals show how often that causes extra work. Parts of both are never mixed. Amounts that can't be confirmed stay empty, and the preview says so when a number in the text belongs to no expense.
 
@@ -378,11 +378,12 @@ A CSV export is offered before an account is deleted.
 **Phase 1: expenses**
 - `GET /spaces/:id/expenses`, `POST /spaces/:id/expenses` (saves one or more rows. `openedBy` says who was logged in when the form opened; if that isn't the person of the session, nothing is saved)
 - `PATCH /expenses/:id`, `DELETE /expenses/:id`
-- `GET /spaces/:id/summary` (totals and categories; daily plan from phase 4)
+- `GET /spaces/:id/summary` (totals, categories and the budget)
+- `GET /spaces/:id/savings` (the facts and possible cuts for Uštedi)
 
 **AI and email**
 - Phase 3: `POST /extract/text`
-- Phase 4: `POST /spaces/:id/advice` (the savings plan)
+- Phase 4: `POST /spaces/:id/advice` ("Objasni mi plan")
 - Phase 5: `POST /extract/voice` (returns text, which then goes to `/extract/text`)
 - Phase 6: `POST /extract/receipt`
 - Phase 7: `POST /me/inbox-address`, `POST /webhooks/email`, `GET /inbox`, `GET /inbox/:id`, `POST /inbox/:id/confirm`, `DELETE /inbox/:id`
@@ -428,6 +429,8 @@ In the order they are built.
 **Approved on 27 December 2026.** Prices and rules of other companies were read on that day and must be checked again before choosing.
 
 The design of the public pages, the demo, "Dodaj trošak" and Početna is done on the branch `design-v2`, also of Troškovi, Grupe, Profil and the page of an invite.
+
+**Built early, on `design-v2`, because the owner asked for it on 27 December 2026:** the monthly budget (step 3, item 1) and the savings plan with the page Uštedi (step 5, decision 25). The rest of step 3 waits: repeating expenses, reminders and one-tap buttons. Grupe moved from the bottom bar into Profil.
 
 ### Order
 

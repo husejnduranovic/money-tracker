@@ -7,5 +7,6 @@ import { ExtractService } from './extract.service.js';
 @Module({
   controllers: [ExtractController],
   providers: [AiCallsService, ExtractService, { provide: ANTHROPIC, useFactory: createAnthropic }],
+  exports: [AiCallsService, ANTHROPIC],
 })
 export class AiModule {}

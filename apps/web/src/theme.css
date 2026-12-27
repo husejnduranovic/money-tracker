@@ -175,6 +175,7 @@
     --down: #8fe0b4;
 
     --fill: var(--mint); /* the used part of a budget */
+    --slide-handle: linear-gradient(180deg, #ffffff, #cfe3d3);
 
     /* The bars of a chart, from top to bottom: an earlier month, the current one, and the one that was tapped. */
     --bar: linear-gradient(180deg, #5d8a78, #345448 78%, #2c483e);
@@ -247,6 +248,21 @@
         background: var(--field);
         box-shadow: var(--sunken);
     }
+    /* How far to go with a cut: a sunken track, filled up to --part, with a raised round handle that is easy to grab. */
+    .slide {
+        --slide-line: linear-gradient(90deg, var(--fill) var(--part, 0%), var(--track) var(--part, 0%));
+        appearance: none;
+        height: 2.75rem;
+        border-radius: 999px;
+        background: transparent;
+        cursor: pointer;
+        outline: none;
+    }
+    .slide::-webkit-slider-runnable-track { height: 0.75rem; border-radius: 999px; background: var(--slide-line); box-shadow: var(--sunken); }
+    .slide::-moz-range-track { height: 0.75rem; border-radius: 999px; background: var(--slide-line); box-shadow: var(--sunken); }
+    .slide::-webkit-slider-thumb { appearance: none; width: 1.75rem; height: 1.75rem; margin-top: -0.5rem; border-radius: 50%; background: var(--slide-handle); box-shadow: var(--shade-button); }
+    .slide::-moz-range-thumb { width: 1.75rem; height: 1.75rem; border: 0; border-radius: 50%; background: var(--slide-handle); box-shadow: var(--shade-button); }
+    .slide:focus-visible { box-shadow: 0 0 0 3px var(--ring); }
     /* The ground under the bars of a chart: a lit edge, with a soft shadow on it. */
     .chart-floor { border-bottom: 1px solid var(--edge-strong); }
     .chart-bar {

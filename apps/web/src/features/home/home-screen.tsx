@@ -51,7 +51,7 @@ export function HomeScreen() {
               onChange={change}
               peeks={Object.fromEntries(cards.map(({ id }) => [id, <PeekTotal key={id} spaceId={id} />]))}
             >
-              <SpaceCard space={cards.find(({ id }) => id === space.id)!} month={month} spent={data?.month} categories={data?.selected.categories ?? []} budget={data && <SpaceBudget space={space} budget={data.budget} today={today} />}>
+              <SpaceCard space={cards.find(({ id }) => id === space.id)!} groupHref={space.type === 'group' ? `/grupe/${space.id}` : undefined} month={month} spent={data?.month} categories={data?.selected.categories ?? []} budget={data && <SpaceBudget space={space} budget={data.budget} today={today} />}>
                 {failed && <LoadError error={summary.error} retry={() => void Promise.all([summary.mutate(), latest.mutate()])} />}
               </SpaceCard>
             </SpaceCards>

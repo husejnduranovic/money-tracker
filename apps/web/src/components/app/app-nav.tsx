@@ -1,13 +1,13 @@
-import { House, List, Plus, User, Users, type LucideIcon } from 'lucide-react';
+import { House, List, PiggyBank, Plus, User, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Symbol } from '@/components/public/brand';
 import { cn } from '@/lib/utils';
 import { bs } from '@/text/bs';
 
-export type AppPage = 'home' | 'expenses' | 'add' | 'groups' | 'profile';
+export type AppPage = 'home' | 'expenses' | 'add' | 'savings' | 'profile';
 
-const ICONS: Record<AppPage, LucideIcon> = { home: House, expenses: List, add: Plus, groups: Users, profile: User };
+const ICONS: Record<AppPage, LucideIcon> = { home: House, expenses: List, add: Plus, savings: PiggyBank, profile: User };
 
 /** The addresses the navigation leads to. A page without an address is shown, but can't be opened. */
 export type AppLinks = Partial<Record<AppPage, string>>;

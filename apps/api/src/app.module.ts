@@ -9,6 +9,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { ExpensesModule } from './expenses/expenses.module.js';
 import { HealthController } from './health/health.controller.js';
 import { OriginGuard } from './http/origin.guard.js';
+import { SavingsModule } from './savings/savings.module.js';
 import { SpacesModule } from './spaces/spaces.module.js';
 
 @Module({
@@ -21,6 +22,7 @@ import { SpacesModule } from './spaces/spaces.module.js';
     SpacesModule,
     ExpensesModule,
     AiModule,
+    SavingsModule,
   ],
   controllers: [HealthController],
   // These run before every endpoint, in this order. A new endpoint is closed unless marked @Public().

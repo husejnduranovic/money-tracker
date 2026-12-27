@@ -64,6 +64,8 @@ const PROTECTED: { route: string; path: (space: string, expense: string) => stri
   { route: 'POST /api/spaces/:id/expenses', path: (space) => `/spaces/${space}/expenses`, body: SAVE },
   { route: 'GET /api/spaces/:id/summary', path: (space) => `/spaces/${space}/summary` },
   { route: 'GET /api/spaces/:id/categories/:category', path: (space) => `/spaces/${space}/categories/drinks` },
+  { route: 'GET /api/spaces/:id/savings', path: (space) => `/spaces/${space}/savings` },
+  { route: 'POST /api/spaces/:id/advice', path: (space) => `/spaces/${space}/advice`, body: () => ({ choices: [] }) },
   { route: 'PATCH /api/expenses/:id', path: (_space, expense) => `/expenses/${expense}`, body: () => EDIT },
   { route: 'DELETE /api/expenses/:id', path: (_space, expense) => `/expenses/${expense}` },
 ];
@@ -247,7 +249,7 @@ describe('tricks', () => {
   });
 
   it('a preview that another person opened is not saved, also when both are in the group', async () => {
-    const before = await test.prisma.expense.count();
+    const before = await test.prisma.expense.count({ where: { createdById: { in: [ana.id, emir.id] } } });
     for (const spaceId of [target.groupId, emir.privateSpaceId]) {
       const response = await emir.post(`/spaces/${spaceId}/expenses`, SAVE(ana)); // Ana's page, Emir's login
       expect([response.status, response.body]).toEqual([409, { error: 'other_person' }]);
@@ -255,7 +257,7 @@ describe('tricks', () => {
     // Without the id, for example from an old page, nothing is saved either.
     const old = { ...SAVE(emir), openedBy: undefined };
     expect((await emir.post(`/spaces/${target.groupId}/expenses`, old)).status).toBe(400);
-    expect(await test.prisma.expense.count()).toBe(before);
+    expect(await test.prisma.expense.count({ where: { createdById: { in: [ana.id, emir.id] } } })).toBe(before);
   });
 
   it("an expense can't be moved into another space", async () => {

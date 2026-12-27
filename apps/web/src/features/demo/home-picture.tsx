@@ -13,9 +13,9 @@ import { demoSpaces, inSpace, newestFirst, summaryOf, TODAY, type DemoExpense, t
  * the real app, so a picture can't show something else. "arriving" is how many of the newest expenses appear one
  * after another in the picture at the top of the home page.
  */
-export function DemoHomeView({ all, spaceId = 'privatno', onChange, entry, seeAll, arriving = 0 }: { all: DemoExpense[]; spaceId?: DemoSpaceId; onChange?: (id: DemoSpaceId) => void; entry: ReactNode; seeAll?: ReactNode; arriving?: number }) {
+export function DemoHomeView({ all, goals, spaceId = 'privatno', onChange, entry, seeAll, arriving = 0 }: { all: DemoExpense[]; goals?: Record<DemoSpaceId, number | null>; spaceId?: DemoSpaceId; onChange?: (id: DemoSpaceId) => void; entry: ReactNode; seeAll?: ReactNode; arriving?: number }) {
   const open = inSpace(all, spaceId);
-  const totals = summaryOf(open);
+  const totals = summaryOf(open, undefined, goals);
   const isGroup = spaceId !== 'privatno';
   return (
     <HomeView

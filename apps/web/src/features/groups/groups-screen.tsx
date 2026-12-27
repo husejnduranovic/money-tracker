@@ -1,7 +1,7 @@
 'use client';
 
 import { groupNameSchema, spaceDetailsSchema, spaceSummarySchema, summarySchema, type SpaceSummary } from '@money-tracker/shared';
-import { ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -9,6 +9,7 @@ import { BigAmount } from '@/components/app/amount';
 import { ScreenHeader } from '@/components/app/app-frame';
 import { Avatar } from '@/components/app/avatar';
 import { toneOf } from '@/components/app/space-cards';
+import { LinkButton } from '@/components/link-button';
 import { Field } from '@/components/field';
 import { ErrorMessage } from '@/components/message';
 import { Button } from '@/components/ui/button';
@@ -26,6 +27,9 @@ export function GroupsScreen() {
   const groups = spaces.map((space, index) => ({ space, tone: toneOf(index) })).filter(({ space }) => space.type === 'group');
   return (
     <>
+      <LinkButton href="/profil" variant="outline" className="mt-4 gap-1.5 rounded-full pr-4 pl-3 lg:mt-7">
+        <ChevronLeft className="size-5" aria-hidden /> {bs.groups.toProfile}
+      </LinkButton>
       <ScreenHeader title={bs.groups.title} detail={bs.groups.intro} />
       <div className="flex flex-col gap-5 pt-3">
         {groups.length === 0 ? (

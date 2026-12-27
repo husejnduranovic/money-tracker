@@ -20,7 +20,7 @@ const chips = answers.filter(({ sentence }) => sentence !== text.sentences.frida
 
 /** The page writes a ready sentence, and its ready answer appears. No AI is called. */
 export function DemoAdd() {
-  const { all, spaceId, add } = useDemo();
+  const { all, goals, spaceId, add } = useDemo();
   const [answer, setAnswer] = useState(answers[0]!);
   const [round, setRound] = useState(0); // the same example can be played again
   const [saved, setSaved] = useState<{ expenses: DemoExpense[]; spaceId: DemoSpaceId; before: number } | null>(null);
@@ -40,7 +40,7 @@ export function DemoAdd() {
           items={saved.expenses.map(({ item }) => cleanName(item)).join(', ')}
           total={formatKm(sum(saved.expenses))}
           space={demoSpaces.find(({ id }) => id === saved.spaceId)?.name ?? ''}
-          budget={budgetSentence(summaryOf(inSpace(all, saved.spaceId)).budget!, TODAY)}
+          budget={budgetSentence(summaryOf(inSpace(all, saved.spaceId), undefined, goals).budget!, TODAY)}
           month={{ from: saved.before, to: monthOfSpace(saved.spaceId) }}
         >
           <LinkButton href={DEMO_LINKS.home} className="h-13! flex-1 rounded-full text-base">

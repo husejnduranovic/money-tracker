@@ -4,12 +4,12 @@ import type { ReactNode } from 'react';
 import { BigAmount, percentOf } from '@/components/app/amount';
 import { CategoryIcon } from '@/components/app/category-icon';
 import { ComposerPicture } from '@/components/app/composer-picture';
-import { DayBars, MonthBars } from '@/components/app/charts';
+import { MonthBars } from '@/components/app/charts';
 import { Phone, Window } from '@/components/app/frames';
 import { BudgetRing, CategoryRing } from '@/components/app/rings';
 import { Row, SplitBar } from '@/components/app/rows';
 import { Tiles } from '@/components/app/tiles';
-import { BUDGET, DAYS_IN_MONTH, DAYS_LEFT, decemberExpenses, GOAL, monthTotals, newestFirst, perDay, sum, summaryOf, TODAY, totalsByCategory, totalsByDay, YESTERDAY } from '@/features/demo/data';
+import { BUDGET, DAYS_LEFT, decemberExpenses, GOAL, monthTotals, newestFirst, perDay, sum, summaryOf, TODAY, totalsByCategory, YESTERDAY } from '@/features/demo/data';
 import { cn } from '@/lib/utils';
 import { bs, dayLabel, dayWithDate, expenseCount, site } from '@/text/bs';
 
@@ -18,7 +18,6 @@ import { bs, dayLabel, dayWithDate, expenseCount, site } from '@/text/bs';
 
 const text = site.app;
 const categories = totalsByCategory(decemberExpenses);
-const days = totalsByDay(decemberExpenses);
 const spent = sum(decemberExpenses);
 const left = BUDGET - spent;
 const daily = perDay(decemberExpenses);
@@ -581,14 +580,6 @@ export function VoicePicture({ className }: { className?: string }) {
         </span>
         {text.listening}
       </p>
-    </Decor>
-  );
-}
-
-export function DaysPicture({ className }: { className?: string }) {
-  return (
-    <Decor className={cn('piece p-5', className)}>
-      <DayBars month="2026-12" days={days} daysInMonth={DAYS_IN_MONTH} label={text.byDay} className="h-32 flex-none" />
     </Decor>
   );
 }

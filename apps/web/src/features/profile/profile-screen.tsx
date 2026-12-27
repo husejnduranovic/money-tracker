@@ -1,6 +1,8 @@
 'use client';
 
-import { Download, LogOut } from 'lucide-react';
+import type { SpaceSummary } from '@money-tracker/shared';
+import { ChevronRight, Download, LogOut, Users } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { ScreenHeader } from '@/components/app/app-frame';
 import { Avatar } from '@/components/app/avatar';
@@ -44,6 +46,9 @@ export function ProfileScreen() {
             <LogOut aria-hidden /> {bs.session.logout}
           </Button>
         </section>
+        <SectionCard title={bs.groups.title} text={bs.groups.intro}>
+          <GroupLinks groups={me.spaces.filter(({ type }) => type === 'group')} />
+        </SectionCard>
         <SectionCard title={bs.profile.export} text={bs.profile.exportText}>
           <ExportLink />
         </SectionCard>
@@ -62,6 +67,32 @@ export function ProfileScreen() {
         </LastSection>
       </div>
     </div>
+  );
+}
+
+function GroupLinks({ groups }: { groups: SpaceSummary[] }) {
+  return (
+    <>
+      {groups.length > 0 && (
+        <ul className="-my-1 flex flex-col gap-2">
+          {groups.map(({ id, name, isOwner }) => (
+            <li key={id}>
+              <Link href={`/grupe/${id}`} className="inset press-card flex min-h-14 items-center gap-3 rounded-[1.25rem] px-4 py-2 outline-none focus-visible:ring-3 focus-visible:ring-ring">
+                <Users className="size-5 shrink-0 text-mint" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block leading-6 font-medium wrap-anywhere">{name}</span>
+                  {isOwner && <span className="block text-[0.875rem] leading-5 text-muted-foreground">{bs.groups.owner}</span>}
+                </span>
+                <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <LinkButton href="/grupe" variant="outline" className="rounded-full sm:self-start">
+        {bs.groups.open}
+      </LinkButton>
+    </>
   );
 }
 

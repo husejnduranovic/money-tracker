@@ -59,6 +59,7 @@ These lines in `.env` are optional:
 |---|---|---|
 | `AI_TEXT_MODEL` | `claude-haiku-5-5` | The model. Its price must be in `apps/api/src/ai/models.ts` |
 | `AI_TEXT_EFFORT` | `low` | How much the model thinks: `low`, `medium` or `high` |
+| `AI_ADVICE_MODEL` | `claude-haiku-5-5` | The model behind "Objasni mi plan". At most one explanation per user per day |
 | `AI_MAX_TEXT_LENGTH` | `1000` | The longest text, in characters |
 | `AI_DAILY_TEXT_LIMIT` | `50` | Calls per user per day |
 | `AI_MONTHLY_LIMIT_USD` | `5` | Whole dollars per month for the whole app. After that AI is off until the next month |

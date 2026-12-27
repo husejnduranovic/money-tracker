@@ -9,7 +9,6 @@ import {
   BudgetPicture,
   CategoriesPicture,
   CsvPicture,
-  DaysPicture,
   EmailPicture,
   GoalPicture,
   GroupPicture,
@@ -43,14 +42,11 @@ function Wide({ title, words, points, flip = false, glow, children }: { title: s
 }
 
 export function FeaturesPage() {
-  const { write, preview, manual, categories, totals, list, groups: shared, export: csv, account, soon } = text;
+  const { write, preview, manual, categories, totals, list, budget, goal, groups: shared, export: csv, account, soon } = text;
   const later = [
-    { ...soon.budget, picture: <BudgetPicture goal={false} /> },
-    { ...soon.goal, picture: <GoalPicture className="w-full" /> },
     { ...soon.receipt, picture: <ReceiptPicture className="w-full" /> },
     { ...soon.email, picture: <EmailPicture className="w-full" /> },
     { ...soon.voice, picture: <VoicePicture /> },
-    { ...soon.charts, picture: <DaysPicture className="w-full" /> },
   ];
   return (
     <>
@@ -81,6 +77,14 @@ export function FeaturesPage() {
               <ListPicture csv={false} className="[&>div]:rounded-r-none [&>div]:rounded-b-none" />
             </div>
           </Wide>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
+            <Panel as="h2" title={budget.title} text={budget.text}>
+              <BudgetPicture goal={false} className="max-md:hidden mx-6 mt-auto mb-9 md:mx-8" />
+            </Panel>
+            <Panel as="h2" title={goal.title} text={goal.text}>
+              <GoalPicture className="max-md:hidden mx-6 mt-auto mb-9 md:mx-8" />
+            </Panel>
+          </div>
           <Wide title={shared.title} words={shared.text} points={shared.points} flip glow="[--x:0%] [--y:106%]">
             <div className="mx-auto flex max-w-[460px] flex-col gap-4">
               <GroupPicture

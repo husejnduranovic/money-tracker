@@ -24,6 +24,7 @@ export default defineConfig({
       ANTHROPIC_API_KEY: 'test-key',
       AI_TEXT_MODEL: 'claude-haiku-5-5',
       AI_TEXT_EFFORT: 'low',
+      AI_ADVICE_MODEL: 'claude-haiku-5-5',
       AI_MAX_TEXT_LENGTH: '200',
       AI_DAILY_TEXT_LIMIT: '5',
       AI_MONTHLY_LIMIT_USD: '1',

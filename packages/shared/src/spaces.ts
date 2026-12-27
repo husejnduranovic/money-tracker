@@ -16,12 +16,13 @@ export const groupNameSchema = lineOfText(60);
 
 // What the browser sends. "strictObject" refuses fields we don't expect, such as a user id.
 export const groupInputSchema = z.strictObject({ name: groupNameSchema });
-/** What can be changed in a space. Only the fields that are sent are changed; null removes a budget. */
+/** What can be changed in a space. Only the fields that are sent are changed; null removes a budget or a goal. */
 export const spaceChangeSchema = z
   .strictObject({
     /** Only a group has a name. */
     name: groupNameSchema.optional(),
     monthlyBudget: z.int().min(1).max(MAX_AMOUNT).nullable().optional(),
+    savingsGoal: z.int().min(1).max(MAX_AMOUNT).nullable().optional(),
   })
   .refine((change) => Object.values(change).some((value) => value !== undefined), 'Nothing to change');
 export type SpaceChange = z.infer<typeof spaceChangeSchema>;

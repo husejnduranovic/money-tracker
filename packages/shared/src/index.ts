@@ -8,5 +8,6 @@ export * from './health.js';
 export * from './id.js';
 export * from './money.js';
 export * from './names.js';
+export * from './savings.js';
 export * from './spaces.js';
 export * from './summary.js';
