@@ -8,7 +8,7 @@ import type { CallReport } from './extract-text.js';
 
 const dailyLimits: Partial<Record<AiFeature, number>> = {
   text: env.AI_DAILY_TEXT_LIMIT,
-  advice: 3, // tries. After the first explanation that could be shown there is no other that day.
+  advice: 4, // calls, so two tries with a correction each. After the first explanation that could be shown there is no other that day.
 };
 /** Only one explanation of a savings plan per day. One that is still being written counts too. */
 const ONE_A_DAY: readonly AiFeature[] = ['advice'];

@@ -15,7 +15,7 @@ import { demoSpaces, inSpace, newestFirst, summaryOf, TODAY, type DemoExpense, t
  */
 export function DemoHomeView({ all, goals, spaceId = 'privatno', onChange, entry, seeAll, arriving = 0 }: { all: DemoExpense[]; goals?: Record<DemoSpaceId, number | null>; spaceId?: DemoSpaceId; onChange?: (id: DemoSpaceId) => void; entry: ReactNode; seeAll?: ReactNode; arriving?: number }) {
   const open = inSpace(all, spaceId);
-  const totals = summaryOf(open, undefined, goals);
+  const totals = summaryOf(all, spaceId, undefined, goals);
   const isGroup = spaceId !== 'privatno';
   return (
     <HomeView
@@ -24,7 +24,7 @@ export function DemoHomeView({ all, goals, spaceId = 'privatno', onChange, entry
           spaces={demoSpaces}
           currentId={spaceId}
           onChange={onChange && ((id) => onChange(id as DemoSpaceId))}
-          peeks={Object.fromEntries(demoSpaces.map(({ id }) => [id, <Km key={id} amount={summaryOf(inSpace(all, id)).month} />]))}
+          peeks={Object.fromEntries(demoSpaces.map(({ id }) => [id, <Km key={id} amount={summaryOf(all, id).month} />]))}
         >
           <SpaceCard space={demoSpaces.find(({ id }) => id === spaceId)!} month={bs.months[11]!} spent={totals.month} categories={totals.selected.categories} budget={<BudgetPart budget={totals.budget!} today={TODAY} />} />
         </SpaceCards>

@@ -70,7 +70,7 @@ describe('the list of the demo', () => {
     for (const { id } of demoSpaces) {
       const list = inSpace(demoExpenses, id);
       for (const month of ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']) {
-        const { selected } = summaryOf(list, month);
+        const { selected } = summaryOf(list, id, month);
         expect(selected.total).toBe(sum(inMonth(list, month)));
         for (const { category, amount, count, before } of selected.categories) {
           const page = categoryOf(list, category, month);
@@ -80,6 +80,11 @@ describe('the list of the demo', () => {
       }
     }
   });
+});
+
+it('keeps the budget and the goal of each space, also when it is empty', () => {
+  const { budget } = summaryOf(demoExpenses.filter(({ spaceId }) => spaceId === 'privatno'), 'dvoje');
+  expect(budget).toMatchObject({ amount: summaryOf(demoExpenses, 'dvoje').budget!.amount, goal: 0, spent: 0 });
 });
 
 describe('invented numbers', () => {

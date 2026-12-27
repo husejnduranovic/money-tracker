@@ -49,7 +49,7 @@ export function CategoryView({ category, backHref, spaceName, choice, today, fig
                 <p className="text-[0.9375rem] leading-5 text-muted-foreground">{text.total}</p>
                 {figures ? <BigAmount amount={figures.total} fit={60} className="pt-1 leading-none" /> : <span className="pulse mt-1 block h-14 w-52 max-w-full rounded-xl bg-muted" />}
                 <p className="min-h-6 pt-3 text-[1rem] leading-6 text-pretty">{compared}</p>
-                <dl className="grid grid-cols-2 gap-2.5 pt-5">
+                <dl className="pairs gap-2.5 pt-5">
                   <Figure label={text.average}>
                     {!figures ? waiting : figures.average ? <Km amount={figures.average.amount} /> : <span className="text-[1rem]">{text.noAverage}</span>}
                     {figures?.average && <span className="block pt-0.5 text-[0.8125rem] leading-4 font-normal text-muted-foreground">{text.averageOf(figures.average.months)}</span>}

@@ -109,6 +109,8 @@ export class AccountService {
 
       if (options.deleteGroupExpenses) {
         await tx.expense.deleteMany({ where: { createdById: userId, space: { type: 'group' } } });
+        // An explanation of the plan can still name one of these expenses.
+        await tx.advice.deleteMany({ where: { spaceId: { in: toLock.map(({ id }) => id) } } });
       }
       for (const group of groups) {
         const others = group.members.filter((member) => member.userId !== userId);

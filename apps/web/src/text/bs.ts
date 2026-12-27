@@ -150,6 +150,7 @@ export const bs = {
     goalProblem: 'Upiši iznos veći od nule, npr. 150, ili ostavi prazno.',
     plan: 'Tvoj plan, mjesečno',
     ofGoal: (goal: string) => `od cilja ${goal}`,
+    goalNow: (goal: string) => `Cilj uštede: ${goal} mjesečno`,
     reached: 'Ovaj plan dostiže cilj.',
     missing: (amount: string) => `Do cilja nedostaje još ${amount}.`,
     tooHigh: (amount: string) => `Cilj je veći od onoga što vidimo u troškovima. Naši prijedlozi zajedno daju najviše ${amount}.`,
@@ -929,7 +930,7 @@ export const legal = {
         text: [
           'Kad pošalješ tekst iz polja „Napiši troškove”, šaljemo ga firmi Anthropic, čiji model Claude vrati prijedlog troškova. Šaljemo samo taj tekst i naša uputstva. Ne šaljemo tvoje ime, email, grupe ni druge troškove. Ako u rečenicu napišeš nečije ime ili drugi lični podatak, i to ide s tekstom.',
           'Rečenicu ne čuvamo u svojoj bazi. Čuvaju se samo troškovi koje potvrdiš. Koliko dugo Anthropic čuva tekst i u kojoj ga zemlji obrađuje: [[provjeriti ugovor i uslove]].',
-          'Kad na stranici „Uštedi” dodirneš „Objasni mi plan”, šaljemo cilj, izračunate iznose i nazive stavki iz plana, npr. „Kafa”. Ne šaljemo pojedinačne troškove ni datume. Napisani tekst čuvamo uz prostor dok se troškovi ili cilj ne promijene, a u grupi ga vide svi članovi.',
+          'Kad na stranici „Uštedi” dodirneš „Objasni mi plan”, šaljemo cilj, izračunate iznose i nazive stavki iz plana, npr. „Kafa”. Ne šaljemo pojedinačne troškove ni datume. Čim se troškovi ili cilj promijene, napisani tekst više ne prikazujemo. Čuvamo ga uz prostor dok ga ne zamijeni novi ili dok se prostor ne obriše. Briše se i kad uz račun obrišeš i svoje troškove iz grupa. U grupi ga vide svi članovi.',
           'Ako ne želiš da se tekst šalje, koristi ručni unos i ne traži objašnjenje.',
         ],
       },

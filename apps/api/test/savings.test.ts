@@ -69,7 +69,16 @@ describe('the check of the words', () => {
     'Bez toga ostaje 1.030,40 KM.',
     'Sa 9 na 6 puta sedmično.',
     'Umjesto devet, šest puta sedmično.',
-    'Jedna kafa manje. Šta ti treba, to ostaje. Par puta skuhaj kod kuće.',
+    'Kafa manje. Šta ti treba, to ostaje. Par puta skuhaj kod kuće.',
+    'Sa 9 na 6 puta sedmično, a mjesečno ostaje 26,66 KM.',
+    'Umjesto 9 puta u sedmici, 6 puta. Često je dovoljno i to.',
+    'Nedjeljom skuhaj kafu kod kuće.',
+    'Kafa ide sa 9 na 6 puta sedmično, što štedi 26,66 KM mjesečno.',
+    'Kupi ono što ti zaista treba, i nešto prosto za posao.',
+    'Najmanje truda traži kafa kod kuće.',
+    'Za mjesec dana ostaje 26,66 KM, bez velikih promjena u svakodnevnom životu.',
+    'Jedna ideja je da kafu skuhaš kod kuće.',
+    'Uz male promjene u svakodnevnim troškovima ostaje 26,66 KM.',
   ])('accepts: %s', (text) => expect(hasOnlyNumbers(text, AMOUNTS, [9, 6])).toBe(true));
 
   it.each([
@@ -95,6 +104,27 @@ describe('the check of the words', () => {
     'To si odlučio/la sam.',
     'Kupuj jednom sedmično.',
     'Шест пута.',
+    'Ostaje ti pedesetak KM mjesečno.',
+    'Ostaje ti dvadesetak KM.',
+    'Ostaje ti desetak KM.',
+    'Ostaje ti milion KM.',
+    'Ostaje ti stotinjak.',
+    'Ostaje ti sto KM.',
+    'Ostaje ti petsto.',
+    'Ostaje ti devet KM mjesečno.',
+    'Ostaje ti par KM.',
+    'Ostaje ti 26,66 KM na dan.',
+    'Ostaje ti 26,66 KM u sedmici.',
+    'Svake sedmice ostaje ti 26,66 KM.',
+    'Ostaje ti 1.026,66 KM.',
+    'Kafu popij samo jedan put sedmično.',
+    'Kafu pij svaki drugi dan.',
+    'Kafu pij par puta sedmično.',
+    'Jedna kafa manje.',
+    'Ostaje ti saves mjesečno.',
+    'Popij samo jednu.',
+    'Preskoči kafu jedan dan.',
+    'Odloži kafu za pola sata.',
   ])('refuses: %s', (text) => expect(hasOnlyNumbers(text, AMOUNTS, [9, 6])).toBe(false));
 
   it('needs every step once, in order, with its own amount only', async () => {
@@ -112,11 +142,16 @@ describe('the check of the words', () => {
       closing: `Plan donosi ${formatKm(plan.total)}, a nedostaje ${model.missing}.`,
     };
     expect(problemWith(good, model)).toBeNull();
-    expect(problemWith({ ...good, steps: good.steps.toReversed() }, model)).toBe('steps');
-    expect(problemWith({ ...good, steps: good.steps.slice(1) }, model)).toBe('steps');
-    expect(problemWith({ ...good, steps: [good.steps[0]!, { id: '2', text: `Ostaje ${coffee!.saves}.` }] }, model)).toBe('number in a step');
-    expect(problemWith({ ...good, intro: good.closing }, model)).toBe('number in intro');
-    expect(problemWith({ ...good, closing: 'Štedi i na lijekovima.' }, model)).toBe('subject');
-    expect(problemWith({ ...good, closing: ' ' }, model)).toBe('length');
+    expect(problemWith({ ...good, steps: good.steps.toReversed() }, model)).toMatch(/^there must be/);
+    expect(problemWith({ ...good, steps: good.steps.slice(1) }, model)).toMatch(/^there must be/);
+    expect(problemWith({ ...good, steps: [good.steps[0]!, { id: '2', text: `Ostaje ${coffee!.saves}.` }] }, model)).toMatch(/^step 2 /);
+    const turned = { id: '1', text: `Kafa ide sa ${coffee!.timesThen} na 9 puta sedmično.` };
+    expect(problemWith({ ...good, steps: [turned, good.steps[1]!] }, model)).toMatch(/wrong way round/);
+    expect(problemWith({ ...good, intro: good.closing }, model)).toMatch(/^intro /);
+    expect(problemWith({ ...good, closing: 'Štedi i na lijekovima.' }, model)).toMatch(/^it mentions/);
+    expect(problemWith({ ...good, closing: 'Štedi i na terapiji i vrtiću.' }, model)).toMatch(/^it mentions/);
+    expect(problemWith({ ...good, closing: 'Pregled troškova pomaže, a voda je dobra zamjena.' }, model)).toBeNull();
+    expect(problemWith({ ...good, intro: 'Ostaje ti pedesetak KM.' }, model)).toMatch(/^intro /);
+    expect(problemWith({ ...good, closing: ' ' }, model)).toMatch(/^a text/);
   });
 });

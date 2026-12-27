@@ -73,7 +73,7 @@ function TextLink({ href, children }: { href: string; children: ReactNode }) {
 }
 
 function LoginPicture() {
-  const totals = summaryOf(decemberExpenses);
+  const totals = summaryOf(decemberExpenses, 'privatno');
   return (
     <div aria-hidden inert className="panel relative hidden h-[720px] p-10 lg:block">
       <div className="absolute top-[30px] left-1/2 w-[900px] -translate-x-1/2 [mask-image:linear-gradient(#000_52%,transparent_68%)]">

@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { bs, cutName, habitChange } from '@/text/bs';
 
 const text = bs.savings;
-const step = 'raised press grid size-control shrink-0 place-items-center rounded-full bg-(--raise) outline-none focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-40';
+const step = 'raised press grid size-[min(2.75rem,18cqi)] shrink-0 place-items-center rounded-full bg-(--raise) outline-none focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-40';
 
 /** One possible cut, with a control for how far to go. */
 export function CutRow({ planned: { cut, less, saving }, onChange }: { planned: PlannedCut; onChange: (less: number) => void }) {

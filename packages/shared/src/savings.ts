@@ -83,8 +83,20 @@ export type Savings = z.infer<typeof savingsSchema>;
 /** "strictObject" refuses anything else, so nobody can send amounts of their own. */
 export const askAdviceSchema = z.strictObject({ choices: z.array(choiceSchema).max(100) });
 
-/** Never on the list, in any category: a home, loans, bills, health, children and what the law asks for. */
-const PROTECTED = /^(kirij|stanarin|najam|najm|kredit|rat[aeu]$|rent$|hipotek|struj|vod[aeu]$|plin|grijanj|komunalij|odvoz|internet|telefon|racun|lijek|lijec|apotek|ljekar|doktor|zubar|stomatolog|bolnic|pregled|terapij|naocal|vrtic|skol|fakultet|udzbeni|pelen|alimentacij|osiguranj|porez|registracij|kazn)/;
+/**
+ * Never on the list, in any category: a home, loans, bills, health, children and what the law asks for. A list of words
+ * always has gaps, so an unknown expense that comes every month is also never suggested (see findMonthly).
+ */
+const PROTECTED = new RegExp(
+  `^(${[
+    'kirij|stanarin|najam|najm(?!anj)|zakup|stan(a|u)?$|rent$|hipotek|kredit|rat[aeu]$|lizing|leasing|dug$|duga$|dugov|pozajmic',
+    'struj|elektro(priv|distrib)|vod[aeu]$|vodovod|plin|gas$|sarajevogas|grijanj|toplan|ogrjev|drva$|pelet|ugalj|rezij|komunal|odvoz|smec|racun',
+    'internet|wifi|telefon|mobitel|mobiteln|telemach|telekom|telecom|mtel|eronet',
+    'lijek|lijec|apotek|tablet[aeiu]$|inzulin|insulin|antibiotik|injekcij|inhalator|terapij|fizioterap|ljekar|doktor|zubar|stomatolog|psiholog|psihijat|ortoped|bolnic|klinik|ambulant|ordinacij|operacij|laborator|nalaz|vakcin|pregled|naocal|trudnic',
+    'vrtic|obdanist|jaslic|dadilj|skol|fakultet|udzbeni|pelen|alimentacij|njegovatelj',
+    'osiguranj|polic[ae]$|porez|doprinos|taks[ae]$|registracij|kazn',
+  ].join('|')})`,
+);
 /** Everyday food. Eating less bread is not advice. */
 const BASICS = /^(hljeb|kruh|mlijek|jaj[aei]$|namirnic|pijac|povrc|voc[aeu]$|market|prodavnic|kupovina$)/;
 /** Fuel, a ticket or parking are how someone gets to work. A taxi can be a choice. */
@@ -93,6 +105,8 @@ const SUBSCRIPTIONS = /^(netflix|spotify|hbo|max$|disney|youtube|icloud|deezer|p
 
 const words = (item: string) => simplify(item).split(/[^a-z0-9]+/);
 const has = (item: string, pattern: RegExp) => words(item).some((word) => pattern.test(word));
+/** Also for the text that Claude writes: it may not mention these either. */
+export const isProtected = (item: string) => has(item, PROTECTED);
 
 export interface SavingsExpense {
   date: string;
@@ -104,7 +118,9 @@ export interface SavingsExpense {
 const sum = (list: readonly { amount: number }[]) => list.reduce((total, { amount }) => total + amount, 0);
 
 /** Bills and health are never cut, whatever they are called. */
-const canCut = ({ category, item }: SavingsExpense) => category !== 'bills' && category !== 'health' && !has(item, PROTECTED);
+const canCut = ({ category, item }: SavingsExpense) => category !== 'bills' && category !== 'health' && !isProtected(item);
+/** A choice, unlike fuel, a ticket or a lease. */
+const isRideOrOther = ({ category, item }: SavingsExpense) => category !== 'transport' || has(item, RIDES);
 
 /** "expenses" are those of the last DAYS_BACK days. "first" is the day of the very first expense in the space. */
 export function savingsFacts({ expenses, first, today }: { expenses: readonly SavingsExpense[]; first: string | null; today: string }): SavingsFacts {
@@ -117,11 +133,14 @@ export function savingsFacts({ expenses, first, today }: { expenses: readonly Sa
   const blocks = [1, 2, 3, 4, 5]
     .map((back) => ({ from: addDays(from, -MONTH * back), before: addDays(from, -MONTH * (back - 1)) }))
     .filter((block) => first !== null && first <= block.from)
-    .map((block) => expenses.filter(({ date }) => date >= block.from && date < block.before));
+    .map((block) => expenses.filter(({ date }) => date >= block.from && date < block.before))
+    // Nothing at all written down means a break from the app, not a month without spending.
+    .filter((block) => block.length > 0);
 
-  const subscriptions = findSubscriptions(expenses, today, from);
-  const habits = findHabits(latest, new Set(subscriptions.map(({ id }) => id)));
-  const taken = new Set([...subscriptions, ...habits].map(({ id }) => id));
+  const monthly = findMonthly(expenses, today, from);
+  const subscriptions = monthly.filter(({ isChoice }) => isChoice).map(({ cut }) => cut);
+  const habits = findHabits(latest, new Set(monthly.map(({ cut }) => cut.id)));
+  const taken = new Set([...monthly.map(({ cut }) => cut), ...habits].map(({ id }) => id));
   const above = findAbove(latest.filter(({ category }) => category !== 'bills' && category !== 'health'), blocks);
   // Each expense belongs to one cut only. So the sum of all cuts can never be more than what was really spent.
   const isFree = (expense: SavingsExpense) => canCut(expense) && !taken.has(nameKey(expense.item));
@@ -158,7 +177,7 @@ export function savingsFacts({ expenses, first, today }: { expenses: readonly Sa
 }
 
 function findHabits(latest: readonly SavingsExpense[], taken: ReadonlySet<string>): Cut[] {
-  const list = latest.filter((expense) => canCut(expense) && !has(expense.item, BASICS) && (expense.category !== 'transport' || has(expense.item, RIDES)));
+  const list = latest.filter((expense) => canCut(expense) && !has(expense.item, BASICS) && isRideOrOther(expense));
   return groupByName(list)
     .filter(({ key, count, amount }) => !taken.has(key) && count >= OFTEN && amount <= SMALL * count)
     .map(({ key, name, count, amount, expenses }) => {
@@ -167,9 +186,13 @@ function findHabits(latest: readonly SavingsExpense[], taken: ReadonlySet<string
     });
 }
 
-/** Known names, or the same amount once a month for at least three months in a row. */
-function findSubscriptions(expenses: readonly SavingsExpense[], today: string, from: string): Cut[] {
-  return groupByName(expenses.filter((expense) => canCut(expense) && !has(expense.item, BASICS))).flatMap(({ key, name, expenses: list }): Cut[] => {
+/**
+ * Known names, or the same amount once a month for at least three months in a row. Only a known subscription, or
+ * something for fun, is a choice. Anything else that comes every month can be rent or medicine under a name we
+ * don't know, so it is never suggested, and no other cut counts it either.
+ */
+function findMonthly(expenses: readonly SavingsExpense[], today: string, from: string): { cut: Cut; isChoice: boolean }[] {
+  return groupByName(expenses.filter((expense) => canCut(expense) && !has(expense.item, BASICS))).flatMap(({ key, name, expenses: list }): { cut: Cut; isChoice: boolean }[] => {
     const newest = list.toSorted((a, b) => b.date.localeCompare(a.date));
     const [last, ...earlier] = newest;
     if (last!.date < from || last!.date > today) return [];
@@ -183,7 +206,8 @@ function findSubscriptions(expenses: readonly SavingsExpense[], today: string, f
       }) &&
       earlier.every(({ amount }) => Math.abs(amount - last!.amount) * 10 <= last!.amount);
     if (!isMonthly && !(isKnown && inMonth.length <= 2)) return [];
-    return [{ id: key, kind: 'subscription', category: last!.category, name, amount: last!.amount, times: null, usual: null, isRest: false, max: 1, suggested: 1 }];
+    const isChoice = (isKnown || last!.category === 'entertainment') && isRideOrOther(last!);
+    return [{ isChoice, cut: { id: key, kind: 'subscription', category: last!.category, name, amount: last!.amount, times: null, usual: null, isRest: false, max: 1, suggested: 1 } }];
   });
 }
 

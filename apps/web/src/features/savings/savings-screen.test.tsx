@@ -56,6 +56,17 @@ it('says what is missing with too little data, and asks nothing', async () => {
   expect(screen.getByText('12 od 30')).toBeTruthy();
   expect(screen.getByText('8 od 20')).toBeTruthy();
   expect(screen.queryByRole('button', { name: text.explain })).toBeNull();
+  expect(screen.queryByRole('button', { name: text.change })).toBeNull();
+});
+
+it('still lets me change a goal with too little data, because it lowers the budget', async () => {
+  const sent: unknown[] = [];
+  show({ goal: GOAL, facts: { status: 'not_enough', days: 200, expenses: 3 }, advice: null }, { [`PATCH /spaces/${OWN}`]: (body) => (sent.push(body), ANA.spaces[0]!) });
+  expect(await screen.findByText(text.goalNow(formatKm(GOAL)))).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: text.change }));
+  fireEvent.change(await screen.findByLabelText(text.goalAmount), { target: { value: '' } });
+  await waitFor(() => fireEvent.click(screen.getByRole('button', { name: bs.common.save })));
+  await waitFor(() => expect(sent).toEqual([{ savingsGoal: null }]));
 });
 
 it('says what is possible when the goal is too high', async () => {
@@ -85,10 +96,21 @@ const advice: Advice = { intro: 'Uvod.', steps: choices.map(({ id }) => ({ id, t
 
 it('sends only the choices, and hides the words as soon as the plan is different', async () => {
   const sent: unknown[] = [];
-  show({ goal: GOAL, facts, advice: null }, { [`POST /spaces/${OWN}/advice`]: (body) => (sent.push(body), advice) });
+  // Someone else added an expense in the meantime. The page then shows the new numbers beside the words.
+  const newer = { ...facts, total: facts.total + 100 };
+  let saved: Savings = { goal: GOAL, facts, advice: null };
+  show(saved, {
+    [`GET /spaces/${OWN}/savings`]: () => saved,
+    [`POST /spaces/${OWN}/advice`]: (body) => {
+      sent.push(body);
+      saved = { goal: GOAL, facts: newer, advice };
+      return advice;
+    },
+  });
   fireEvent.click(await screen.findByRole('button', { name: text.explain }));
   expect(await screen.findByText('Uvod.')).toBeTruthy();
   expect(sent).toEqual([{ choices }]);
+  expect(plan().getByText(formatKm(newer.total))).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: text.moreCut('Kafa') }));
   expect(screen.queryByText('Uvod.')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: text.reset }));

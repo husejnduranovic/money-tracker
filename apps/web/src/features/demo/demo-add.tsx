@@ -11,7 +11,7 @@ import { SavedCard } from '@/features/expenses/saved-card';
 import { useRows } from '@/features/expenses/use-rows';
 import { budgetSentence, site } from '@/text/bs';
 import { answers, type Answer } from './answers';
-import { demoSpaces, inSpace, newestFirst, sum, summaryOf, TODAY, type DemoExpense, type DemoSpaceId } from './data';
+import { demoSpaces, newestFirst, sum, summaryOf, TODAY, type DemoExpense, type DemoSpaceId } from './data';
 import { DEMO_LINKS, DemoFrame } from './demo-frame';
 import { useDemo } from './demo-provider';
 
@@ -25,7 +25,7 @@ export function DemoAdd() {
   const [answer, setAnswer] = useState(answers[0]!);
   const [round, setRound] = useState(0); // the same example can be played again
   const [saved, setSaved] = useState<{ expenses: DemoExpense[]; spaceId: DemoSpaceId; before: number } | null>(null);
-  const monthOfSpace = (id: DemoSpaceId) => summaryOf(inSpace(all, id)).month;
+  const monthOfSpace = (id: DemoSpaceId) => summaryOf(all, id).month;
 
   function play(next: Answer) {
     setAnswer(next);
@@ -41,7 +41,7 @@ export function DemoAdd() {
             items={saved.expenses.map(({ item }) => cleanName(item)).join(', ')}
             total={formatKm(sum(saved.expenses))}
             space={demoSpaces.find(({ id }) => id === saved.spaceId)?.name ?? ''}
-            budget={budgetSentence(summaryOf(inSpace(all, saved.spaceId), undefined, goals).budget!, TODAY)}
+            budget={budgetSentence(summaryOf(all, saved.spaceId, undefined, goals).budget!, TODAY)}
             month={{ from: saved.before, to: monthOfSpace(saved.spaceId) }}
           >
             <LinkButton href={DEMO_LINKS.home} className="h-13! flex-1 rounded-full text-base">
@@ -62,7 +62,7 @@ export function DemoAdd() {
             }}
           />
         )}
-        <AddAside summary={summaryOf(expenses, undefined, goals)} latest={newestFirst(expenses).slice(0, 5)} showAuthor={spaceId !== 'privatno'} today={TODAY} />
+        <AddAside summary={summaryOf(all, spaceId, undefined, goals)} latest={newestFirst(expenses).slice(0, 5)} showAuthor={spaceId !== 'privatno'} today={TODAY} />
       </div>
     </DemoFrame>
   );

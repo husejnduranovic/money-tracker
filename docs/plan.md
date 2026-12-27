@@ -74,10 +74,10 @@ Money Tracker is a web app for tracking spending, made for people in Bosnia and 
     - On an iPhone people will probably dictate in Croatian: Apple's list seems to have no Bosnian. To be checked on real phones in phase 2.
 25. **Savings plan.** The user picks a goal, such as 150 KM a month. The app doesn't know the user's income, so "saving" means spending less than they usually do.
     - Code calculates the usual spending, a list of possible cuts with an amount for each, and their sum.
-    - Changed on 27 December 2026: code also makes the first plan, and the user adjusts every cut. Claude only explains the finished plan, when the user asks for it, at most once a day. It may write amounts, but code checks every number, and one that isn't from the calculation means that the plan is shown without the text.
-    - Medicine and health, rent and bills are never on the list. At most the plan says that a bill is worth checking, without an amount.
+    - Changed on 27 December 2026: code also makes the first plan, and the user adjusts every cut. Claude only explains the finished plan, when the user asks for it, at most once a day. It may write amounts, but code checks every number. After a wrong one Claude may correct itself once; if that fails too, the plan is shown without the text.
+    - Medicine and health, rent and bills are never on the list. At most the plan says that a bill is worth checking, without an amount. Words can't cover every name, so an expense that comes every month is suggested only when it is a known subscription or something for fun.
     - With too little data, or a goal higher than the possible cuts, the app says so and shows what is possible.
-    - It needs at least 30 days and 20 expenses. "A month" is the last 30 days, compared with the average of up to five 30-day blocks before it.
+    - It needs at least 30 days and 20 expenses. "A month" is the last 30 days, compared with the average of up to five 30-day blocks before it. A block in which nothing at all was written down is left out.
     - It is tested with invented expenses, in the local database only.
 26. **One whole answer.** When Claude corrects its answer, the app uses one of the two answers as a whole: the one with fewer problems. A corrected answer with fewer expenses than the first never wins; the evals show how often that causes extra work. Parts of both are never mixed. Amounts that can't be confirmed stay empty, and the preview says so when a number in the text belongs to no expense.
 

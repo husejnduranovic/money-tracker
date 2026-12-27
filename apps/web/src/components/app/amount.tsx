@@ -35,7 +35,7 @@ export function BigAmount({ amount, fit, className }: { amount: number; fit?: nu
   return (
     <p
       className={cn('text-[2.75rem] leading-[1.05] font-bold tracking-[-0.03em] tabular-nums wrap-break-word', className)}
-      style={fit ? { fontSize: `min(${fit / 16}rem, ${(100 / (0.62 * whole.length + 1.9)).toFixed(2)}cqi, (100cqi - 3rem) / ${(0.62 * whole.length).toFixed(2)})` } : undefined}
+      style={fit ? { fontSize: `max(0.875rem, min(${fit / 16}rem, ${(100 / (0.62 * whole.length + 1.9)).toFixed(2)}cqi, (100cqi - 3rem) / ${(0.62 * whole.length).toFixed(2)}))` } : undefined}
     >
       {breakable(whole)}
       <span className="ml-[0.05em] text-[max(0.5em,0.8125rem)] tracking-[-0.01em]">,{rest}</span>

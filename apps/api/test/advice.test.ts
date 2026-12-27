@@ -91,7 +91,7 @@ describe('"Objasni mi plan"', () => {
 
     await test.prisma.aiCall.updateMany({ data: { createdAt: new Date(Date.now() - 25 * 3_600_000) } });
     expect((await explain([{ ...COFFEE[0]!, less: 4 }])).body).toEqual({ error: 'ai_failed' }); // asked again, but these words don't fit the new plan
-    expect(create).toHaveBeenCalledTimes(2);
+    expect(create).toHaveBeenCalledTimes(3);
   });
 
   it('is written only once when two requests come together', async () => {
@@ -104,13 +104,23 @@ describe('"Objasni mi plan"', () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 
-  it('can be tried again after a bad answer, but at most three times a day', async () => {
+  it('gets a refused answer back once, with what was wrong', async () => {
+    create.mockResolvedValueOnce(answer(words({ closing: 'Tako ostaje 27 KM.' }))).mockResolvedValueOnce(answer(words()));
+    expect((await explain(COFFEE)).status).toBe(200);
+    const { messages } = create.mock.calls[1]![0];
+    expect(messages.map(({ role }) => role)).toEqual(['user', 'assistant', 'user']);
+    expect(messages[2]!.content).toContain('closing has a number');
+    expect((await calls()).map(({ result }) => result)).toEqual(['invalid', 'ok']);
+    expect((await explain([{ ...COFFEE[0]!, less: 4 }])).body).toEqual({ error: 'ai_daily_limit' });
+  });
+
+  it('can be tried again after a bad answer, but at most twice a day', async () => {
     create.mockResolvedValue(answer(words({ closing: 'Tako ostaje 27 KM.' })));
-    for (let count = 0; count < 3; count++) expect((await explain(COFFEE)).body).toEqual({ error: 'ai_failed' });
+    for (let count = 0; count < 2; count++) expect((await explain(COFFEE)).body).toEqual({ error: 'ai_failed' });
     expect((await explain(COFFEE)).body).toEqual({ error: 'ai_daily_limit' });
-    expect(create).toHaveBeenCalledTimes(3);
+    expect(create).toHaveBeenCalledTimes(4);
     expect((await savings()).advice).toBeNull();
-    expect((await calls()).map(({ result }) => result)).toEqual(['invalid', 'invalid', 'invalid']);
+    expect((await calls()).map(({ result }) => result)).toEqual(['invalid', 'invalid', 'invalid', 'invalid']);
   });
 
   it('counts apart from reading text, and stops at the monthly limit for the whole app', async () => {
@@ -140,6 +150,18 @@ describe('"Objasni mi plan"', () => {
     await setGoal(null);
     expect((await explain(COFFEE)).body).toEqual({ error: 'invalid_input' });
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('is deleted together with the expenses of someone who deletes the account', async () => {
+    const emir = await test.createUser('Emir');
+    const group = await test.createGroupWith(user, emir);
+    await fill(group, emir);
+    await setGoal(2000, group);
+    create.mockResolvedValueOnce(answer(words()));
+    expect((await explain(COFFEE, user, group)).status).toBe(200);
+    expect(await test.prisma.advice.count({ where: { spaceId: group } })).toBe(1);
+    expect((await emir.delete('/me', { deleteGroupExpenses: true })).status).toBe(204);
+    expect(await test.prisma.advice.count({ where: { spaceId: group } })).toBe(0);
   });
 
   it('is not saved for someone who left the group in the meantime', async () => {

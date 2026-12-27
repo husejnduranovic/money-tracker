@@ -81,7 +81,7 @@ export function MonthCard({ choice, today, selected, children }: { choice: Month
             </div>
             {selected && largest && <MonthRing selected={selected} className="@2xl:hidden" size={112} />}
           </div>
-          <dl className="grid grid-cols-2 gap-2.5 @2xl:col-start-1 @2xl:max-w-lg">
+          <dl className="pairs gap-2.5 @2xl:col-start-1 @2xl:max-w-lg">
             <Figure label={text.perDay}>{selected ? formatKm(selected.perDay) : waiting}</Figure>
             {whole ? <Figure label={text.count}>{selected ? selected.count : waiting}</Figure> : <Figure label={text.expected}>{!selected ? waiting : selected.expected === null ? text.tooEarly : formatKm(selected.expected)}</Figure>}
           </dl>
@@ -121,7 +121,7 @@ export function Switch<Value extends string>({ label, value, options, onChange, 
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className={cn('press h-control rounded-full px-4 text-[0.9375rem] font-semibold whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring', option.value === value ? 'raised bg-(--raise) text-foreground' : 'text-muted-foreground hover:text-foreground')}
+          className={cn('press min-h-control rounded-[1.375rem] px-2 sm:px-4 text-[0.9375rem] leading-5 font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring', option.value === value ? 'raised bg-(--raise) text-foreground' : 'text-muted-foreground hover:text-foreground')}
         >
           {option.label}
         </button>

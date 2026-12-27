@@ -56,7 +56,7 @@ export function SavingsScreen() {
                 }
               : undefined
           }
-          explain={(plan) => <Explanation spaceId={space.id} savings={data} plan={plan} onExplained={(advice) => void mutate({ ...data, advice }, { revalidate: false })} />}
+          explain={(plan) => <Explanation spaceId={space.id} savings={data} plan={plan} onExplained={() => mutate()} />}
         />
       )}
     </>
@@ -64,14 +64,16 @@ export function SavingsScreen() {
 }
 
 /** "Objasni mi plan". Without an answer the plan stays exactly as it is. */
-function Explanation({ spaceId, savings: { advice }, plan, onExplained }: { spaceId: string; savings: Savings; plan: Plan; onExplained: (advice: NonNullable<Savings['advice']>) => void }) {
+function Explanation({ spaceId, savings: { advice }, plan, onExplained }: { spaceId: string; savings: Savings; plan: Plan; onExplained: () => Promise<unknown> }) {
   const [state, setState] = useState<'idle' | 'busy' | keyof typeof text.explainProblems>('idle');
   if (advice && plan.isExplained) return <AdviceCard advice={advice} plan={plan} />;
 
   async function explain() {
     setState('busy');
     try {
-      onExplained(await request(adviceSchema, `/spaces/${spaceId}/advice`, 'POST', { choices: plan.choices }, EXPLAIN_TIMEOUT_MS));
+      await request(adviceSchema, `/spaces/${spaceId}/advice`, 'POST', { choices: plan.choices }, EXPLAIN_TIMEOUT_MS);
+      // The server counted everything again. Load that too, so that the words never stand beside older numbers.
+      await onExplained();
       plan.reset(); // from now on the explained plan is the starting one
       setState('idle');
     } catch (error) {

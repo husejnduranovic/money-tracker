@@ -25,7 +25,7 @@ const GOALS = [5000, 10_000, 15_000, 20_000];
 export function SavingsView({ savings, spaceName, today, onGoal, explain }: { savings: Savings; spaceName: string; today: string; /** Only for the owner of the space. */ onGoal?: (goal: number | null) => Promise<void>; /** The part with "Objasni mi plan". */ explain: (plan: Plan) => ReactNode }) {
   const { goal, facts } = savings;
   const plan = usePlan(savings);
-  if (facts.status === 'not_enough') return <NotEnough days={facts.days} expenses={facts.expenses} />;
+  if (facts.status === 'not_enough') return <NotEnough days={facts.days} expenses={facts.expenses} goal={goal} spaceName={spaceName} onGoal={onGoal} />;
   return (
     <div className="flex flex-col gap-5 pt-3 lg:gap-6">
       <GoalCard goal={goal} plan={plan} facts={facts} spaceName={spaceName} onGoal={onGoal} />
@@ -93,7 +93,7 @@ function GoalCard({ goal, plan, facts, spaceName, onGoal }: { goal: number | nul
       ) : (
         <div className="grid gap-x-10 gap-y-5 @2xl:grid-cols-[1.4fr_1fr] @2xl:items-center">
           <div className="min-w-0">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
               <p className="pt-2 text-[0.9375rem] leading-5 text-muted-foreground">{text.plan}</p>
               {onGoal && (
                 <Button variant="outline" className="-mt-1 rounded-full" onClick={() => setOpen(true)}>
@@ -114,10 +114,10 @@ function GoalCard({ goal, plan, facts, spaceName, onGoal }: { goal: number | nul
             </p>
             {facts.possible < goal && <p className="pt-1 text-[1rem] leading-6 text-pretty">{text.tooHigh(formatKm(facts.possible))}</p>}
           </div>
-          <dl className="grid grid-cols-2 gap-2.5">
+          <dl className="pairs gap-2.5">
             <Figure label={text.spent}>{formatKm(facts.total)}</Figure>
             <Figure label={text.after}>{formatKm(facts.total - plan.total)}</Figure>
-            <Figure label={text.possible} className="col-span-2">
+            <Figure label={text.possible} className="col-span-full">
               {formatKm(facts.possible)}
             </Figure>
           </dl>
@@ -129,7 +129,8 @@ function GoalCard({ goal, plan, facts, spaceName, onGoal }: { goal: number | nul
 }
 
 /** Says exactly what is missing, instead of giving weak advice. */
-function NotEnough({ days, expenses }: { days: number; expenses: number }) {
+function NotEnough({ days, expenses, goal, spaceName, onGoal }: { days: number; expenses: number; goal: number | null; spaceName: string; onGoal?: (goal: number | null) => Promise<void> }) {
+  const [isOpen, setOpen] = useState(false);
   return (
     <section className="main-card pastel mt-3 bg-pastel-green p-5 sm:p-8">
       <h2 className="text-[1.5rem] leading-8 font-bold tracking-[-0.02em] text-balance">{text.tooEarly}</h2>
@@ -147,6 +148,18 @@ function NotEnough({ days, expenses }: { days: number; expenses: number }) {
           </div>
         ))}
       </dl>
+      {/* The goal still lowers what can be spent today, so it must stay possible to change it. */}
+      {goal !== null && (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-6">
+          <p className="text-[1.0625rem] leading-6 font-semibold">{text.goalNow(formatKm(goal))}</p>
+          {onGoal && (
+            <Button variant="outline" className="rounded-full" onClick={() => setOpen(true)}>
+              <Pencil aria-hidden /> {text.change}
+            </Button>
+          )}
+        </div>
+      )}
+      {isOpen && onGoal && <GoalDialog goal={goal} spaceName={spaceName} onClose={() => setOpen(false)} onSave={onGoal} />}
     </section>
   );
 }

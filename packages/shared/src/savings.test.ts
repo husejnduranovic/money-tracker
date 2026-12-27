@@ -67,9 +67,25 @@ describe('medicine, rent and bills', () => {
     ['dječiji vrtić', 'other'],
     ['pelene', 'shopping'],
     ['doktor', 'other'],
+    ['stan', 'other'],
+    ['Stan', 'shopping'],
+    ['režije', 'other'],
+    ['Telemach', 'other'],
+    ['inzulin', 'shopping'],
+    ['tablete za pritisak', 'shopping'],
+    ['lizing auta', 'transport'],
+    ['mjesečna karta za autobus', 'transport'],
   ])('%s in "%s" is never something to cut', (item, category) => {
     expect(ready([...quiet, ...every(2, 14, item, 1000, category)]).cuts).toEqual([]);
     expect(ready([...quiet, ...every(30, 4, item, 9000, category)]).cuts).toEqual([]); // the same every month
+  });
+
+  it('an unknown expense that comes every month is not suggested, and no other cut counts it', () => {
+    const monthly = ['2026-12-15', '2026-11-15', '2026-10-15'].map((date) => one(date, 'Emina', 40_000, 'other'));
+    expect(ready([...quiet, ...monthly]).cuts).toEqual([]);
+    const gift = one('2026-12-20', 'poklon', 9000, 'other');
+    const { cuts } = ready([...quiet, ...monthly, gift]);
+    expect(cuts).toMatchObject([{ kind: 'category', amount: 9000, isRest: true, max: 4 }]);
   });
 
   it('a bill that went up is only a name, without an amount', () => {
@@ -104,6 +120,23 @@ describe('subscriptions and categories', () => {
     expect(result.above).toEqual([{ category: 'shopping', amount: 17_000, usual: 10_000 }]);
     expect(result.cuts).toMatchObject([{ kind: 'category', category: 'shopping', name: null, amount: 17_000, usual: 10_000, max: 8, suggested: 7 }]);
     expect(savingOf(result.cuts[0]!, 7)).toBe(7000);
+  });
+});
+
+describe('a break from the app', () => {
+  const lunches = Array.from({ length: 25 }, (_, index) => one(addDays(TODAY, -index), 'ručak', 2000, 'food'));
+
+  it('is not a month without spending', () => {
+    const { above, cuts } = ready([one('2026-07-05', 'ručak', 1000, 'food'), ...lunches]);
+    expect([above, cuts]).toEqual([[], []]);
+    // 500 KM in each of the three blocks that were written down, and nothing in the other two.
+    const steady = [-40, -100, -130].map((days) => one(addDays(TODAY, days), 'ručak', 50_000, 'food'));
+    expect(ready([one(addDays(TODAY, -195), 'hljeb', 100, 'other'), ...steady, ...lunches]).above).toEqual([]);
+  });
+
+  it('still counts a written month without that category', () => {
+    const before = one(addDays(TODAY, -40), 'cipele', 9000, 'shopping');
+    expect(ready([one(addDays(TODAY, -59), 'šal', 1000, 'shopping'), before, ...lunches]).above).toEqual([{ category: 'food', amount: 50_000, usual: 0 }]);
   });
 });
 

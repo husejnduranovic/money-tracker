@@ -50,8 +50,10 @@ const rowsOf = (list: DemoExpense[]): DayTotal[] => list.map(({ date, category, 
 const firstOf = (list: DemoExpense[]) => list.reduce<string | null>((first, { date }) => (first === null || date < first ? date : first), null);
 
 /** The numbers of Početna and Troškovi, from the same calculation as in the real app. */
-export const summaryOf = (list: DemoExpense[], month = THIS_MONTH, goals = demoGoals): Summary =>
-  summarize({ rows: rowsOf(list), largest: inMonth(list, month), first: firstOf(list), today: TODAY, month, budget: list[0]?.spaceId === 'dvoje' ? MOCK_BUDGETS.group : BUDGET, goal: goals[list[0]?.spaceId ?? 'privatno'] ?? 0 });
+export function summaryOf(all: DemoExpense[], space: DemoSpaceId, month = THIS_MONTH, goals = demoGoals): Summary {
+  const list = inSpace(all, space);
+  return summarize({ rows: rowsOf(list), largest: inMonth(list, month), first: firstOf(list), today: TODAY, month, budget: space === 'dvoje' ? MOCK_BUDGETS.group : BUDGET, goal: goals[space] ?? 0 });
+}
 
 /** What "Uštedi" shows, from the same calculation as in the real app. */
 export const savingsOf = (list: DemoExpense[], goal: number | null): Savings => ({ goal, facts: savingsFacts({ expenses: list, first: firstOf(list), today: TODAY }), advice: null });
@@ -105,4 +107,4 @@ export function totalsByDay(list: DemoExpense[]): number[] {
 export const decemberExpenses = inMonth(inSpace(demoExpenses, 'privatno'), '2026-12');
 
 /** July to December, for the chart with months. */
-export const monthTotals = summaryOf(inSpace(demoExpenses, 'privatno')).months;
+export const monthTotals = summaryOf(demoExpenses, 'privatno').months;

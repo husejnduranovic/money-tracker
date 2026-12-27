@@ -37,7 +37,7 @@ export function DemoExpenses() {
   const [category, setCategory] = useState<Category | ''>('');
   const [search, setSearch] = useState('');
   const chosen = view === 'days' ? category : '';
-  const summary = summaryOf(expenses, choice.month);
+  const summary = summaryOf(expenses, spaceId, choice.month);
   const list = newestFirst(inMonth(expenses, choice.month)).filter((expense) => chosen === '' || expense.category === chosen);
 
   return (

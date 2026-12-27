@@ -138,18 +138,19 @@ The page Uštedi is calculated by our code alone, without AI: the facts, the pos
 
 1. Why the model stopped, and the shape, as above.
 2. Exactly the chosen cuts are explained, in the same order.
-3. **Every number** in the text. Next to a cut only its own saving and its own "times a week" may stand; at the start only the goal; at the end the goal, the total and what is missing. Percentages, "pola", "duplo", numbers in words and any other number are refused.
-4. No form such as "odlučio/la", and no links.
+3. **Every number** in the text. Next to a cut only its own saving and its own "times a week" may stand; at the start only the goal; at the end the goal, the total and what is missing. Every "KM" must have an allowed amount in digits in front of it. Percentages, "pola", "duplo", "pedesetak" and other number words are refused, and so is every period except a month ("26,66 KM na dan", "svaki drugi dan"). "Jedna" is allowed only as an ordinary word, as in "jedna ideja".
+4. No form such as "odlučio/la", no Cyrillic letters and no links.
+5. Nothing about medicine, a home, loans, bills, insurance or children. This is the same list of words that keeps those off the list of cuts.
 
-One wrong number and the whole text is thrown away. The plan stays on the screen without it. We don't ask a second time, because this text is nice to have, not needed.
+If a check fails, Claude gets its answer back once, with what was wrong. If the second answer fails too, the whole text is thrown away and the plan stays on the screen without it.
 
 This check knows numbers, not meaning. A sentence can still give clumsy or useless advice, and the page says that Claude wrote it.
 
 **Names are data.** A name comes from what somebody typed, in a group also from another member. The prompt says that names are only names. The model has no tools, and the text is shown as plain text.
 
-**Limits:** one explanation a day per user. A failed one doesn't use up the day, but there are at most three tries a day. It counts in the monthly limit like every other call. The finished text is stored with the space, so opening the page again costs nothing. It is shown only next to exactly the plan it was written for: when the expenses, the goal or a cut change, it disappears.
+**Limits:** one explanation a day per user. A failed one doesn't use up the day, but there are at most four calls a day, so two tries with a correction each. It counts in the monthly limit like every other call. The finished text is stored with the space, so opening the page again costs nothing. It is shown only next to exactly the plan it was written for: when the expenses, the goal or a cut change, it is no longer shown. After an answer the page loads the numbers again, so new words never stand beside older numbers. The text stays in the database until a new one replaces it, the space is deleted, or someone deletes an account together with their expenses in the group.
 
-**What we saw** with invented expenses on 27 December 2026 (7 real calls, together about 1.5 cents): `claude-haiku-5-5` got all numbers right in the final version, but its Bosnian is sometimes clumsy ("jednu piće"). `claude-sonnet-5-6` wrote clearly better, for about 1 cent per explanation instead of 0.05 cents. The model is set with `AI_ADVICE_MODEL`; without it, Haiku is used.
+**What we saw** with invented expenses on 27 December 2026 (all real calls together about 4 cents): a review showed that the first version of the check let through sentences such as "ostaje ti pedesetak KM". The stricter one accepted only 5 of 12 answers from `claude-haiku-5-5`. With one correction it was 10 of 12, in 2 to 12 seconds. Its Bosnian is sometimes clumsy ("jednu piće"). `claude-sonnet-5-6` wrote clearly better, for about 1 cent per explanation instead of about 0.1 cents. It was tried only with the first version of the check. The model is set with `AI_ADVICE_MODEL`; without it, Haiku is used.
 
 ## Limits and costs
 

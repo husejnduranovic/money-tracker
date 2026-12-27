@@ -43,6 +43,7 @@ This starts the same app at http://localhost:3000, with a database of its own ca
 
 - Stop `npm run dev` first, because both use the same ports. After switching, log in again.
 - What you change stays until you run `npm run mock:reset`. That deletes only the invented database.
+- "Pretvori u troškove" and "Objasni mi plan" call the real Claude here too, and cost money. The limits count for each database apart, so what you spend here is not part of the monthly limit of your normal one.
 - It can't reach your normal database or one on the internet: the address is written into the script, and the API refuses any other.
 
 ## Writing expenses as a sentence

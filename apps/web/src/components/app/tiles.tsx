@@ -37,7 +37,7 @@ export function Tiles({ summary, className }: { summary?: Pick<Summary, 'today' 
   const words = (text: string) => <p className="text-[1.125rem] leading-8 font-semibold">{text}</p>;
   const more = before ? total! - before.amount : 0;
   return (
-    <dl className={cn('grid grid-cols-2 gap-3 @5xl:gap-4', className)}>
+    <dl className={cn('pairs gap-3 @5xl:gap-4', className)}>
       <Tile tone="var(--pastel-teal)" icon={Sun} label={bs.home.today} note={summary && bs.home.average(formatKm(perDay!))}>
         {summary ? amount(summary.today) : waiting}
       </Tile>

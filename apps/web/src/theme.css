@@ -224,6 +224,11 @@
     background: linear-gradient(180deg, color-mix(in oklab, var(--cord) 78%, white), var(--cord) 45%, color-mix(in oklab, var(--cord) 78%, black));
     box-shadow: 0 2px 5px var(--cord-shade);
 }
+/* Two numbers beside each other, or one under the other when the text of the browser is so large that they don't fit. */
+@utility pairs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7.25rem, 34%)), 1fr));
+}
 /* A smaller place inside a card, a little deeper than the card. */
 @utility inset {
     background: var(--inset);
