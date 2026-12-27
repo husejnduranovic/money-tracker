@@ -1,6 +1,6 @@
 import type { Expense } from '@money-tracker/shared';
-import { formatKm } from '@money-tracker/shared';
 import type { ReactNode } from 'react';
+import { Km } from '@/components/app/amount';
 import { SpaceCard, SpaceCards } from '@/components/app/space-cards';
 import { CategoryBars, Tiles } from '@/components/app/tiles';
 import { ExpenseRow } from '@/features/expenses/expense-row';
@@ -38,7 +38,7 @@ export function DemoHomeView({ all, spaceId = 'privatno', onChange, entry, seeAl
           spaces={demoSpaces}
           currentId={spaceId}
           onChange={onChange && ((id) => onChange(id as DemoSpaceId))}
-          peeks={Object.fromEntries(demoSpaces.map(({ id }) => [id, formatKm(summaryOf(inSpace(all, id)).month)]))}
+          peeks={Object.fromEntries(demoSpaces.map(({ id }) => [id, <Km key={id} amount={summaryOf(inSpace(all, id)).month} />]))}
         >
           <SpaceCard space={demoSpaces.find(({ id }) => id === spaceId)!} month={bs.months[11]!} spent={totals.month} categories={totals.categories} />
         </SpaceCards>

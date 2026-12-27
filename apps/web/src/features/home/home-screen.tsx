@@ -1,7 +1,8 @@
 'use client';
 
-import { expensePageSchema, formatDate, formatKm, summarySchema, weekday, type SpaceSummary } from '@money-tracker/shared';
+import { expensePageSchema, formatDate, summarySchema, weekday, type SpaceSummary } from '@money-tracker/shared';
 import { useRouter } from 'next/navigation';
+import { Km } from '@/components/app/amount';
 import { ScreenHeader } from '@/components/app/app-frame';
 import { Chip, Composer } from '@/components/app/composer';
 import { SpaceCard, SpaceCards, type CardSpace } from '@/components/app/space-cards';
@@ -104,7 +105,7 @@ export function HomeScreen() {
 /** The month's total on a card behind. Without an answer it stays empty. */
 function PeekTotal({ spaceId }: { spaceId: CardSpace['id'] }) {
   const { data } = useApi(summarySchema, summaryPath(spaceId));
-  return data ? formatKm(data.month) : null;
+  return data ? <Km amount={data.month} /> : null;
 }
 
 /** The field for a sentence. "Dodaj trošak" opens with the same text, reads it and shows the preview. */

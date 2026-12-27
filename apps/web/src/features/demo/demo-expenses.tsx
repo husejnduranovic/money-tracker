@@ -3,7 +3,7 @@
 import { addMonths, categorySchema, formatKm, type Category } from '@money-tracker/shared';
 import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { BigAmount, percentOf } from '@/components/app/amount';
+import { BigAmount, Km, percentOf } from '@/components/app/amount';
 import { Row, SplitBar } from '@/components/app/rows';
 import { Field } from '@/components/field';
 import { Button } from '@/components/ui/button';
@@ -78,8 +78,10 @@ export function DemoExpenses() {
               <ChevronRight className="size-5" aria-hidden />
             </Button>
           </div>
-          <p className="text-sm text-muted-foreground">{bs.expenses.total}</p>
-          <BigAmount amount={total} />
+          <div className="@container">
+            <p className="text-sm text-muted-foreground">{bs.expenses.total}</p>
+            <BigAmount amount={total} fit={44} />
+          </div>
           <SplitBar parts={categories} className="mt-4 mb-2" />
           <ul className="hidden md:block">
             {categories.map(({ category: one, amount, count }) => (
@@ -120,8 +122,8 @@ export function DemoExpenses() {
           <div className="flex flex-col gap-6">
             {days.map(([date, list]) => (
               <section key={date} aria-label={dayTitle(date)}>
-                <h3 className="flex justify-between px-1 pb-2 text-[15px] text-muted-foreground tabular-nums">
-                  {dayTitle(date)} <span>{formatKm(sum(list))}</span>
+                <h3 className="flex flex-wrap justify-between gap-x-3 px-1 pb-2 text-[15px] text-muted-foreground tabular-nums">
+                  {dayTitle(date)} <Km amount={sum(list)} className="ml-auto text-right" />
                 </h3>
                 <ul className="divide-y divide-sage/10 rounded-2xl bg-card">
                   {list.map((expense) => (

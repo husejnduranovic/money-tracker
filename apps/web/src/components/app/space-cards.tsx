@@ -75,12 +75,12 @@ export function SpaceCards({
             tabIndex={-1} // the list in the header is for the keyboard
             aria-hidden
             onClick={() => onChange?.(space.id)}
-            className={cn('pastel relative -mb-8 flex h-20 cursor-pointer items-start justify-between gap-3 px-5 pt-3 text-left text-[15px] leading-6 font-medium outline-none', toneOf(one), nearest ? 'mx-3 w-[calc(100%-1.5rem)]' : 'mx-6 w-[calc(100%-3rem)]')}
+            className={cn('pastel relative -mb-8 flex cursor-pointer flex-wrap items-start justify-between gap-x-3 px-5 pt-3 pb-11 text-left text-[15px] leading-6 font-medium outline-none', toneOf(one), nearest ? 'mx-3 w-[calc(100%-1.5rem)]' : 'mx-6 w-[calc(100%-3rem)]')}
           >
             {/* The cards behind are a little darker, so that the front one stands out. */}
             <span className={cn('absolute inset-0 rounded-[1.75rem] bg-ink', nearest ? 'opacity-10' : 'opacity-22')} />
-            <span className="relative truncate">{space.name}</span>
-            <span className="relative shrink-0 tabular-nums">{peeks[space.id]}</span>
+            <span className="relative min-w-0 flex-[1_1_5rem] truncate">{space.name}</span>
+            <span className="relative ml-auto max-w-full shrink-0 text-right">{peeks[space.id]}</span>
           </button>
         );
       })}

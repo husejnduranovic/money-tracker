@@ -2,7 +2,7 @@
 
 import { CircleAlert, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { BigAmount } from '@/components/app/amount';
+import { BigAmount, Km } from '@/components/app/amount';
 import { CategoryIcon } from '@/components/app/category-icon';
 import { Field } from '@/components/field';
 import { Button } from '@/components/ui/button';
@@ -186,13 +186,15 @@ function Result({
         className="flex w-full items-center gap-3 rounded-[1.25rem] px-3 py-2.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring"
       >
         {draft.category && <CategoryIcon category={draft.category} tone="ink" size="md" />}
-        <span className="min-w-0 flex-1">
-          <span className="block text-[17px] leading-6 font-medium wrap-anywhere">
-            {draft.item} <span className="ml-0.5 text-[14px] font-normal text-muted-foreground">{category}</span>
+        <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
+          <span className="min-w-0 flex-[1_1_6rem]">
+            <span className="block text-[17px] leading-6 font-medium wrap-anywhere">
+              {draft.item} <span className="ml-0.5 text-[14px] font-normal text-muted-foreground">{category}</span>
+            </span>
+            <span className="block text-[14px] leading-5 text-muted-foreground">{details.join(' · ')}</span>
           </span>
-          <span className="block text-[14px] leading-5 text-muted-foreground">{details.join(' · ')}</span>
+          {amount && <Km text={amount} className="ml-auto text-right text-[17px] font-semibold" />}
         </span>
-        {amount && <span className="text-[17px] font-semibold whitespace-nowrap tabular-nums">{amount}</span>}
         <ChevronRight className="-mr-1 size-5 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       {askAmount && (

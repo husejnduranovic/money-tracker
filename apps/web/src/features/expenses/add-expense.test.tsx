@@ -1,0 +1,89 @@
+// @vitest-environment jsdom
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { SessionProvider } from '@/features/session/session';
+import { ANA, COFFEE, expense, fakeApi, later } from '@/test/fake-api';
+import { bs } from '@/text/bs';
+import { AddExpense } from './add-expense';
+import { EntryTextProvider, useEntryText } from './entry-text';
+
+vi.mock('next/navigation', () => ({ usePathname: () => '/dodaj' }));
+
+const PRIVATE = ANA.currentSpaceId;
+
+/** "Dodaj trošak" and a second page with the same field, as in the app. */
+function Pages() {
+  const [home, setHome] = useState(false);
+  const { text, setText } = useEntryText();
+  return (
+    <>
+      <button onClick={() => setHome(!home)}>druga stranica</button>
+      {home ? <input aria-label="home" value={text} onChange={(event) => setText(event.target.value)} /> : <AddExpense />}
+    </>
+  );
+}
+
+async function readCoffee(answers: Parameters<typeof fakeApi>[0]) {
+  const api = fakeApi({ 'GET /me': ANA, 'POST /extract/text': COFFEE, ...answers });
+  render(
+    <SessionProvider>
+      <EntryTextProvider>
+        <Pages />
+      </EntryTextProvider>
+    </SessionProvider>,
+  );
+  fireEvent.change(await screen.findByLabelText(bs.add.text), { target: { value: 'kafa 2' } });
+  fireEvent.click(screen.getByRole('button', { name: bs.add.read }));
+  await screen.findByRole('heading', { name: bs.add.preview });
+  return api;
+}
+const save = () => fireEvent.click(screen.getByRole('button', { name: bs.common.save }));
+const saved = { expenses: [expense(PRIVATE)] };
+
+describe('saving from a sentence', () => {
+  it('a slow save never erases a new sentence', async () => {
+    const slow = later<object>();
+    await readCoffee({ [`POST /spaces/${PRIVATE}/expenses`]: () => slow.promise });
+    save();
+    fireEvent.click(screen.getByText('druga stranica'));
+    fireEvent.change(screen.getByLabelText('home'), { target: { value: 'burek 5' } });
+    await act(async () => slow.finish(saved));
+    expect(screen.getByLabelText<HTMLInputElement>('home').value).toBe('burek 5');
+  });
+
+  it('a slow save empties the field when the saved sentence is still in it', async () => {
+    const slow = later<object>();
+    await readCoffee({ [`POST /spaces/${PRIVATE}/expenses`]: () => slow.promise });
+    save();
+    fireEvent.click(screen.getByText('druga stranica'));
+    expect(screen.getByLabelText<HTMLInputElement>('home').value).toBe('kafa 2');
+    await act(async () => slow.finish(saved));
+    expect(screen.getByLabelText<HTMLInputElement>('home').value).toBe('');
+  });
+
+  it('keeps the sentence and the preview when saving fails', async () => {
+    await readCoffee({}); // the save answers "not found"
+    save();
+    expect(await screen.findByText(bs.errors.not_found)).toBeTruthy();
+    expect(screen.getByText('kafa 2')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: bs.add.preview })).toBeTruthy();
+  });
+
+  it('names the space also when the total of the month cannot be loaded', async () => {
+    const api = await readCoffee({ [`POST /spaces/${PRIVATE}/expenses`]: saved });
+    save();
+    expect(await screen.findByText(bs.add.savedIn(bs.spaces.private))).toBeTruthy();
+    expect(api.calls).toContain(`GET /spaces/${PRIVATE}/summary`);
+    expect(screen.queryByText(bs.add.monthNow(bs.spaces.private))).toBeNull();
+  });
+
+  it('sends one save for a double click', async () => {
+    const api = await readCoffee({ [`POST /spaces/${PRIVATE}/expenses`]: saved });
+    const button = screen.getByRole('button', { name: bs.common.save });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(screen.queryByRole('heading', { name: bs.add.preview })).toBeNull());
+    expect(api.calls.filter((call) => call.startsWith('POST /spaces'))).toEqual([`POST /spaces/${PRIVATE}/expenses`]);
+  });
+});

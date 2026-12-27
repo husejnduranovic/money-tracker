@@ -14,6 +14,7 @@ import {
 } from '@money-tracker/shared';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
+import { Km } from '@/components/app/amount';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Field } from '@/components/field';
 import { Empty, LoadError, Loading } from '@/components/message';
@@ -112,9 +113,9 @@ function MonthByCategory({ spaceId, month }: { spaceId: string; month: string })
   const { selected } = data;
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex justify-between gap-3">
+      <div className="flex flex-wrap justify-between gap-x-3">
         <h2 className="font-medium">{bs.expenses.total}</h2>
-        <p className="font-semibold whitespace-nowrap tabular-nums">{formatKm(selected.total)}</p>
+        <Km amount={selected.total} className="ml-auto text-right font-semibold" />
       </div>
       {selected.categories.length > 0 && (
         <>

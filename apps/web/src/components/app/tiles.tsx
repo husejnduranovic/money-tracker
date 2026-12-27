@@ -3,7 +3,7 @@ import { CalendarDays, CalendarRange, ChartPie, Sun, type LucideIcon } from 'luc
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { bs } from '@/text/bs';
-import { BigAmount, percentOf } from './amount';
+import { BigAmount, Km, percentOf } from './amount';
 import { categoryColor, CategoryIcon, categoryIcons } from './category-icon';
 
 function Tile({ tone, icon: Icon, label, className, children }: { tone: string; icon: LucideIcon; label: string; className?: string; children: ReactNode }) {
@@ -57,8 +57,8 @@ export function CategoryBars({ categories, total }: { categories: { category: Ca
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap justify-between gap-x-3 text-[16px] leading-6">
               <span>{bs.categories[category]}</span>
-              <span className="ml-auto whitespace-nowrap tabular-nums">
-                {formatKm(amount)} <span className="inline-block min-w-11 text-right text-[15px] text-muted-foreground">{percentOf(amount, total)}</span>
+              <span className="ml-auto max-w-full text-right tabular-nums">
+                <Km amount={amount} /> <span className="inline-block min-w-11 text-right text-[15px] text-muted-foreground">{percentOf(amount, total)}</span>
               </span>
             </div>
             <div aria-hidden className="mt-1.5 h-1.5 rounded-full bg-(--track)">

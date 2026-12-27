@@ -1,4 +1,5 @@
-import { formatKm, type Summary } from '@money-tracker/shared';
+import type { Summary } from '@money-tracker/shared';
+import { Km } from '@/components/app/amount';
 import { bs } from '@/text/bs';
 
 /** Bars from the largest category to the smallest. Every value is written out, so it also reads as a table. */
@@ -8,10 +9,10 @@ export function CategoryChart({ selected }: { selected: Summary['selected'] }) {
     <ul className="flex flex-col gap-3">
       {selected.categories.map(({ category, amount }) => (
         <li key={category} className="flex flex-col gap-1">
-          <div className="flex justify-between gap-3 text-sm">
+          <div className="flex flex-wrap justify-between gap-x-3 text-sm">
             <span>{bs.categories[category]}</span>
-            <span className="whitespace-nowrap tabular-nums">
-              {formatKm(amount)}{' '}
+            <span className="ml-auto max-w-full text-right tabular-nums">
+              <Km amount={amount} />{' '}
               <span className="text-muted-foreground">
                 {Math.round((amount * 100) / selected.total)}%
               </span>

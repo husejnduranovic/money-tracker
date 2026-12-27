@@ -1,5 +1,6 @@
 import { formatKm, type Expense } from '@money-tracker/shared';
 import { Pencil, Trash2 } from 'lucide-react';
+import { Km } from '@/components/app/amount';
 import { CategoryIcon } from '@/components/app/category-icon';
 import { Button } from '@/components/ui/button';
 import { bs, dayLabel } from '@/text/bs';
@@ -31,11 +32,13 @@ export function ExpenseRow({
   return (
     <div className="flex items-center gap-3.5 py-3">
       <CategoryIcon category={category} />
-      <div className="min-w-0 flex-1">
-        <p className="line-clamp-3 text-[17px] leading-6 wrap-anywhere">{item}</p>
-        <p className="text-[15px] leading-5 text-muted-foreground wrap-anywhere">{details.join(' · ')}</p>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
+        <div className="min-w-0 flex-[1_1_5.5rem]">
+          <p className="line-clamp-3 text-[17px] leading-6 wrap-anywhere">{item}</p>
+          <p className="text-[15px] leading-5 text-muted-foreground wrap-anywhere">{details.join(' · ')}</p>
+        </div>
+        <Km amount={amount} className="ml-auto text-right font-medium" />
       </div>
-      <p className="font-medium whitespace-nowrap tabular-nums">{formatKm(amount)}</p>
       {onEdit && onDelete && expense.canEdit && (
         <div className="-mr-2 flex max-sm:flex-col">
           <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground" aria-label={bs.expenses.editLabel(item)} onClick={onEdit}>

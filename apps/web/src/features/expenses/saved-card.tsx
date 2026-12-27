@@ -2,7 +2,7 @@
 
 import { formatKm } from '@money-tracker/shared';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BigAmount } from '@/components/app/amount';
+import { BigAmount, Km } from '@/components/app/amount';
 import { bs } from '@/text/bs';
 
 /** Counts up to the new total in less than a second. Without movement the number is simply there. */
@@ -57,7 +57,7 @@ export function SavedCard({
         <path className="draw" pathLength={1} d="M15 24.8l6.2 6.2L33.4 18" stroke="var(--pastel-green)" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <p className="pt-4 text-[17px] leading-6 wrap-anywhere">
-        <span className="font-medium">{bs.add.savedTitle}</span> {items}, <span className="whitespace-nowrap">{total}</span>
+        <span className="font-medium">{bs.add.savedTitle}</span> {items}, <Km text={total} />
       </p>
       {month === 'failed' && space && <p className="pt-1 text-[15px] leading-6 text-muted-foreground wrap-anywhere">{bs.add.savedIn(space)}</p>}
       {month !== 'failed' && (

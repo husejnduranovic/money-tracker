@@ -1,6 +1,7 @@
-import { formatKm, type Category } from '@money-tracker/shared';
+import type { Category } from '@money-tracker/shared';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { Km } from './amount';
 import { CategoryIcon } from './category-icon';
 
 /** One expense or category: icon, name with a detail under it, amount. "small" is for pictures. */
@@ -26,13 +27,15 @@ export function Row({
   return (
     <div className={cn('flex items-center', small ? 'gap-3 py-2 text-[14px] leading-5' : 'gap-4 py-4 text-[17px] leading-[22px]', className)}>
       <CategoryIcon category={category} size={small ? 'sm' : 'md'} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate">{title}</p>
-        {detail && <p className={cn('truncate text-muted-foreground', small ? 'text-[12px] leading-4' : 'text-[15px] leading-5')}>{detail}</p>}
-      </div>
-      <div className={cn('text-right whitespace-nowrap tabular-nums', !small && 'self-start')}>
-        <p>{formatKm(amount)}</p>
-        {share && <p className={cn('text-muted-foreground', small ? 'text-[12px] leading-4' : 'text-[15px] leading-5')}>{share}</p>}
+      <div className="flex min-w-0 flex-1 flex-wrap justify-between gap-x-3">
+        <div className="min-w-0 flex-[1_1_5.5rem]">
+          <p className="truncate">{title}</p>
+          {detail && <p className={cn('truncate text-muted-foreground', small ? 'text-[12px] leading-4' : 'text-[15px] leading-5')}>{detail}</p>}
+        </div>
+        <div className="ml-auto max-w-full shrink-0 text-right">
+          <Km amount={amount} className="block" />
+          {share && <p className={cn('text-muted-foreground', small ? 'text-[12px] leading-4' : 'text-[15px] leading-5')}>{share}</p>}
+        </div>
       </div>
       {children}
     </div>

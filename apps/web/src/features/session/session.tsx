@@ -7,6 +7,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { SWRConfig } from 'swr';
 import { Loading, LoadError } from '@/components/message';
 import { failureCode } from '@/lib/api';
+import { startOver } from '@/lib/start-over';
 import { useApi } from '@/lib/use-api';
 import { bs } from '@/text/bs';
 
@@ -49,7 +50,7 @@ function Session({ children }: { children: ReactNode }) {
   if (me && openedBy === undefined) setOpenedBy(me.id);
   const someoneElse = me !== undefined && openedBy !== undefined && me.id !== openedBy;
   useEffect(() => {
-    if (someoneElse) window.location.reload();
+    if (someoneElse) startOver();
   }, [someoneElse]);
   if (someoneElse) return <Loading />;
 
