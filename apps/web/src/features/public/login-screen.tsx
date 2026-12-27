@@ -83,8 +83,9 @@ function LoginPicture() {
         <SpaceCards
           spaces={demoSpaces.slice(0, 2)}
           currentId="privatno"
-          front={(space) => <SpaceCard space={space} month={bs.months[11]!} spent={totals.month} categories={totals.categories} />}
-        />
+        >
+          <SpaceCard space={demoSpaces[0]!} month={bs.months[11]!} spent={totals.month} categories={totals.categories} />
+        </SpaceCards>
         <ComposerPicture small>{site.app.placeholder}</ComposerPicture>
         <div className="piece px-4 py-1">
           {newestFirst(decemberExpenses)

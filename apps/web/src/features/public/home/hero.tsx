@@ -1,3 +1,4 @@
+import { formatDate } from '@money-tracker/shared';
 import { SideNav } from '@/components/app/app-nav';
 import { ComposerPicture } from '@/components/app/composer-picture';
 import { Phone, Picture, Window } from '@/components/app/frames';
@@ -69,7 +70,7 @@ function AddPicture() {
           <span className="caret inline-block h-5 w-0.5 shrink-0 bg-mint" />
         </span>
       </ComposerPicture>
-      <ResultPicture rows={YESTERDAY_ROWS} waits={{ card: '3s', press: '4.7s' }} className="relative mt-3" />
+      <ResultPicture narrow rows={YESTERDAY_ROWS.map((row) => ({ ...row, detail: formatDate(YESTERDAY) }))} waits={{ card: '3s', press: '4.7s' }} className="relative mt-3" />
     </div>
   );
 }

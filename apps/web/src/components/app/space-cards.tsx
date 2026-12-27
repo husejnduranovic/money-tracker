@@ -29,15 +29,16 @@ export function SpaceCards({
   spaces,
   currentId,
   onChange,
-  front,
-  peek,
+  peeks = {},
+  children,
 }: {
   spaces: CardSpace[];
   currentId: string;
   onChange?: (id: string) => void;
-  front: (space: CardSpace) => ReactNode;
-  /** What stands on the right of a card behind, for example its total. */
-  peek?: (space: CardSpace) => ReactNode;
+  /** What stands on the right of a card behind, by the id of its space, for example the total. */
+  peeks?: Record<string, ReactNode>;
+  /** The content of the front card. Not a function, so that pages from the server can use this too. */
+  children: ReactNode;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -79,7 +80,7 @@ export function SpaceCards({
             {/* The cards behind are a little darker, so that the front one stands out. */}
             <span className={cn('absolute inset-0 rounded-[1.75rem] bg-ink', nearest ? 'opacity-10' : 'opacity-22')} />
             <span className="relative truncate">{space.name}</span>
-            <span className="relative shrink-0 tabular-nums">{peek?.(space)}</span>
+            <span className="relative shrink-0 tabular-nums">{peeks[space.id]}</span>
           </button>
         );
       })}
@@ -100,7 +101,7 @@ export function SpaceCards({
         onPointerCancel={(event) => end(event, true)}
       >
         <section key={current.id} aria-label={current.name} className={cn('come-forward pastel relative shadow-[0_-14px_30px_-18px_rgb(0_0_0/55%)]', toneOf(index))}>
-          {front(current)}
+          {children}
         </section>
       </div>
     </div>

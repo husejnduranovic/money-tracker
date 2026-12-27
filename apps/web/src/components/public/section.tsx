@@ -14,7 +14,7 @@ export function Section({ className, children, label, id, lit = false, arc = fal
           <div className="glow-ring top-6 -right-40 w-[980px] rotate-[24deg]" />
         </div>
       )}
-      <section id={id} aria-label={label} className={cn('mx-auto w-full max-w-[1200px] px-4 pt-24 md:px-8 md:pt-36', className)}>
+      <section id={id} aria-label={label} className={cn('mx-auto w-full max-w-[1200px] px-4 pt-16 md:px-8 md:pt-36', className)}>
         {children}
       </section>
     </div>
@@ -24,7 +24,7 @@ export function Section({ className, children, label, id, lit = false, arc = fal
 /** A large heading in two lines: the first bright, the second in sage. */
 export function Heading({ lines, as: Tag = 'h2', className, children }: { lines: string[]; as?: 'h1' | 'h2'; className?: string; children?: ReactNode }) {
   return (
-    <div className={cn('reveal pb-10 md:pb-14', className)}>
+    <div className={cn('reveal pb-7 md:pb-14', className)}>
       <Tag className={cn('font-medium tracking-[-0.035em] text-balance', Tag === 'h1' ? 'text-[2.75rem] leading-[1.04] sm:text-6xl lg:text-7xl' : 'text-[2.25rem] leading-[1.08] sm:text-5xl lg:text-[3.5rem]')}>
         {lines[0]}
         <br />
@@ -38,7 +38,7 @@ export function Heading({ lines, as: Tag = 'h2', className, children }: { lines:
 /** A large card with a title and one or two sentences. The picture is placed by the caller. */
 export function Panel({ title, text, className, bodyClass, children, first = false, as: Tag = 'h3' }: { title: string; text: string; className?: string; bodyClass?: string; children?: ReactNode; first?: boolean; as?: 'h2' | 'h3' }) {
   const words = (
-    <div className={cn('relative z-10 p-6 md:p-8', bodyClass)}>
+    <div className={cn('relative z-10 p-5 md:p-8', bodyClass)}>
       <Tag className="text-xl leading-7 font-medium tracking-[-0.015em]">{title}</Tag>
       <p className="max-w-[46ch] pt-2 text-[15px] leading-6 text-pretty text-muted-foreground">{text}</p>
     </div>

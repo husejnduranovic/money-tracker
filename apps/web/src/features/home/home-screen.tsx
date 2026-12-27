@@ -47,13 +47,12 @@ export function HomeScreen() {
               spaces={cards}
               currentId={space.id}
               onChange={change}
-              peek={(one) => <PeekTotal spaceId={one.id} />}
-              front={(one) => (
-                <SpaceCard space={one} month={month} spent={data?.month} categories={data?.selected.categories ?? []}>
-                  {failed && <LoadError error={summary.error} retry={() => void Promise.all([summary.mutate(), latest.mutate()])} />}
-                </SpaceCard>
-              )}
-            />
+              peeks={Object.fromEntries(cards.map(({ id }) => [id, <PeekTotal key={id} spaceId={id} />]))}
+            >
+              <SpaceCard space={cards.find(({ id }) => id === space.id)!} month={month} spent={data?.month} categories={data?.selected.categories ?? []}>
+                {failed && <LoadError error={summary.error} retry={() => void Promise.all([summary.mutate(), latest.mutate()])} />}
+              </SpaceCard>
+            </SpaceCards>
           }
           entry={<Entry isNew={isNew} />}
           tiles={!isNew && !failed && <Tiles totals={data && { today: data.today, week: data.week, month: data.month, largest: data.selected.categories[0] }} />}

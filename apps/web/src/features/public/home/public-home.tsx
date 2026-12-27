@@ -37,7 +37,7 @@ function Strip() {
   const list = (copy: boolean) => (
     <ul aria-hidden={copy || undefined} className={copy ? 'flex shrink-0 gap-3 pr-3 motion-reduce:hidden' : 'flex shrink-0 gap-3 pr-3 motion-reduce:shrink motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:pr-0'}>
       {text.strip.sentences.map((sentence) => (
-        <li key={sentence.text} className="flex h-13 items-center gap-3 rounded-full border border-sage/15 bg-sage/5 pr-5 pl-2.5 text-[17px] whitespace-nowrap">
+        <li key={sentence.text} className="flex h-13 motion-reduce:max-md:nth-[n+6]:hidden items-center gap-3 rounded-full border border-sage/15 bg-sage/5 pr-5 pl-2.5 text-[17px] whitespace-nowrap">
           <CategoryIcon category={sentence.category as Category} size="sm" />
           {sentence.text}
         </li>
@@ -61,7 +61,7 @@ function Strip() {
 function Basics() {
   const { title, write, time, categories, groups: shared, devices } = text.basics;
   return (
-    <Section lit className="pt-16 md:pt-24">
+    <Section lit className="pt-12 md:pt-24">
       <Heading lines={title} className="text-center" />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-12">
         <Panel title={write.title} text={write.text} className="md:col-span-2 lg:col-span-7">
@@ -70,7 +70,7 @@ function Basics() {
         <Panel title={time.title} text={time.text} className="md:col-span-2 lg:col-span-5">
           <TilesPicture className="mx-5 mt-auto mb-6 md:mx-6" />
         </Panel>
-        <Panel title={categories.title} text={categories.text} className="lg:col-span-4">
+        <Panel title={categories.title} text={categories.text} className="max-md:hidden lg:col-span-4">
           <CategoriesPicture className="mx-6 mt-auto mb-7 md:mx-8" />
         </Panel>
         <Panel title={shared.title} text={shared.text} className="lg:col-span-4">
@@ -85,7 +85,7 @@ function Basics() {
             className="mx-6 mt-auto mb-7 md:mx-8"
           />
         </Panel>
-        <Panel title={devices.title} text={devices.text} className="md:col-span-2 lg:col-span-4">
+        <Panel title={devices.title} text={devices.text} className="max-md:hidden md:col-span-2 lg:col-span-4">
           <DevicesPicture className="mt-auto" />
         </Panel>
       </div>
@@ -102,7 +102,7 @@ function Control() {
         <Panel title={privacy.title} text={privacy.text}>
           <PrivacyPicture className="mx-6 mt-auto mb-7 md:mx-8 md:mb-9" />
         </Panel>
-        <Panel title={list.title} text={list.text}>
+        <Panel title={list.title} text={list.text} className="max-md:hidden">
           <ListPicture className="mt-auto translate-y-6 pt-2 pl-6 md:pl-8" />
         </Panel>
       </div>
@@ -116,19 +116,19 @@ function Reports() {
     <Section lit>
       <Heading lines={title} className="text-center" />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
-        <article className="panel reveal grid grid-cols-1 items-center gap-8 p-5 md:col-span-2 md:p-10 lg:grid-cols-[1fr_1.25fr] lg:gap-14">
+        <article className="panel reveal grid grid-cols-1 items-center gap-6 p-5 md:col-span-2 md:gap-8 md:p-10 lg:grid-cols-[1fr_1.25fr] lg:gap-14">
           <div aria-hidden className="glow-corner [--x:100%] [--y:104%]" />
           <div className="relative max-md:px-1 max-md:pt-1">
             <h3 className="text-[1.75rem] leading-9 font-medium tracking-[-0.025em] md:text-4xl md:leading-[1.15]">{months.title}</h3>
-            <p className="max-w-[42ch] pt-3 pb-7 text-[17px] leading-7 text-pretty text-muted-foreground">{months.text}</p>
-            <Points points={months.points} />
+            <p className="max-w-[42ch] pt-3 text-[17px] leading-7 text-pretty text-muted-foreground md:pb-7">{months.text}</p>
+            <Points points={months.points} className="max-md:hidden" />
           </div>
           <MonthsPicture className="relative" />
         </article>
         <Panel title={categories.title} text={categories.text}>
           <CategoryRingPicture className="mt-auto px-6 pt-2 pb-9" />
         </Panel>
-        <article className="panel reveal flex flex-col">
+        <article className="panel reveal flex flex-col max-md:hidden">
           <div aria-hidden className="glow-corner opacity-70 [--x:0%] [--y:108%]" />
           <BudgetPicture className="relative px-6 pt-9" />
           <div className="relative mt-auto p-6 md:p-8">
@@ -152,13 +152,13 @@ const RINGS: { size: string; time: string; back?: boolean; icons: [Category, num
 
 function Orbit() {
   return (
-    <Section className="grid items-center gap-12 lg:grid-cols-[1fr_1.15fr] lg:gap-8">
+    <Section className="grid items-center gap-8 md:gap-12 lg:grid-cols-[1fr_1.15fr] lg:gap-8">
       <div className="max-lg:text-center">
         <Heading lines={text.orbit.title} className="pb-6 md:pb-6" />
-        <p className="max-w-[40ch] pb-8 text-[17px] leading-7 text-pretty text-muted-foreground max-lg:mx-auto md:text-lg">{text.orbit.text}</p>
+        <p className="max-w-[40ch] pb-6 text-[17px] leading-7 text-pretty text-muted-foreground max-lg:mx-auto md:pb-8 md:text-lg">{text.orbit.text}</p>
         <PillLink href="/mogucnosti">{site.cta.features}</PillLink>
       </div>
-      <Moving className="mx-auto aspect-square w-full max-w-[560px]" buttonClass="right-0 bottom-0">
+      <Moving className="mx-auto aspect-square w-full max-w-[300px] md:max-w-[560px]" buttonClass="right-0 bottom-0">
         <div aria-hidden className="absolute inset-7">
           <div className="absolute inset-0 rounded-full bg-[radial-gradient(closest-side,--alpha(var(--forest)/38%),--alpha(var(--teal)/16%)_45%,transparent)]" />
           {RINGS.map(({ size, time, back = false, icons }) => (
@@ -169,7 +169,7 @@ function Orbit() {
                 <span key={category} className="absolute inset-0" style={{ transform: `rotate(${angle}deg)` }}>
                   <span className="absolute top-0 left-1/2 -translate-1/2" style={{ rotate: `${-angle}deg` }}>
                     <span className={`${back ? 'orbit' : 'orbit-back'} block`}>
-                      <CategoryIcon category={category} className="size-11 shadow-[0_0_0_7px_var(--ink)] sm:size-14 [&>svg]:size-5 sm:[&>svg]:size-7" />
+                      <CategoryIcon category={category} className="size-9 shadow-[0_0_0_5px_var(--ink)] sm:size-14 [&>svg]:size-4 sm:[&>svg]:size-7" />
                     </span>
                   </span>
                 </span>
@@ -235,12 +235,13 @@ function People() {
       <Heading lines={title}>
         <p className="pt-5 text-lg text-muted-foreground">{text.people.label}</p>
       </Heading>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-4">
+      {/* On a phone a short list. The cards with groups are higher up on this page. */}
+      <div className="grid grid-cols-1 max-md:divide-y max-md:divide-sage/15 max-md:rounded-[1.75rem] max-md:bg-card max-md:px-5 md:grid-cols-2 md:gap-5 xl:grid-cols-4">
         {cards.map(({ title: name, text: about, picture }) => (
-          <article key={name} className="reveal flex flex-col">
-            <div className="panel flex h-72 flex-col justify-end px-4 pt-6 pb-5 max-xl:md:px-8">{picture}</div>
-            <h3 className="px-1 pt-5 text-xl font-medium tracking-[-0.015em]">{name}</h3>
-            <p className="max-w-[40ch] px-1 pt-1.5 text-[15px] leading-6 text-pretty text-muted-foreground max-md:pb-6">{about}</p>
+          <article key={name} className="flex flex-col reveal max-md:py-4">
+            <div className="panel hidden h-72 flex-col justify-end md:flex px-4 pt-6 pb-5 max-xl:md:px-8">{picture}</div>
+            <h3 className="text-[17px] leading-6 md:px-1 md:pt-5 md:text-xl font-medium tracking-[-0.015em]">{name}</h3>
+            <p className="max-w-[40ch] pt-1 text-[15px] leading-6 text-pretty text-muted-foreground md:px-1 md:pt-1.5">{about}</p>
           </article>
         ))}
       </div>
@@ -295,14 +296,14 @@ export function Closing() {
   const { title, text: words } = text.closing;
   return (
     <Section>
-      <div className="panel reveal relative p-7 pb-[340px] md:min-h-[480px] md:p-14 lg:p-16">
-        <div aria-hidden className="absolute top-[300px] left-1/2 w-[560px] -translate-x-1/2 md:top-[-60px] md:right-[-190px] md:left-auto md:w-[900px] md:translate-x-0 lg:right-[-150px] lg:w-[960px]">
+      <div className="panel reveal relative p-6 pb-[285px] md:min-h-[480px] md:p-14 lg:p-16">
+        <div aria-hidden className="absolute top-[285px] left-1/2 w-[460px] -translate-x-1/2 md:top-[-60px] md:right-[-480px] md:left-auto md:w-[900px] md:translate-x-0 lg:right-[-150px] lg:w-[960px]">
           <div className="glow-ring inset-0 rotate-[-38deg]" />
           <div className="aspect-square" />
-          <Coffee className="absolute top-[24%] left-1/2 -translate-x-1/2 md:top-[29%]" />
+          <Coffee className="absolute top-[19%] left-1/2 -translate-x-1/2 md:top-[29%] md:left-[33%] lg:left-1/2" />
         </div>
         <div className="relative">
-          <h2 className="text-[2.75rem] leading-[1.03] font-medium tracking-[-0.04em] sm:text-6xl lg:text-7xl">
+          <h2 className="text-[2.5rem] leading-[1.05] font-medium tracking-[-0.04em] sm:text-6xl lg:text-7xl">
             {title[0]}
             <br />
             <span className="text-sage/85">{title[1]}</span>

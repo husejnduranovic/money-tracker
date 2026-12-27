@@ -29,12 +29,13 @@ const { groups, items } = site.app;
 /** A feature in a wide card: words on one side, the picture on the other. */
 function Wide({ title, words, points, flip = false, glow, children }: { title: string; words: string; points: string[]; flip?: boolean; glow: string; children: ReactNode }) {
   return (
-    <article className="panel reveal grid grid-cols-1 items-center gap-9 p-6 md:p-10 lg:grid-cols-[1fr_1.2fr] lg:gap-14 lg:p-12">
+    <article className="panel reveal grid grid-cols-1 items-center gap-6 p-5 md:gap-9 md:p-10 lg:grid-cols-[1fr_1.2fr] lg:gap-14 lg:p-12">
       <div aria-hidden className={cn('glow-corner', glow)} />
       <div className={cn('relative', flip && 'lg:order-2')}>
         <h2 className="text-[1.75rem] leading-9 font-medium tracking-[-0.025em] md:text-4xl md:leading-[1.15]">{title}</h2>
-        <p className="max-w-[42ch] pt-3 pb-7 text-[17px] leading-7 text-pretty text-foreground/75">{words}</p>
-        <Points points={points} />
+        <p className="max-w-[42ch] pt-3 text-[17px] leading-7 text-pretty text-foreground/75 md:pb-7">{words}</p>
+        {/* On a phone the picture and two sentences are enough. */}
+        <Points points={points} className="max-md:hidden" />
       </div>
       <div className="relative min-w-0">{children}</div>
     </article>
@@ -66,17 +67,17 @@ export function FeaturesPage() {
           </Wide>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
             <Panel as="h2" title={manual.title} text={manual.text} className="md:col-span-2 lg:col-span-1">
-              <ManualPicture className="mx-6 mt-auto mb-7 md:mx-8 lg:mx-6" />
+              <ManualPicture className="max-md:hidden mx-6 mt-auto mb-7 md:mx-8 lg:mx-6" />
             </Panel>
             <Panel as="h2" title={categories.title} text={categories.text}>
-              <CategoriesPicture className="mx-6 mt-auto mb-7 md:mx-8" />
+              <CategoriesPicture className="max-md:hidden mx-6 mt-auto mb-7 md:mx-8" />
             </Panel>
             <Panel as="h2" title={totals.title} text={totals.text}>
               <TilesPicture className="mx-5 mt-auto mb-6 md:mx-6" />
             </Panel>
           </div>
           <Wide title={list.title} words={list.text} points={list.points} glow="[--x:100%] [--y:106%] opacity-70">
-            <div className="-mr-6 -mb-6 overflow-clip md:-mr-10 md:-mb-10 lg:-mr-12 lg:-mb-12">
+            <div className="-mr-5 -mb-5 max-md:max-h-72 overflow-clip md:-mr-10 md:-mb-10 lg:-mr-12 lg:-mb-12">
               <ListPicture csv={false} className="[&>div]:rounded-r-none [&>div]:rounded-b-none" />
             </div>
           </Wide>
@@ -91,15 +92,15 @@ export function FeaturesPage() {
                   { item: items.cleaning, category: 'shopping', amount: 1240, by: 'dino' },
                 ]}
               />
-              <InvitePicture />
+              <InvitePicture className="max-md:hidden" />
             </div>
           </Wide>
           <div className="grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-[7fr_5fr]">
             <Panel as="h2" title={csv.title} text={csv.text}>
-              <CsvPicture className="mx-6 mt-auto mb-14 pt-3 md:mx-10" />
+              <CsvPicture className="max-md:hidden mx-6 mt-auto mb-14 pt-3 md:mx-10" />
             </Panel>
             <Panel as="h2" title={account.title} text={account.text}>
-              <AccountPicture className="mx-6 mt-auto mb-8 md:mx-8" />
+              <AccountPicture className="max-md:hidden mx-6 mt-auto mb-8 md:mx-8" />
             </Panel>
           </div>
         </div>
@@ -109,15 +110,15 @@ export function FeaturesPage() {
         <Heading lines={text.later}>
           <p className="max-w-[46ch] pt-5 text-[17px] leading-7 text-pretty text-muted-foreground">{text.laterText}</p>
         </Heading>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
+        <div className="grid grid-cols-1 max-md:divide-y max-md:divide-dashed max-md:divide-sage/25 max-md:rounded-[1.75rem] max-md:border max-md:border-dashed max-md:border-sage/25 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
           {later.map(({ title, text: words, picture }) => (
-            <article key={title} className="reveal flex flex-col rounded-[1.75rem] border border-dashed border-sage/25 bg-sage/[0.03]">
-              <div className="flex h-64 items-center justify-center px-6 pt-8 md:px-8">{picture}</div>
-              <div className="mt-auto p-6 md:p-8">
-                <h3 className="flex flex-wrap items-center gap-3 text-xl leading-7 font-medium tracking-[-0.015em]">
+            <article key={title} className="reveal flex flex-col md:rounded-[1.75rem] md:border md:border-dashed md:border-sage/25 md:bg-sage/[0.03]">
+              <div className="hidden h-64 items-center justify-center px-8 pt-8 md:flex">{picture}</div>
+              <div className="px-5 py-4 md:mt-auto md:p-8">
+                <h3 className="flex flex-wrap items-center gap-3 text-[17px] md:text-xl leading-7 font-medium tracking-[-0.015em]">
                   {title} <Soon />
                 </h3>
-                <p className="pt-2 text-[15px] leading-6 text-pretty text-muted-foreground">{words}</p>
+                <p className="pt-1 text-[15px] md:pt-2 leading-6 text-pretty text-muted-foreground">{words}</p>
               </div>
             </article>
           ))}

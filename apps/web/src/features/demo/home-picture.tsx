@@ -38,9 +38,10 @@ export function DemoHomeView({ all, spaceId = 'privatno', onChange, entry, seeAl
           spaces={demoSpaces}
           currentId={spaceId}
           onChange={onChange && ((id) => onChange(id as DemoSpaceId))}
-          front={(space) => <SpaceCard space={space} month={bs.months[11]!} spent={totals.month} categories={totals.categories} />}
-          peek={({ id }) => formatKm(summaryOf(inSpace(all, id as DemoSpaceId)).month)}
-        />
+          peeks={Object.fromEntries(demoSpaces.map(({ id }) => [id, formatKm(summaryOf(inSpace(all, id)).month)]))}
+        >
+          <SpaceCard space={demoSpaces.find(({ id }) => id === spaceId)!} month={bs.months[11]!} spent={totals.month} categories={totals.categories} />
+        </SpaceCards>
       }
       entry={entry}
       tiles={<Tiles totals={totals} />}

@@ -363,8 +363,11 @@ const MISSING: PictureRow[] = [
   { item: site.demo.items.cinema, category: 'entertainment', detail: dayWithDate(TODAY, TODAY), amount: null },
 ];
 
-/** The card with what came out of a sentence, as the app shows it before saving. */
-export function ResultPicture({ rows = MISSING, waits, className }: { rows?: PictureRow[]; waits?: { card: string; press: string }; className?: string }) {
+/**
+ * The card with what came out of a sentence, as the app shows it before saving.
+ * "narrow" is for the picture of a phone, where a row has room only for the date.
+ */
+export function ResultPicture({ rows = MISSING, waits, narrow = false, className }: { rows?: PictureRow[]; waits?: { card: string; press: string }; narrow?: boolean; className?: string }) {
   const wait = (time?: string) => (time ? { ['--wait' as string]: time } : undefined);
   return (
     <div className={cn('pastel flex flex-col bg-pastel-mint p-3', waits && 'appear', className)} style={wait(waits?.card)}>
@@ -383,12 +386,12 @@ export function ResultPicture({ rows = MISSING, waits, className }: { rows?: Pic
               <CategoryIcon category={category} tone="ink" size="sm" className="size-9" />
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] leading-5 font-medium">
-                  {item} <span className="text-[12px] font-normal text-muted-foreground">{bs.categories[category]}</span>
+                  {item} {!narrow && <span className="text-[12px] font-normal text-muted-foreground">{bs.categories[category]}</span>}
                 </span>
                 <span className="block text-[12px] leading-4 text-muted-foreground">{detail}</span>
               </span>
               {amount !== null && <span className="text-[15px] font-semibold whitespace-nowrap tabular-nums">{formatKm(amount)}</span>}
-              <ChevronRight className="-mr-1 size-4 text-muted-foreground" />
+              {!narrow && <ChevronRight className="-mr-1 size-4 text-muted-foreground" />}
             </div>
             {amount === null && (
               <div className="flex items-center gap-2 px-3 pb-3 text-[13px] font-medium text-note-text">

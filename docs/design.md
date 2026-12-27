@@ -71,9 +71,13 @@ Some pairs look close to a colour-blind person, so a category colour never stand
 
 ## Space and shape
 
-- Pages are at most 1200 px wide, with 16 px at the sides on a phone and 32 px from 768 px. Between sections 96 / 144 px.
+- Pages are at most 1200 px wide, with 16 px at the sides on a phone and 32 px from 768 px. Between sections 64 / 144 px.
 - Corners: large cards 28 px (`.panel`), pastel and glass cards 28 px, tiles 24 px, rows inside a pastel card 20 px, pieces in pictures 18 px (`.piece`), fields 12 px. Buttons are pills on the public pages.
 - Everything you can tap is at least 44 px high (`h-control`); the main buttons are 52 to 56 px. A `Chip` looks smaller, but its touch area is 44 px.
+
+## Public pages on a phone
+
+A phone shows every section of the home page, but fewer cards and less text: one or two cards per section, no lists of points, no computer windows behind the phone. On Mogućnosti small features and the ones that come later are a title and a sentence, without a picture. The hidden parts carry `max-md:hidden`. When adding a card, decide if the phone needs it too.
 
 ## The light
 

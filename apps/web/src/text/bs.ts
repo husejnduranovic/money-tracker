@@ -440,7 +440,7 @@ export const site = {
     intro: 'Ovo radi već sada. Na dnu je i ono što tek pravimo, da znaš šta dolazi.',
     now: 'Radi sada',
     later: ['Ovo tek', 'pravimo'],
-    laterText: 'Još ne radi. Slike pokazuju kako je zamišljeno, pa se nešto može i promijeniti.',
+    laterText: 'Još ne radi. Ovo je plan, pa se nešto može i promijeniti.',
     write: {
       title: 'Napiši rečenicu',
       text: 'Upiši šta je kupljeno i koliko je koštalo, redom kojim ti dođe.',
