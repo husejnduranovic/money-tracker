@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { addDays, todayInSarajevo } from '@money-tracker/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createAnthropic } from '../src/ai/anthropic.js';
 import { startApp, type TestApp, type TestUser } from './setup/app.js';
 import { answer, fakeClaude, said } from './setup/claude.js';
 
@@ -119,11 +120,25 @@ describe('when Claude cannot be reached', () => {
 
   it('an error status costs nothing, and the log has the reason but not the message', async () => {
     const body = { error: { message: 'Tajna kafa' } };
-    create.mockRejectedValueOnce(Anthropic.APIError.generate(529, body, 'Tajna kafa', headers));
+    create.mockRejectedValueOnce(Anthropic.APIError.generate(401, body, 'Tajna kafa', headers));
     expect((await extract('Tajna kafa 3 KM')).body).toEqual({ error: 'ai_failed' });
-    expect(await calls()).toMatchObject([{ result: 'error', costMicroUsd: 0 }]);
-    expect(lines.join('\n')).toContain('status 529, request req_123');
+    expect(await calls()).toMatchObject([{ result: 'error', costMicroUsd: 0 }]); // and not repeated
+    expect(lines.join('\n')).toContain('status 401, request req_123');
     expect(lines.join('\n')).not.toContain('Tajna');
+  });
+
+  it('repeats a call once when Claude is busy, and counts both', async () => {
+    const busy = () => Anthropic.APIError.generate(529, {}, 'busy', headers);
+    create.mockRejectedValueOnce(busy()).mockResolvedValueOnce(good());
+    expect((await extract()).status).toBe(200);
+    expect((await calls()).map(({ result }) => result)).toEqual(['error', 'ok']);
+    create.mockRejectedValue(busy());
+    expect((await extract()).status).toBe(422);
+    expect(await calls()).toHaveLength(4);
+  });
+
+  it('the real client never repeats a call by itself, because that would not be counted', () => {
+    expect(createAnthropic()).toMatchObject({ maxRetries: 0, logLevel: 'off' });
   });
 
   it('after a timeout the highest possible cost stays, because it may have been billed', async () => {

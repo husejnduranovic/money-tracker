@@ -1,5 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { APIError } from '@anthropic-ai/sdk';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { APIConnectionError, APIConnectionTimeoutError, APIError } from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import type { SuggestedExpense } from '@money-tracker/shared';
 import { costInMicroUsd, type Model } from './models.js';
@@ -31,7 +32,7 @@ export class ExtractionFailed extends Error {}
 
 // Thinking counts as output too, so this leaves room for it next to a long list of expenses.
 const MAX_TOKENS = 8000;
-const TOTAL_TIMEOUT_MS = 25_000; // for both tries together; the web server gives up after 30 seconds
+const TOTAL_TIMEOUT_MS = 25_000; // for all tries together; the web server gives up after 30 seconds
 const format = zodOutputFormat(textAnswerSchema);
 
 type Outcome =
@@ -51,6 +52,12 @@ function judge(answer: Anthropic.Message, text: string): Outcome {
   return expenses ? { result: 'ok', expenses } : { result: 'invalid', problems };
 }
 
+/** Claude is busy or the connection broke, so the same call may work a moment later. */
+function isPassing(cause: unknown): boolean {
+  if (cause instanceof APIConnectionError) return !(cause instanceof APIConnectionTimeoutError);
+  return cause instanceof APIError && (cause.status === 429 || (cause.status ?? 0) >= 500);
+}
+
 export async function extractText(options: {
   client: Pick<Anthropic, 'messages'>;
   model: Model;
@@ -64,7 +71,9 @@ export async function extractText(options: {
   const messages: Anthropic.MessageParam[] = [{ role: 'user', content: wrapMessage(text) }];
   const signal = AbortSignal.timeout(TOTAL_TIMEOUT_MS);
 
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  let repeated = false; // the same call again, after a passing error
+  let corrected = false; // asked to correct an answer
+  for (;;) {
     // No tools and nothing about the user: the model sees only our instructions and this message.
     const request: Anthropic.MessageCreateParamsNonStreaming = {
       model,
@@ -92,7 +101,10 @@ export async function extractText(options: {
         costMicroUsd: refused ? 0 : null,
         durationMs: durationMs(),
       });
-      throw new ExtractionFailed('The call failed', { cause });
+      if (repeated || !isPassing(cause)) throw new ExtractionFailed('The call failed', { cause });
+      repeated = true;
+      await sleep(500);
+      continue;
     }
 
     const outcome = judge(answer, text);
@@ -106,9 +118,11 @@ export async function extractText(options: {
     });
 
     if (outcome.result === 'ok') return outcome.expenses.map((said) => toSuggestion(said, today));
-    if (outcome.result !== 'invalid') break; // asking again would give the same
+    // After a refusal or a cut-off answer, asking again would give the same.
+    if (outcome.result !== 'invalid' || corrected) throw new ExtractionFailed('No usable answer');
 
     // One more try: the model gets its own answer back, unchanged, with what was wrong with it.
+    corrected = true;
     messages.push(
       { role: 'assistant', content: answer.content },
       {
@@ -117,5 +131,4 @@ export async function extractText(options: {
       },
     );
   }
-  throw new ExtractionFailed('No usable answer');
 }

@@ -1,5 +1,6 @@
-import { categorySchema, MAX_ITEM_LENGTH, MAX_ROWS, parseAmount } from '@money-tracker/shared';
+import { categorySchema, MAX_ITEM_LENGTH, MAX_ROWS } from '@money-tracker/shared';
 import { z } from 'zod';
+import { amountProblem } from './numbers.js';
 
 // The shape of the model's answer. The API forces the model to follow it ("structured outputs").
 // The model only reports what was said: it never multiplies, converts or works out a date.
@@ -55,48 +56,16 @@ export const textAnswerSchema = z.strictObject({
 /** Fields with a fixed list of values. The API can return them with other capital letters. */
 const LIST_FIELDS = new Set(['said', 'priceFor', 'currency', 'category']);
 
-/** For comparing with the message: small letters, no č/ć/š/ž/đ marks, single spaces. */
-function simplify(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replaceAll('đ', 'd')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-/** True when the quote is in the message, and isn't just a part of a longer number. */
-function isQuoted(quote: string, message: string): boolean {
-  const escaped = quote.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const before = /^\d/.test(quote) ? String.raw`(?<!\d|\d[.,])` : '';
-  const after = /\d$/.test(quote) ? String.raw`(?!\d|[.,]\d)` : '';
-  return quote !== '' && new RegExp(before + escaped + after).test(message);
-}
-
-/** "60", "12,50 km" or "15 eura" in our own reading, or null when it isn't that simple ("5 i po"). */
-function plainNumber(quote: string): number | null {
-  const unit = '(?:km|bam|eur[a-z]*|€|mark[aeiu]|maraka)';
-  const match = new RegExp(`^(?:${unit} ?)?(\\d[\\d.,]*?) ?${unit}?$`).exec(quote);
-  return match ? parseAmount(match[1] ?? '') : null;
-}
-
 /** Rules the schema can't express. The most important one: an amount must really be in the message. */
 function findProblems({ expenses }: z.infer<typeof textAnswerSchema>, message: string): string[] {
-  const simpleMessage = simplify(message);
   return expenses.flatMap(({ amountText, amount, day }, index) => {
     const problems: string[] = [];
     const add = (problem: string) => problems.push(`expenses[${index}].${problem}`);
     if ((amount === null) !== (amountText === null)) {
       add('amount and amountText must both have a value, or both be null');
     } else if (amount !== null && amountText !== null) {
-      const quote = simplify(amountText);
-      const read = plainNumber(quote);
-      if (!isQuoted(quote, simpleMessage)) {
-        add('amountText is not in the message. Copy it exactly, or use null if no amount was said');
-      } else if (read !== null && read !== parseAmount(amount)) {
-        add('amount is a different number than amountText');
-      }
+      const problem = amountProblem(amountText, amount, message);
+      if (problem) add(problem);
     }
     if ((day.said === 'days_ago' || day.said === 'weeks_ago') && day.count === null) {
       add('day.count is missing');

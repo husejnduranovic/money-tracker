@@ -68,11 +68,11 @@ The right shape doesn't mean the right content, so we check in this order:
 
 1. **Why did the model stop?** (`stop_reason`) `max_tokens` means the answer was cut off, and `refusal` that the model declined. Both are failures, even if the text looks fine.
 2. **Is the shape right?** Checked again with our own rules (zod). For example, the API can return `Drinks` instead of `drinks`, so we ignore capital letters there.
-3. **Is the amount really in your text?** The model must copy the words it took the amount from (`amountText`). If they aren't in your text, or are only part of another number, the answer is refused. If the quote is a plain number, our code reads it too, and both must agree. This is how we stop invented amounts.
+3. **Is the amount really in your text?** The model must copy the words it took the amount from (`amountText`). Our code (`numbers.ts`) also reads the numbers in your text by itself, in digits and in words: "12,50", "5 i po", "dvanes", "80 feninga", "1 200". The amount must be the number that stands where the quote is. So "kafa 3 KM" can't become 9 or 300, and "3 piva po 4" can't become 12 before our code multiplies.
 
-This doesn't catch everything. The model can still pick a wrong category, or give an amount to the wrong item. That is why there is a preview.
+This doesn't catch everything. The model can still pick a wrong category, give an amount to the wrong item, or take another number from your text, such as the 3 in "prije 3 dana". That is why there is a preview. And if you write a number in a way our code doesn't know, a correct answer is refused too, and the manual form opens. We chose that over trusting an amount we can't check.
 
-**If a check fails**, the model gets its answer back once, with a list of what was wrong. If the second answer fails too, the manual form opens and your text stays on the screen. We don't try forever, because every try costs money and time.
+**If a check fails**, the model gets its answer back once, with a list of what was wrong. If the second answer fails too, the manual form opens and your text stays on the screen. We don't try forever, because every try costs money and time. If Claude is busy or the connection breaks, the same call is made once more, and it counts as a call too.
 
 **What isn't known stays empty.** No amount, an amount in dollars, or "prošle sedmice" gives an empty field that you must fill in before saving.
 

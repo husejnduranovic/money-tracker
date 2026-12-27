@@ -6,7 +6,7 @@
 // Real sentences are counted apart and only check the result. Never change the prompt because of them:
 // then they would no longer show how the AI does on sentences it wasn't prepared for.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { APIError } from '@anthropic-ai/sdk';
 import type { SuggestedExpense } from '@money-tracker/shared';
@@ -18,7 +18,8 @@ import { env } from '../src/env.js';
 import { EVAL_TODAY, FIELDS, score, sentencesSchema, type Field, type Sentence } from './score.js';
 
 /** One run stops here, whatever happens. Change it for one run with $env:EVAL_MAX_USD. */
-const MAX_COST_USD = Number(process.env.EVAL_MAX_USD ?? 0.5);
+const MAX_COST_USD = Number(process.env.EVAL_MAX_USD ?? 0.1);
+if (!(MAX_COST_USD > 0)) throw new Error('EVAL_MAX_USD must be a number with a dot, such as 0.05');
 const AT_ONCE = 5;
 
 // Guesses for the cost shown before a run. Corrected after the first real run.
@@ -26,7 +27,13 @@ const TOKENS_PER_CALL = { input: 2500, output: 500 };
 
 const folder = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const resultsFolder = folder('./private/results/');
+const spentFile = folder('./private/spent.txt'); // one line per run: when, model, millionths of a dollar
 const usd = (microUsd: number) => `$${(microUsd / 1_000_000).toFixed(4)}`;
+
+function spentBefore(): number {
+  const lines = existsSync(spentFile) ? readFileSync(spentFile, 'utf8').trim().split('\n') : [];
+  return lines.reduce((sum, line) => sum + Number(line.split(' ')[2] ?? 0), 0);
+}
 
 /** "brief 8, rule 7" */
 function countEach(names: string[]): string {
@@ -60,7 +67,9 @@ interface Summary {
   costMicroUsd: number;
 }
 
-const sentences = [...load('./sentences.json'), ...load('./private/real.json')];
+// Whatever the file says, private sentences count as real, so they never mix with the others.
+const real = load('./private/real.json').map((sentence): Sentence => ({ ...sentence, origin: 'real' }));
+const sentences = [...load('./sentences.json'), ...real];
 const model = env.AI_TEXT_MODEL;
 const effort = env.AI_TEXT_EFFORT;
 
@@ -68,26 +77,34 @@ console.log(`${sentences.length} sentences (${countEach(sentences.map(({ origin 
 console.log(`Model ${model}, effort ${effort}`);
 const estimate = costInMicroUsd(model, TOKENS_PER_CALL.input, TOKENS_PER_CALL.output) * sentences.length;
 console.log(`Expected cost about ${usd(estimate)}. The run stops before it passes $${MAX_COST_USD}.`);
+console.log(`Spent in all runs until now: ${usd(spentBefore())}`);
 
 if (!process.argv.includes('--cost')) {
-  await run().catch((error: unknown) => {
-    console.error(`\nThe run stopped and nothing was saved. ${String(error)}`);
-    process.exit(1);
-  });
+  let spent = 0;
+  try {
+    await run((microUsd) => (spent += microUsd));
+  } catch (error) {
+    console.error(`\nThe run stopped and no result was saved. ${String(error)}`);
+    process.exitCode = 1;
+  } finally {
+    // Also after a run that stopped: those calls were paid for too.
+    appendFileSync(spentFile, `${new Date().toISOString()} ${model} ${spent}\n`);
+    console.log(`Spent in this run: at most ${usd(spent)}. In all runs: ${usd(spentBefore())}`);
+  }
+  process.exit();
 }
 
-async function run(): Promise<void> {
+async function run(addCost: (microUsd: number) => number): Promise<void> {
   const client = createAnthropic();
   if (!client) throw new Error('ANTHROPIC_API_KEY is missing in .env');
 
   const reports: CallReport[] = [];
-  let spent = 0;
   /** Like the limits in the app: the highest possible cost counts until the real one is known. */
   const startCall = (maxCost: number) => {
-    if (spent + maxCost > MAX_COST_USD * 1_000_000) throw new Error(`The run reached $${MAX_COST_USD}`);
-    spent += maxCost;
+    if (addCost(0) + maxCost > MAX_COST_USD * 1_000_000) throw new Error(`The run reached $${MAX_COST_USD}`);
+    addCost(maxCost);
     return Promise.resolve((report: CallReport) => {
-      spent += (report.costMicroUsd ?? maxCost) - maxCost;
+      addCost((report.costMicroUsd ?? maxCost) - maxCost);
       reports.push(report);
       return Promise.resolve();
     });
@@ -118,7 +135,7 @@ async function run(): Promise<void> {
   await Promise.all(Array.from({ length: AT_ONCE }, work));
 
   showMistakes(outcomes);
-  const summary = summarize(outcomes, spent);
+  const summary = summarize(outcomes, addCost(0));
   showSummary(summary, previous());
   showCalls(reports);
   mkdirSync(resultsFolder, { recursive: true });

@@ -61,7 +61,7 @@ These lines in `.env` are optional:
 | `npm test` | Runs all tests. Needs the database running. Uses its own test database, never your data |
 | `npm run build` | Builds everything for production |
 | `npm run eval:cost` | Shows what a run of the AI tests costs, without calling anything |
-| `npm run eval` | Tests the AI on real sentences. Calls the real API and **costs money** |
+| `npm run eval` | Tests the AI on sentences with known answers. Calls the real API and **costs money** |
 | `npm run db:up` / `npm run db:down` | Starts the local database and updates its tables / stops it |
 | `npm run db:migrate` | For developers: creates a migration after a change to `schema.prisma` |
 

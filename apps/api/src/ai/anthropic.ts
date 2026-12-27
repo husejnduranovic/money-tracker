@@ -9,7 +9,7 @@ export function createAnthropic(): AnthropicClient {
   if (!env.ANTHROPIC_API_KEY) return null;
   return new Anthropic({
     apiKey: env.ANTHROPIC_API_KEY,
-    maxRetries: 1, // only when the service is busy or the connection breaks
+    maxRetries: 0, // extract-text.ts repeats a call itself, so that every call is counted
     timeout: 20_000,
     logLevel: 'off', // its log could contain what users wrote
   });

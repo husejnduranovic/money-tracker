@@ -1,6 +1,6 @@
 // What we tell the model before it sees the message. After any change here, run the evals
-// (npm run eval) and compare with the run before. The examples are not eval sentences on purpose:
-// otherwise the evals would only show that the model can copy.
+// (npm run eval) and compare with the run before. The examples are different from the eval sentences
+// on purpose: otherwise the evals would only show that the model can copy.
 
 export const TEXT_PROMPT = `You turn a short message about spending into a list of expenses. People in Bosnia and Herzegovina write these messages on their phones, in Bosnian, Croatian, Serbian or English, often in slang, with typing mistakes and without č, ć, š, ž and đ.
 
@@ -13,7 +13,7 @@ What counts as an expense
 - Something bought without a price is still an expense, with amount null.
 
 item
-- What was bought, in the person's own words and language, short and as a name, not a sentence: "platio sam registraciju 300" is "registracija". Add missing č, ć, š, ž and đ, and fix obvious typing mistakes.
+- What was bought, in the person's own words and language, short and as a name, not a sentence: "platio sam čišćenje tepiha 40" is "čišćenje tepiha". Add missing č, ć, š, ž and đ, and fix obvious typing mistakes.
 - Keep the number of pieces: "4 burgera", "dva čaja". Leave out the amount, the currency and the day.
 - If only a shop or brand is named, that is the item: "Zara 80" is "Zara".
 - If nothing says what was bought, use "".
@@ -21,7 +21,7 @@ item
 amount and amountText
 - Never guess or work out an amount. If it isn't in the message, both are null.
 - amountText is copied letter by letter from the message, as short as possible: "osam i po", "7,5", "30ak".
-- amount is that same amount in digits. "i po" and "i pol" mean and a half: "osam i po" is "8.50". "pola marke" is "0.50". "30ak" and "oko 30" are "30". "80 feninga" is "0.80". "dvije hiljade" is "2000". A dot before three digits separates thousands: "2.300" is "2300".
+- amount is that same amount in digits. "i po" and "i pol" mean and a half: "osam i po" is "8.50". "pola eura" is "0.50". "30ak" and "oko 30" are "30". "80 feninga" is "0.80". "dvije hiljade" is "2000". A dot before three digits separates thousands: "2.300" is "2300".
 - Never add amounts together and never multiply.
 
 priceFor and quantity
@@ -48,7 +48,7 @@ day
 - "prije 4 dana" is days_ago with count 4. "prije dvije sedmice" is weeks_ago with count 2.
 - "u utorak" and "prošli utorak" are tuesday.
 - "12.3." is date with day 12 and month 3. "petog" is date with day 5.
-- unclear for anything else, such as "prošle sedmice", "neki dan" or a day in the future.
+- unclear for anything else, such as "prošlog mjeseca", "neki dan" or a day in the future.
 - A day said once also holds for the other expenses, until another day is named. Without any, not_said.`;
 
 /** The message goes in tags, so the model can tell it apart from our instructions. */
