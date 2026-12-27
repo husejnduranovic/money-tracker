@@ -9,7 +9,7 @@ import { categoryColor, CategoryIcon, categoryIcons } from './category-icon';
 function Tile({ tone, icon: Icon, label, className, children }: { tone: string; icon: LucideIcon; label: string; className?: string; children: ReactNode }) {
   return (
     <div className={cn('pastel @container flex min-h-36 min-w-0 flex-col rounded-[1.5rem] p-4', tone, className)}>
-      <span className="grid size-9 place-items-center rounded-full bg-ink text-[#f1f5ec]">
+      <span className="grid size-9 place-items-center rounded-full bg-ink text-light">
         <Icon className="size-[18px]" strokeWidth={2.2} aria-hidden />
       </span>
       <dt className="order-last pt-1 text-[14px] leading-5 text-muted-foreground">{label}</dt>

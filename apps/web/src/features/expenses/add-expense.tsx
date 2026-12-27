@@ -89,7 +89,7 @@ export function AddExpense() {
             onCancel={() => entry.open({ name: 'text' })}
             onSaved={(expenses) => {
               setSavedFromText(expenses);
-              entry.changeText('');
+              entry.finish(text);
             }}
           />
         </>

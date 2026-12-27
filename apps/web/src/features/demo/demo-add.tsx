@@ -10,7 +10,7 @@ import { SavedCard } from '@/features/expenses/saved-card';
 import { useRows } from '@/features/expenses/use-rows';
 import { site } from '@/text/bs';
 import { answers, type Answer } from './answers';
-import { demoSpaces, inSpace, sum, summaryOf, TODAY, type DemoExpense } from './data';
+import { demoSpaces, inSpace, sum, summaryOf, TODAY, type DemoExpense, type DemoSpaceId } from './data';
 import { DEMO_LINKS, DemoFrame } from './demo-frame';
 import { useDemo } from './demo-provider';
 
@@ -23,8 +23,8 @@ export function DemoAdd() {
   const { all, spaceId, add } = useDemo();
   const [answer, setAnswer] = useState(answers[0]!);
   const [round, setRound] = useState(0); // the same example can be played again
-  const [saved, setSaved] = useState<{ expenses: DemoExpense[]; before: number } | null>(null);
-  const month = summaryOf(inSpace(all, spaceId)).month;
+  const [saved, setSaved] = useState<{ expenses: DemoExpense[]; spaceId: DemoSpaceId; before: number } | null>(null);
+  const monthOfSpace = (id: DemoSpaceId) => summaryOf(inSpace(all, id)).month;
 
   function play(next: Answer) {
     setAnswer(next);
@@ -38,8 +38,8 @@ export function DemoAdd() {
         <SavedCard
           items={saved.expenses.map(({ item }) => item).join(', ')}
           total={formatKm(sum(saved.expenses))}
-          space={demoSpaces.find(({ id }) => id === spaceId)?.name ?? ''}
-          month={{ from: saved.before, to: month }}
+          space={demoSpaces.find(({ id }) => id === saved.spaceId)?.name ?? ''}
+          month={{ from: saved.before, to: monthOfSpace(saved.spaceId) }}
         >
           <LinkButton href={DEMO_LINKS.home} className="h-13! flex-1 rounded-full text-base">
             {text.seeHome}
@@ -55,7 +55,7 @@ export function DemoAdd() {
           first={round === 0}
           onPlay={play}
           onSave={(rows) => {
-            setSaved({ expenses: add(rows), before: month });
+            setSaved({ expenses: add(rows), spaceId, before: monthOfSpace(spaceId) });
           }}
         />
       )}

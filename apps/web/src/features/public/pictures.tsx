@@ -397,7 +397,7 @@ export function ResultPicture({ rows = MISSING, waits, narrow = false, className
               <div className="flex items-center gap-2 px-3 pb-3 text-[13px] font-medium text-note-text">
                 <CircleAlert className="size-4 shrink-0" />
                 <span className="flex-1">{bs.add.problems.amount}</span>
-                <span className="flex h-9 w-24 items-center justify-between rounded-lg border border-input bg-white/70 px-2.5 text-muted-foreground">
+                <span className="flex h-9 w-24 items-center justify-between rounded-lg border border-input bg-field px-2.5 text-muted-foreground">
                   <span className="h-4 w-px bg-foreground" /> KM
                 </span>
               </div>

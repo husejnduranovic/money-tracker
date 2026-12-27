@@ -130,6 +130,7 @@ export const bs = {
     total: 'Ukupno',
     totalIncomplete: 'Bez troškova kojima nedostaje iznos.',
     savedTitle: 'Sačuvano:',
+    savedIn: (space: string) => `Prostor: ${space}`,
     monthNow: (space: string) => `Ovaj mjesec, ${space}`,
     another: 'Dodaj još',
     home: 'Vidi na početnoj',

@@ -7,6 +7,9 @@
 @theme inline {
     --spacing-control: 2.75rem; /* 44px: buttons and fields are easy to tap */
     --color-ink: var(--ink);
+    --color-light: var(--light);
+    --color-field: var(--field);
+    --shadow-front: var(--front);
     --color-moss: var(--moss);
     --color-teal: var(--teal);
     --color-warm: var(--warm);
@@ -115,13 +118,16 @@
     --note-line: #8a7a48;
     --note-text: #f0e2b0;
 
-    /* Behind the top of an app screen. */
     /* The pastel cards. Made from mint, teal, leaf and warm, mixed with a lot of light. Always with class "pastel". */
     --pastel-mint: #bdebcf;
     --pastel-teal: #bfe0e5;
     --pastel-green: #d8efc0;
     --pastel-sand: #ebe1c4;
+    --light: #f1f5ec; /* an icon on a dark circle, also on a pastel card, where "foreground" is dark */
+    --field: rgb(255 255 255 / 70%); /* a field on a pastel card */
+    --front: 0 -14px 30px -18px rgb(0 0 0 / 55%); /* the front card on the ones behind it */
 
+    /* Behind the top of an app screen. */
     --glow:
         radial-gradient(75% 330px at 12% -30px, rgb(26 93 107 / 95%), transparent),
         radial-gradient(80% 360px at 70% -60px, rgb(66 133 88 / 85%), transparent),

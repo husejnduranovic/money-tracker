@@ -1,10 +1,10 @@
 'use client';
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 
 interface EntryText {
   text: string;
-  setText: (text: string) => void;
+  setText: Dispatch<SetStateAction<string>>;
   /** Sent from Početna: "Dodaj trošak" reads the text as soon as it opens. */
   askToRead: () => void;
   /** True once after askToRead. */

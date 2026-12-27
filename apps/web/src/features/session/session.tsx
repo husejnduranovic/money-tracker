@@ -3,7 +3,7 @@
 import { meSchema, type Me, type SpaceSummary } from '@money-tracker/shared';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { SWRConfig } from 'swr';
 import { Loading, LoadError } from '@/components/message';
 import { failureCode } from '@/lib/api';
@@ -42,6 +42,16 @@ function SignedOut() {
 function Session({ children }: { children: ReactNode }) {
   const { data: me, error, mutate } = useApi(meSchema, '/me');
   const loggedOut = error !== undefined && failureCode(error) === 'not_logged_in';
+
+  // Someone else has logged in, in another tab. A full reload forgets everything of the person before:
+  // the typed text, an open preview and all loaded figures. The same person logging in again keeps them.
+  const [openedBy, setOpenedBy] = useState(me?.id);
+  if (me && openedBy === undefined) setOpenedBy(me.id);
+  const someoneElse = me !== undefined && openedBy !== undefined && me.id !== openedBy;
+  useEffect(() => {
+    if (someoneElse) window.location.reload();
+  }, [someoneElse]);
+  if (someoneElse) return <Loading />;
 
   if (!me) {
     if (loggedOut) return <SignedOut />;

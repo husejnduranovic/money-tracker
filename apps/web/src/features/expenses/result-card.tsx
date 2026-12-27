@@ -206,7 +206,7 @@ function Result({
                 inputMode="decimal"
                 autoComplete="off"
                 placeholder={bs.expenses.amountPlaceholder}
-                className="max-w-44 bg-white/70 text-lg font-semibold tabular-nums"
+                className="max-w-44 bg-field text-lg font-semibold tabular-nums"
                 onChange={(event) => onChange({ amount: event.target.value })}
               />
             )}

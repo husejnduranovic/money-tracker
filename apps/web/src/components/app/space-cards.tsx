@@ -100,7 +100,7 @@ export function SpaceCards({
         onPointerUp={(event) => end(event, false)}
         onPointerCancel={(event) => end(event, true)}
       >
-        <section key={current.id} aria-label={current.name} className={cn('come-forward pastel relative shadow-[0_-14px_30px_-18px_rgb(0_0_0/55%)]', toneOf(index))}>
+        <section key={current.id} aria-label={current.name} className={cn('come-forward pastel relative shadow-front', toneOf(index))}>
           {children}
         </section>
       </div>

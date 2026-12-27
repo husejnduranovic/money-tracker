@@ -59,6 +59,7 @@ export function SavedCard({
       <p className="pt-4 text-[17px] leading-6 wrap-anywhere">
         <span className="font-medium">{bs.add.savedTitle}</span> {items}, <span className="whitespace-nowrap">{total}</span>
       </p>
+      {month === 'failed' && space && <p className="pt-1 text-[15px] leading-6 text-muted-foreground wrap-anywhere">{bs.add.savedIn(space)}</p>}
       {month !== 'failed' && (
         <div className="min-h-[5.75rem] pt-5">
           <p className="pb-1.5 text-[15px] leading-5 text-muted-foreground wrap-anywhere">{bs.add.monthNow(space)}</p>

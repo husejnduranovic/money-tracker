@@ -34,6 +34,12 @@ export function useTextEntry() {
     setStep(next);
   }
 
+  /** After saving. A slow save can finish when a new sentence is already in the field, and that one stays. */
+  function finish(savedText: string) {
+    setText((now) => (now === savedText ? '' : now));
+    open({ name: 'text' });
+  }
+
   async function read() {
     if (text.trim() === '') return;
     setStep({ name: 'text' });
@@ -58,5 +64,5 @@ export function useTextEntry() {
     if (takeRequest()) void readRef.current();
   }, [takeRequest]);
 
-  return { text, changeText, step, open, read, busy, error };
+  return { text, changeText, step, open, finish, read, busy, error };
 }
