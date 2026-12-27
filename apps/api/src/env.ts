@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { models } from './ai/models.js';
 
 // Locally the values come from the .env file in the repo root. On a server they are already set.
 const envFile = fileURLToPath(new URL('../../../.env', import.meta.url));
@@ -23,9 +24,18 @@ const envSchema = z.object({
   // Without these two the app still starts, but nobody can log in.
   GOOGLE_CLIENT_ID: z.string().default(''),
   GOOGLE_CLIENT_SECRET: z.string().default(''),
+  // Without the key AI is off, and expenses can still be entered by hand.
+  ANTHROPIC_API_KEY: z.string().default(''),
+  AI_TEXT_MODEL: z.enum(models).default('claude-haiku-5-5'),
+  AI_TEXT_EFFORT: z.enum(['low', 'medium', 'high']).default('low'),
+  AI_MAX_TEXT_LENGTH: z.coerce.number().int().min(1).max(20_000).default(1000),
+  AI_DAILY_TEXT_LIMIT: z.coerce.number().int().min(0).default(50), // calls per user
+  AI_MONTHLY_LIMIT_USD: z.coerce.number().int().min(0).default(5), // for the whole app
 });
 
-const result = envSchema.safeParse(process.env);
+// An empty value, as in .env.example, means "use the default". Otherwise an empty limit would be 0.
+const filled = Object.entries(process.env).filter(([, value]) => value !== '');
+const result = envSchema.safeParse(Object.fromEntries(filled));
 if (!result.success) {
   // Names only, never values: this text can end up in logs.
   const names = result.error.issues.map((issue) => issue.path.join('.')).join(', ');

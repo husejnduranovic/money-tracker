@@ -37,7 +37,13 @@ const PUBLIC = [
 ];
 
 /** Work only with the logged-in user's own data. They take no id of anything that has an owner. */
-const PERSONAL = ['GET /api/me', 'DELETE /api/me', 'GET /api/me/export.csv', 'POST /api/spaces'];
+const PERSONAL = [
+  'GET /api/me',
+  'DELETE /api/me',
+  'GET /api/me/export.csv',
+  'POST /api/spaces',
+  'POST /api/extract/text', // only suggests, and never reads or saves an expense
+];
 
 /** The secret link itself gives access. Tested in invites.test.ts. */
 const BY_INVITE_LINK = ['GET /api/invites/:token', 'POST /api/invites/:token/accept'];

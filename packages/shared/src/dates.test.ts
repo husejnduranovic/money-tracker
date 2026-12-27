@@ -4,6 +4,7 @@ import {
   formatDate,
   isCalendarDate,
   monthRange,
+  startOfDayInSarajevo,
   startOfWeek,
   todayInSarajevo,
 } from './dates.js';
@@ -17,6 +18,19 @@ describe('todayInSarajevo', () => {
     ['2026-12-31T23:30:00Z', '2027-01-01'],
   ])('%s -> %s', (now, date) => {
     expect(todayInSarajevo(new Date(now))).toBe(date);
+  });
+});
+
+describe('startOfDayInSarajevo', () => {
+  it.each([
+    ['2026-12-24', '2026-12-23T23:00:00.000Z'],
+    ['2026-07-01', '2026-06-30T22:00:00.000Z'],
+    ['2026-03-29', '2026-03-28T23:00:00.000Z'], // the clock changes later that night
+    ['2026-03-30', '2026-03-29T22:00:00.000Z'],
+    ['2026-10-25', '2026-10-24T22:00:00.000Z'],
+    ['2026-10-26', '2026-10-25T23:00:00.000Z'],
+  ])('%s -> %s', (date, moment) => {
+    expect(startOfDayInSarajevo(date).toISOString()).toBe(moment);
   });
 });
 

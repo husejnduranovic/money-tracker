@@ -14,6 +14,10 @@ export const errorCodeSchema = z.enum([
   'last_member', // leaving would delete the group, and that wasn't confirmed
   'name_mismatch', // the typed group name is wrong
   'invite_invalid', // wrong, expired or cancelled
+  'text_too_long',
+  'ai_failed', // the AI gave no usable answer
+  'ai_daily_limit', // this user has used up today's AI calls
+  'ai_unavailable', // AI is off: no key, or the monthly limit for the whole app is reached
   'server_error',
 ]);
 

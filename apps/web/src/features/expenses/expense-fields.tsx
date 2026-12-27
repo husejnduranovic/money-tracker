@@ -20,11 +20,14 @@ export function ExpenseFields({
   problems,
   onChange,
   itemRef,
+  amountNote,
 }: {
   draft: ExpenseDraft;
   problems: DraftProblems;
   onChange: (change: Partial<ExpenseDraft>) => void;
   itemRef?: Ref<HTMLInputElement>;
+  /** Shown before the understood amount, for example how it was calculated. */
+  amountNote?: string;
 }) {
   const understood = understoodAmount(draft);
   return (
@@ -46,7 +49,11 @@ export function ExpenseFields({
         <Field
           label={text.amount}
           problem={problems.amount}
-          hint={understood ? text.equals(understood) : text.otherCurrencies}
+          hint={
+            understood
+              ? [amountNote, text.equals(understood)].filter(Boolean).join(' ')
+              : text.otherCurrencies
+          }
         >
           {(field) => (
             <Input

@@ -21,7 +21,14 @@ export function errorText(error: unknown): string {
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
-async function send(method: Method, path: string, body?: unknown): Promise<Response> {
+const TIMEOUT_MS = 20_000;
+
+async function send(
+  method: Method,
+  path: string,
+  body?: unknown,
+  timeoutMs = TIMEOUT_MS,
+): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
@@ -29,7 +36,7 @@ async function send(method: Method, path: string, body?: unknown): Promise<Respo
       cache: 'no-store',
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
     throw new ApiFailure('no_connection');
@@ -45,8 +52,9 @@ export async function request<Schema extends z.ZodType>(
   path: string,
   method: Method = 'GET',
   body?: unknown,
+  timeoutMs?: number,
 ): Promise<z.output<Schema>> {
-  const response = await send(method, path, body);
+  const response = await send(method, path, body, timeoutMs);
   try {
     return schema.parse(await response.json());
   } catch {

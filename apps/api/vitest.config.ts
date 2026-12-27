@@ -19,6 +19,13 @@ export default defineConfig({
       // Not real. Tests never contact Google.
       GOOGLE_CLIENT_ID: 'test-client-id',
       GOOGLE_CLIENT_SECRET: 'test-client-secret',
+      // Not real either. Tests use a stand-in for Claude, see test/setup/app.ts.
+      ANTHROPIC_API_KEY: 'test-key',
+      AI_TEXT_MODEL: 'claude-haiku-5-5',
+      AI_TEXT_EFFORT: 'low',
+      AI_MAX_TEXT_LENGTH: '200',
+      AI_DAILY_TEXT_LIMIT: '5',
+      AI_MONTHLY_LIMIT_USD: '1',
     },
   },
 });

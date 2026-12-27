@@ -6,6 +6,7 @@ import { ThrottlerStorage } from '@nestjs/throttler';
 import { todayInSarajevo, type Expense, type ExpenseInput } from '@money-tracker/shared';
 import request from 'supertest';
 import { expect, vi } from 'vitest';
+import { ANTHROPIC, type AnthropicClient } from '../../src/ai/anthropic.js';
 import { AppModule } from '../../src/app.module.js';
 import { SessionsService } from '../../src/auth/sessions.service.js';
 import { UsersService } from '../../src/auth/users.service.js';
@@ -23,12 +24,19 @@ const noLimits: ThrottlerStorage = {
     Promise.resolve({ totalHits: 1, timeToExpire: 60, isBlocked: false, timeToBlockExpire: 0 }),
 };
 
+/** Tests never contact Claude. A test that needs an answer passes its own stand-in. */
+const noAnthropic = {
+  messages: { create: () => Promise.reject(new Error('Tests must not call Claude')) },
+} as unknown as AnthropicClient;
+
 /** The whole API with its real guards, on the test database. */
 export async function startApp({
   logger = false,
   rateLimits = false,
-}: { logger?: LoggerService | false; rateLimits?: boolean } = {}) {
+  anthropic = noAnthropic,
+}: { logger?: LoggerService | false; rateLimits?: boolean; anthropic?: AnthropicClient } = {}) {
   const builder = Test.createTestingModule({ imports: [AppModule] });
+  builder.overrideProvider(ANTHROPIC).useValue(anthropic);
   if (!rateLimits) builder.overrideProvider(ThrottlerStorage).useValue(noLimits);
   const module = await builder.compile();
   const app = configureApp(module.createNestApplication<NestExpressApplication>({ logger }));

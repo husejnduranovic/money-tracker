@@ -26,6 +26,13 @@ describe('saving', () => {
     ]);
   });
 
+  it('remembers that the rows came from a sentence, and accepts no other source yet', async () => {
+    const body = { saveKey: randomUUID(), rows: [expenseInput()] };
+    expect((await user.post(`/spaces/${space}/expenses`, { ...body, source: 'email' })).status).toBe(400);
+    expect((await user.post(`/spaces/${space}/expenses`, { ...body, source: 'text' })).status).toBe(201);
+    expect(await stored()).toMatchObject([{ source: 'text' }]);
+  });
+
   it('converts EUR with the fixed rate and keeps the original amount', async () => {
     const { body } = await save([expenseInput({ amount: 1500, currency: 'EUR' })]);
     expect(body.expenses).toMatchObject([{ amount: 2934, originalAmount: 1500, originalCurrency: 'EUR' }]);

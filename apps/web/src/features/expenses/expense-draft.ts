@@ -9,6 +9,7 @@ import {
   type Currency,
   type Expense,
   type ExpenseInput,
+  type SuggestedExpense,
 } from '@money-tracker/shared';
 import { bs } from '@/text/bs';
 
@@ -37,11 +38,44 @@ export function draftOf(expense: Expense): ExpenseDraft {
   };
 }
 
-/** The KM amount as we understood it, shown while typing. Null when it isn't clear. */
-export function understoodAmount({ amount, currency }: ExpenseDraft): string | null {
+/** A row of the preview, and what the user must fill in because it wasn't said or isn't clear. */
+export function draftOfSuggestion(suggestion: SuggestedExpense): {
+  draft: ExpenseDraft;
+  problems: DraftProblems;
+} {
+  const { item, amount, currency, category, date, otherCurrency } = suggestion;
+  const draft: ExpenseDraft = {
+    item,
+    amount: amount === null ? '' : amountToInput(amount),
+    currency,
+    category,
+    date: date ?? '',
+  };
+  const problems = { ...readDraft(draft).problems };
+  const text = bs.add.problems;
+  if (amount === null) problems.amount = otherCurrency ? text.otherCurrency : text.amount;
+  if (date === null) problems.date = text.date;
+  return { draft, problems };
+}
+
+/** The amount in feninga as we understood it. Null when it isn't clear. */
+function feningaOf({ amount, currency }: ExpenseDraft): number | null {
   const parsed = parseAmount(amount);
   if (parsed === null || parsed < 1 || parsed > MAX_AMOUNT) return null;
-  return formatKm(currency === 'EUR' ? eurCentsToFeninga(parsed) : parsed);
+  return currency === 'EUR' ? eurCentsToFeninga(parsed) : parsed;
+}
+
+/** The KM amount as we understood it, shown while typing. Null when it isn't clear. */
+export function understoodAmount(draft: ExpenseDraft): string | null {
+  const feninga = feningaOf(draft);
+  return feninga === null ? null : formatKm(feninga);
+}
+
+/** The sum of all rows with a clear amount, and whether some rows are missing from it. */
+export function totalOf(drafts: ExpenseDraft[]): { total: string; complete: boolean } {
+  const amounts = drafts.map(feningaOf);
+  const sum = amounts.reduce<number>((total, amount) => total + (amount ?? 0), 0);
+  return { total: formatKm(sum), complete: !amounts.includes(null) };
 }
 
 function amountProblem(text: string): string {

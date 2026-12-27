@@ -2,7 +2,7 @@
 
 A web app for tracking spending, made for people in Bosnia and Herzegovina. You write, say or photograph what you spent, and AI turns it into expenses.
 
-**Status:** phase 1. You can log in, keep private expenses, share groups through invite links, add expenses by hand and see totals. AI comes in phase 3. See [the plan](docs/plan.md).
+**Status:** phase 3. You can log in, keep private expenses, share groups through invite links, and see totals. You can add expenses by hand or by writing a sentence, such as "kafa 3 KM, gorivo 60". See [the plan](docs/plan.md) and [how the AI works](docs/how-the-ai-works.md).
 
 ## Start it on Windows
 
@@ -33,6 +33,24 @@ Open http://localhost:3000. You should see the start page with a login button. T
 
 Always open the app at `localhost`, not `127.0.0.1`, because Google accepts only the exact address.
 
+## Writing expenses as a sentence
+
+This uses Claude and costs a small amount per sentence. Without a key everything else still works.
+
+1. In the [Claude Console](https://platform.claude.com/), create an API key and add credit.
+2. Put it in `ANTHROPIC_API_KEY` in `.env`. If the line isn't there, add it.
+3. Restart `npm run dev`.
+
+These lines in `.env` are optional:
+
+| Name | Without it | What it does |
+|---|---|---|
+| `AI_TEXT_MODEL` | `claude-haiku-5-5` | The model. Its price must be in `apps/api/src/ai/models.ts` |
+| `AI_TEXT_EFFORT` | `low` | How much the model thinks: `low`, `medium` or `high` |
+| `AI_MAX_TEXT_LENGTH` | `1000` | The longest text, in characters |
+| `AI_DAILY_TEXT_LIMIT` | `50` | Calls per user per day |
+| `AI_MONTHLY_LIMIT_USD` | `5` | Whole dollars per month for the whole app. After that AI is off until the next month |
+
 ## Commands
 
 | Command | What it does |
@@ -42,6 +60,8 @@ Always open the app at `localhost`, not `127.0.0.1`, because Google accepts only
 | `npm run typecheck` | Checks types |
 | `npm test` | Runs all tests. Needs the database running. Uses its own test database, never your data |
 | `npm run build` | Builds everything for production |
+| `npm run eval:cost` | Shows what a run of the AI tests costs, without calling anything |
+| `npm run eval` | Tests the AI on real sentences. Calls the real API and **costs money** |
 | `npm run db:up` / `npm run db:down` | Starts the local database and updates its tables / stops it |
 | `npm run db:migrate` | For developers: creates a migration after a change to `schema.prisma` |
 
@@ -58,4 +78,4 @@ Always open the app at `localhost`, not `127.0.0.1`, because Google accepts only
 - `apps/web`: Next.js web app
 - `apps/api`: NestJS API and Prisma
 - `packages/shared`: data formats and money functions used by both
-- `docs`: the plan
+- `docs`: the plan and how the AI works

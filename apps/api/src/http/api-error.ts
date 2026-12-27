@@ -14,6 +14,10 @@ const statuses: Record<ErrorCode, number> = {
   last_member: 409,
   name_mismatch: 409,
   invite_invalid: 404,
+  text_too_long: 413,
+  ai_failed: 422,
+  ai_daily_limit: 429,
+  ai_unavailable: 503,
   server_error: 500,
 };
 

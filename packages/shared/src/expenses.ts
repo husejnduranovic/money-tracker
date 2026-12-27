@@ -40,10 +40,17 @@ export const expenseInputSchema = z.strictObject({
 });
 export type ExpenseInput = z.infer<typeof expenseInputSchema>;
 
+export const MAX_ROWS = 50;
+
+/** How the expenses were entered. Voice, receipts and email come in later phases. */
+export const saveSourceSchema = z.enum(['manual', 'text']);
+export type SaveSource = z.infer<typeof saveSourceSchema>;
+
 export const saveExpensesSchema = z.strictObject({
   /** Made once per form. Sending the same save again never creates duplicates. */
   saveKey: idSchema,
-  rows: z.array(expenseInputSchema).min(1).max(50),
+  source: saveSourceSchema.default('manual'),
+  rows: z.array(expenseInputSchema).min(1).max(MAX_ROWS),
 });
 export type SaveExpenses = z.infer<typeof saveExpensesSchema>;
 

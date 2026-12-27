@@ -24,7 +24,9 @@
     "pretypecheck": "npm run codegen",
     "typecheck": "npm run typecheck --workspaces",
     "pretest": "npm run codegen",
-    "test": "npm run test --workspaces"
+    "test": "npm run test --workspaces",
+    "eval": "npm run codegen && npm run eval -w apps/api",
+    "eval:cost": "npm run codegen && npm run eval:cost -w apps/api"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -39,6 +41,7 @@
   },
   "allowScripts": {
     "prisma": false,
-    "@prisma/engines": false
+    "@prisma/engines": false,
+    "esbuild": false
   }
 }

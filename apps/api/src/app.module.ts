@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AccountModule } from './account/account.module.js';
+import { AiModule } from './ai/ai.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { SessionGuard } from './auth/session.guard.js';
 import { DatabaseModule } from './database/database.module.js';
@@ -19,6 +20,7 @@ import { SpacesModule } from './spaces/spaces.module.js';
     AccountModule,
     SpacesModule,
     ExpensesModule,
+    AiModule,
   ],
   controllers: [HealthController],
   // These run before every endpoint, in this order. A new endpoint is closed unless marked @Public().

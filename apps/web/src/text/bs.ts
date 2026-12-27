@@ -46,6 +46,10 @@ export const bs = {
     last_member: 'Ti si jedini član. Ako napustiš grupu, ona se briše.',
     name_mismatch: 'Ime grupe nije tačno upisano.',
     invite_invalid: 'Ovaj link više ne važi. Zatraži novi od vlasnika grupe.',
+    text_too_long: 'Tekst je predugačak. Podijeli ga na više manjih.',
+    ai_failed: 'Nismo uspjeli pročitati troškove iz teksta. Upiši ih ručno.',
+    ai_daily_limit: 'Za danas je dostignut najveći broj čitanja teksta. Do sutra troškove upiši ručno.',
+    ai_unavailable: 'Čitanje teksta trenutno ne radi. Troškove možeš upisati ručno.',
     server_error: 'Nešto nije u redu na našoj strani. Pokušaj ponovo za koji trenutak.',
     no_connection: 'Nema veze sa serverom. Provjeri internet i pokušaj ponovo.',
   } satisfies Record<ErrorCode | 'no_connection', string>,
@@ -74,7 +78,7 @@ export const bs = {
     exampleInput: '„kafa 3 KM, gorivo 60”',
     exampleResult: 'postaje',
     exampleItems: { coffee: 'Kafa', fuel: 'Gorivo' },
-    exampleNote: 'Trenutno troškove upisuješ ručno. Pisanje rečenicom stiže uskoro.',
+    exampleNote: 'Za sada možeš pisati rečenicom ili ručno. Govor i fotografije stižu uskoro.',
   },
 
   spaces: {
@@ -92,6 +96,35 @@ export const bs = {
     latest: 'Posljednji troškovi',
     all: 'Svi troškovi',
     empty: 'Još nema troškova. Dodaj prvi.',
+  },
+
+  add: {
+    text: 'Napiši troškove',
+    textPlaceholder: 'npr. kafa 3 KM, gorivo 60',
+    textHint: 'Možeš napisati više troškova odjednom i reći kad su bili, npr. „jučer ručak 12”.',
+    read: 'Pretvori u troškove',
+    reading: 'Čitam…',
+    readingLong: 'Čitam tekst. Ovo obično traje nekoliko sekundi.',
+    nothingFound: 'U ovom tekstu nema troškova. Dopuni ga ili upiši trošak ručno.',
+    manual: 'Upiši ručno',
+    manualTitle: 'Ručni unos',
+    back: 'Nazad na pisanje',
+    yourText: 'Tvoj tekst',
+    preview: 'Pregled',
+    previewText: 'Još ništa nije sačuvano. Provjeri i po potrebi ispravi.',
+    row: (number: number) => `Trošak ${number}`,
+    remove: 'Ukloni',
+    removeLabel: (number: number) => `Ukloni trošak ${number}`,
+    calculation: (quantity: string, price: string) => `${quantity} × ${price}`,
+    total: 'Ukupno',
+    totalIncomplete: 'Bez troškova kojima nedostaje iznos.',
+    saved: (items: string, total: string, space: string) =>
+      `Sačuvano: ${items}. Ukupno ${total} (${space}). Možeš dodati još.`,
+    problems: {
+      amount: 'Nedostaje iznos. Upiši ga.',
+      otherCurrency: 'Ovu valutu ne preračunavamo. Upiši iznos u KM.',
+      date: 'Nije jasno koji je dan. Izaberi datum.',
+    },
   },
 
   expenses: {

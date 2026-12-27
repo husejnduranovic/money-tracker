@@ -1,5 +1,5 @@
 // The full approved schema is in docs/plan.md, section 3.
-// Each phase adds only the tables it needs. So far: phase 1.
+// Each phase adds only the tables it needs. So far: phases 1 and 3.
 // Two rules exist only as SQL in the first migration, because Prisma can't express them here:
 // one private space per user, and amounts above zero.
 
@@ -42,6 +42,23 @@ enum ExpenseSource {
   email
 }
 
+enum AiFeature {
+  text
+  voice
+  receipt
+  email
+  advice
+}
+
+enum AiResult {
+  started
+  ok
+  invalid
+  refusal
+  max_tokens
+  error
+}
+
 // Who can log in. Identified by Google's permanent id, because emails can change.
 model User {
   id             String   @id @default(uuid(7)) @db.Uuid
@@ -57,6 +74,7 @@ model User {
   memberships  SpaceMember[]
   sessions     Session[]
   expenses     Expense[]
+  aiCalls      AiCall[]
 }
 
 // Logged-in devices. Kept in the database so logout and account deletion work at once.
@@ -141,4 +159,24 @@ model Expense {
 
   @@unique([createdById, saveKey, rowNo])
   @@index([spaceId, date])
+}
+
+// One row per AI call, for limits and costs. Never contains what the user wrote.
+model AiCall {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  userId       String?   @db.Uuid
+  feature      AiFeature
+  model        String
+  inputTokens  Int       @default(0)
+  outputTokens Int       @default(0)
+  audioSeconds Int       @default(0)
+  costMicroUsd Int       @default(0) // millionths of a dollar
+  durationMs   Int       @default(0)
+  result       AiResult  @default(started)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, feature, createdAt])
+  @@index([createdAt])
 }

@@ -17,6 +17,13 @@ export function todayInSarajevo(now: Date = new Date()): string {
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
+/** The moment a day starts in Sarajevo: "2026-12-24" -> 2026-12-23T23:00:00Z. */
+export function startOfDayInSarajevo(date: string): Date {
+  // Midnight there is 22:00 UTC the day before in summer, and 23:00 UTC in winter.
+  const summer = new Date(toUtc(date).getTime() - 2 * 3_600_000);
+  return todayInSarajevo(summer) === date ? summer : new Date(summer.getTime() + 3_600_000);
+}
+
 /** Midnight UTC of a calendar date. Used only to count days, never shown. */
 function toUtc(date: string): Date {
   return new Date(`${date}T00:00:00Z`);

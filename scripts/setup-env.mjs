@@ -20,6 +20,7 @@ if (existsSync(envFile)) {
       'APP_URL=http://localhost:3000',
       'GOOGLE_CLIENT_ID=',
       'GOOGLE_CLIENT_SECRET=',
+      'ANTHROPIC_API_KEY=',
       '',
     ].join('\n'),
   );

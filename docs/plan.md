@@ -2,6 +2,8 @@
 
 Approved on 26 December 2026. Changing the database schema or these rules needs a new approval.
 
+**Order of the phases, changed on 27 December 2026:** 0, 1, **3, 2**, 4, 5, 6, 7, 8, 9. Text to expenses comes before deploy. The numbers and the content of the phases stay the same.
+
 Money Tracker is a web app for tracking spending, made for people in Bosnia and Herzegovina. You write, say or photograph what you spent, and AI turns it into expenses.
 
 ## 1. Decisions
@@ -351,12 +353,14 @@ The extract endpoints only return a preview and never save an expense.
 
 ## 7. Phases
 
+In the order they are built. Phase 3 comes before phase 2.
+
 | Phase | Content | Done when |
 |---|---|---|
 | 0. Foundation | Repo, both apps running, database, CI, docs | A new clone starts by following only the README |
 | 1. Accounts, spaces, manual expenses | Google login, groups and invites, expenses, totals, and the items in decision 7 | Two test users share a group, and the access tests pass |
-| 2. Deploy | Hosting, migrations, backups, PWA, allowed-email list, first privacy draft | Login works from a phone through a public link |
 | 3. Text to expenses | Pipeline, preview, limits, cost logging, evals | "kafa 3 KM, gorivo 60" works end to end, and eval results are reviewed |
+| 2. Deploy | Hosting, migrations, backups, PWA, allowed-email list, first privacy draft | Login works from a phone through a public link |
 | 4. Budget and advice | Budget, daily insight, "Savjet o uštedi" | Numbers match a hand-checked example in the tests |
 | 5. Voice | Record, transcribe, correct | Works on a phone in Chrome (Android) and Safari (iPhone) |
 | 6. Receipt photos | HEIC, shrinking, total or separate items | Tested on at least 15 real Bosnian receipts |
