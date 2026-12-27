@@ -44,10 +44,10 @@ export function Tiles({ totals, className }: { totals?: { today: number; week: n
 const SHOWN = 5;
 
 /** How much went to each category, the largest first. Every bar has its name, amount and share written out. */
-export function CategoryBars({ categories, total }: { categories: { category: Category; amount: number }[]; total: number }) {
+export function CategoryBars({ categories, total, all = false }: { categories: { category: Category; amount: number }[]; total: number; /** Every category, without "Još 4 kategorije". */ all?: boolean }) {
   const largest = categories[0]?.amount ?? 1;
   // One category more is shown, not hidden behind "Još 1".
-  const shown = categories.length > SHOWN + 1 ? categories.slice(0, SHOWN) : categories;
+  const shown = !all && categories.length > SHOWN + 1 ? categories.slice(0, SHOWN) : categories;
   const rest = categories.slice(shown.length);
   return (
     <ul className="flex flex-col gap-4">
@@ -61,8 +61,8 @@ export function CategoryBars({ categories, total }: { categories: { category: Ca
                 <Km amount={amount} /> <span className="inline-block min-w-11 text-right text-[0.9375rem] text-muted-foreground">{percentOf(amount, total)}</span>
               </span>
             </div>
-            <div aria-hidden className="mt-1.5 h-1.5 rounded-full bg-(--track)">
-              <div className="h-full min-w-1.5 rounded-full" style={{ width: `${(amount * 100) / largest}%`, background: categoryColor(category) }} />
+            <div aria-hidden className="mt-1.5 h-2 rounded-full bg-(--track) sunken">
+              <div className="h-full min-w-2 rounded-full shadow-[inset_0_1px_0_rgb(255_255_255/35%)]" style={{ width: `${(amount * 100) / largest}%`, background: categoryColor(category) }} />
             </div>
           </div>
         </li>

@@ -2,7 +2,7 @@
 
 import type { Category, SpaceSummary } from '@money-tracker/shared';
 import { LockKeyhole, Users } from 'lucide-react';
-import { useRef, type PointerEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { bs } from '@/text/bs';
 import { BigAmount, percentOf } from './amount';
@@ -17,13 +17,27 @@ export interface CardSpace {
 
 /** A space keeps its colour, whichever card is in front. */
 const TONES = ['bg-pastel-mint', 'bg-pastel-teal', 'bg-pastel-sand', 'bg-pastel-green'];
-const toneOf = (index: number) => TONES[index % TONES.length]!;
+export const toneOf = (index: number) => TONES[index % TONES.length]!;
 
 const SWIPE = 56; // pixels
 
+/** Where a card lies in the stack, from the edge of the stack. */
+interface Place {
+  left: number;
+  top: number;
+  width: number;
+}
+
+const EASE = 'cubic-bezier(0.22, 0.9, 0.24, 1)';
+const isStill = () => typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const placeOf = (card: HTMLElement): Place => ({ left: card.offsetLeft, top: card.offsetTop, width: card.offsetWidth });
+/** Draws a card that lies in "own" as if it lay in "seen". Cards shrink towards their top left corner. */
+const drawnAt = (own: Place, seen: Place) => `translate(${seen.left - own.left}px, ${seen.top - own.top}px) scale(${seen.width / own.width})`;
+
 /**
- * One card per space, stacked. The next spaces look out from behind the front one, with their names. Tap one, or
- * swipe the front card. For the keyboard, and for more than three spaces, the list in the header does the same.
+ * One card per space, as a real stack: the next spaces lie behind the front one, smaller and darker, and look out at
+ * the top with their names. Tap one, or swipe the front card, and the cards move to their new places. For the
+ * keyboard, and for more than three spaces, the list in the header does the same.
  */
 export function SpaceCards({
   spaces,
@@ -40,70 +54,132 @@ export function SpaceCards({
   /** The content of the front card. Not a function, so that pages from the server can use this too. */
   children: ReactNode;
 }) {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const start = useRef<{ x: number; y: number } | null>(null);
+  const stackRef = useRef<HTMLDivElement>(null);
+  const start = useRef<{ x: number; pulled: number } | null>(null);
+  const places = useRef(new Map<string, Place>());
+  const shownId = useRef(currentId);
+  /** How far the front card was swiped away, so that it comes back from there. */
+  const swiped = useRef(0);
   const index = Math.max(0, spaces.findIndex(({ id }) => id === currentId));
   const current = spaces[index]!;
   const at = (offset: number) => (index + offset + spaces.length) % spaces.length;
   const behind = spaces.length > 2 ? [at(2), at(1)] : spaces.length > 1 ? [at(1)] : [];
   const canSwipe = spaces.length > 1 && onChange !== undefined;
+  const cardOf = (id: string) => stackRef.current?.querySelector<HTMLElement>(`[data-card="${id}"]`) ?? null;
 
-  const move = (distance: number, moving: boolean) => {
-    const card = cardRef.current;
-    if (!card) return;
-    card.style.transition = moving ? 'none' : '';
-    card.style.transform = distance === 0 ? '' : `translateX(${distance}px)`;
-  };
+  // After another space came to the front, every card starts where it was and moves to its new place.
+  useLayoutEffect(() => {
+    const cards = [...(stackRef.current?.querySelectorAll<HTMLElement>('[data-card]') ?? [])];
+    const before = places.current;
+    places.current = new Map(cards.map((card) => [card.dataset.card!, placeOf(card)]));
+    if (shownId.current === currentId) return;
+    const sent = { id: shownId.current, away: swiped.current };
+    shownId.current = currentId;
+    swiped.current = 0;
+    if (isStill()) return;
+    for (const card of cards) {
+      const id = card.dataset.card!;
+      const now = places.current.get(id)!;
+      const was = before.get(id);
+      const isSent = id === sent.id && sent.away !== 0;
+      const from = !was || isSent ? { ...now, top: now.top + 18 } : was;
+      // Exactly the end, not "none": otherwise the browser jumps at the last moment.
+      card.animate([{ transform: drawnAt(now, from), opacity: !was || isSent ? 0 : 1 }, { transform: drawnAt(now, now), opacity: 1 }], { duration: 460, easing: EASE });
+    }
+  });
 
-  function end(event: PointerEvent, cancelled: boolean) {
-    if (!start.current) return;
-    const distance = event.clientX - start.current.x;
+  /** The front card follows the finger, and the card that would come next moves forward with it. */
+  function pull(distance: number) {
+    const front = cardOf(current.id);
+    const next = cardOf(spaces[at(1)]!.id);
+    if (!front) return;
+    front.style.transform = distance === 0 ? '' : `translateX(${distance}px)`;
+    front.style.transition = distance === 0 ? `transform 0.3s ${EASE}` : 'none';
+    if (!next || isStill()) return;
+    const [own, goal] = [placeOf(next), placeOf(front)];
+    const part = Math.min(1, Math.abs(distance) / (own.width * 0.7));
+    const between = (a: number, b: number) => a + (b - a) * part;
+    next.style.transform = distance === 0 ? '' : drawnAt(own, { left: between(own.left, goal.left), top: between(own.top, goal.top), width: between(own.width, goal.width) });
+    next.style.transition = front.style.transition;
+  }
+
+  function release() {
+    for (const { id } of spaces) {
+      const card = cardOf(id);
+      if (card) card.style.transform = card.style.transition = '';
+    }
+  }
+
+  async function end(cancelled: boolean) {
+    const distance = start.current?.pulled ?? 0;
     start.current = null;
-    move(0, false);
-    if (!cancelled && Math.abs(distance) >= SWIPE) onChange?.(spaces[at(distance < 0 ? 1 : -1)]!.id);
+    if (distance === 0) return;
+    if (cancelled || Math.abs(distance) < SWIPE) return pull(0);
+    const front = cardOf(current.id);
+    const chosen = spaces[at(distance < 0 ? 1 : -1)]!.id;
+    if (front && !isStill()) {
+      // It leaves in the direction of the finger. Then the others come forward.
+      swiped.current = distance;
+      const away = Math.sign(distance) * front.offsetWidth * 0.75;
+      await front.animate([{ transform: `translateX(${distance}px)` }, { transform: `translateX(${away}px)`, opacity: 0 }], { duration: 130, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => undefined);
+      front.getAnimations().forEach((animation) => animation.cancel());
+    }
+    release();
+    onChange?.(chosen);
   }
 
   return (
-    <div>
+    <div
+      ref={stackRef}
+      className="relative grid grid-cols-1" // one column that never gets wider than the page, also with a long name
+      style={{ gridTemplateRows: `repeat(${behind.length}, auto) 1fr` }}
+    >
       {behind.map((one, position) => {
         const space = spaces[one]!;
         const nearest = position === behind.length - 1;
         return (
-          <button
+          // The whole card lies there, down to the end of the front one. Only its title is a row of its own.
+          <div
             key={space.id}
-            type="button"
-            tabIndex={-1} // the list in the header is for the keyboard
-            aria-hidden
-            onClick={() => onChange?.(space.id)}
-            className={cn('pastel relative -mb-8 flex cursor-pointer flex-wrap items-start justify-between gap-x-3 px-5 pt-3 pb-11 text-left text-[0.9375rem] leading-6 font-medium outline-none', toneOf(one), nearest ? 'mx-3 w-[calc(100%-1.5rem)]' : 'mx-6 w-[calc(100%-3rem)]')}
+            data-card={space.id}
+            data-back={behind.length - position} // the further back, the darker
+            style={{ gridRow: `${position + 1} / -1` }}
+            className={cn('pastel in-stack relative col-start-1 grid origin-top-left grid-cols-1 grid-rows-subgrid', toneOf(one), nearest ? 'mx-[4%] mb-4' : 'mx-[8%] mb-8')}
           >
-            {/* The cards behind are a little darker, so that the front one stands out. */}
-            <span className={cn('absolute inset-0 rounded-[1.75rem] bg-ink', nearest ? 'opacity-10' : 'opacity-22')} />
-            <span className="relative min-w-0 flex-[1_1_5rem] truncate">{space.name}</span>
-            <span className="relative ml-auto max-w-full shrink-0 text-right">{peeks[space.id]}</span>
-          </button>
+            <button
+              type="button"
+              tabIndex={-1} // the list in the header is for the keyboard
+              aria-hidden
+              onClick={() => onChange?.(space.id)}
+              className="press-card relative flex cursor-pointer flex-wrap items-start justify-between gap-x-3 px-5 pt-3 pb-3 text-left text-[0.9375rem] leading-6 font-semibold outline-none"
+            >
+              <span className="min-w-0 flex-[1_1_5rem] truncate">{space.name}</span>
+              <span className="ml-auto max-w-full shrink-0 text-right">{peeks[space.id]}</span>
+            </button>
+          </div>
         );
       })}
-      <div
-        ref={cardRef}
-        className={cn('relative transition-transform duration-200 motion-reduce:transition-none', canSwipe && 'touch-pan-y select-none')}
+      <section
+        key={current.id}
+        data-card={current.id}
+        aria-label={current.name}
+        style={{ gridRow: `${behind.length + 1} / -1` }}
+        className={cn('pastel relative col-start-1 origin-top-left', toneOf(index), behind.length > 0 && 'in-stack', canSwipe && 'touch-pan-y select-none')}
         onPointerDown={(event) => {
-          if (!canSwipe || !event.isPrimary || event.button !== 0) return;
-          start.current = { x: event.clientX, y: event.clientY };
+          if (canSwipe && event.isPrimary && event.button === 0) start.current = { x: event.clientX, pulled: 0 };
         }}
         onPointerMove={(event) => {
           if (!start.current || event.buttons === 0) return;
           const distance = event.clientX - start.current.x;
           if (Math.abs(distance) > 8 && !event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.setPointerCapture(event.pointerId);
-          move(distance, true);
+          start.current.pulled = distance;
+          pull(distance);
         }}
-        onPointerUp={(event) => end(event, false)}
-        onPointerCancel={(event) => end(event, true)}
+        onPointerUp={() => void end(false)}
+        onPointerCancel={() => void end(true)}
       >
-        <section key={current.id} aria-label={current.name} className={cn('come-forward pastel relative shadow-front', toneOf(index))}>
-          {children}
-        </section>
-      </div>
+        <div className="fade-in">{children}</div>
+      </section>
     </div>
   );
 }
@@ -125,8 +201,8 @@ export function SpaceCard({ space, month, spent, categories, children }: { space
           </div>
         </div>
         {spent !== undefined && largest && (
-          <div className="grid size-22 shrink-0 place-items-center rounded-full bg-ink @max-[17rem]:hidden">
-            <CategoryRing parts={categories} label={bs.home.ringLabel(categories.map(({ category, amount }) => `${bs.categories[category]} ${percentOf(amount, spent)}`).join(', '))} size={74} stroke={26} space={12}>
+          <div className="grid size-24 shrink-0 place-items-center rounded-full bg-ink [--track-rim:rgb(255_255_255/9%)] shadow-[inset_0_3px_8px_#000,0_1px_0_rgb(255_255_255/75%)] @max-[17rem]:hidden">
+            <CategoryRing parts={categories} label={bs.home.ringLabel(categories.map(({ category, amount }) => `${bs.categories[category]} ${percentOf(amount, spent)}`).join(', '))} size={84} stroke={27} space={10}>
               <CategoryIcon category={largest.category} tone="ink" size="sm" />
             </CategoryRing>
           </div>

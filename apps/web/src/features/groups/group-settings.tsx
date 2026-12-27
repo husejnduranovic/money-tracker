@@ -3,6 +3,7 @@
 import { groupNameSchema, spaceSummarySchema, type SpaceDetails } from '@money-tracker/shared';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { LastSection, SectionCard } from '@/components/app/section-card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Field } from '@/components/field';
 import { ErrorMessage } from '@/components/message';
@@ -13,18 +14,17 @@ import { useAction } from '@/lib/use-action';
 import { refreshMe, refreshSpace } from '@/lib/use-api';
 import { bs } from '@/text/bs';
 
-export function GroupSettings({ group }: { group: SpaceDetails }) {
+/** At the end of the page, apart from the rest. */
+export function LeaveOrDelete({ group }: { group: SpaceDetails }) {
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="font-semibold">{bs.groups.settings}</h2>
-      {group.isOwner && <RenameGroup group={group} />}
+    <LastSection title={bs.groups.leaveOrDelete}>
       <LeaveGroup group={group} />
       {group.isOwner && <DeleteGroup group={group} />}
-    </section>
+    </LastSection>
   );
 }
 
-function RenameGroup({ group }: { group: SpaceDetails }) {
+export function RenameGroup({ group }: { group: SpaceDetails }) {
   const [name, setName] = useState(group.name ?? '');
   const [problem, setProblem] = useState<string>();
   const { busy, error, run } = useAction();
@@ -38,33 +38,35 @@ function RenameGroup({ group }: { group: SpaceDetails }) {
   }
 
   return (
-    <form
-      noValidate
-      className="flex flex-col gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
-      <Field label={bs.groups.name} problem={problem}>
-        {(field) => (
-          <Input
-            {...field}
-            value={name}
-            maxLength={60}
-            autoComplete="off"
-            onChange={(event) => {
-              setName(event.target.value);
-              setProblem(undefined);
-            }}
-          />
-        )}
-      </Field>
-      <ErrorMessage error={error} />
-      <Button type="submit" variant="outline" disabled={busy || name.trim() === group.name}>
-        {busy ? bs.common.saving : bs.groups.rename}
-      </Button>
-    </form>
+    <SectionCard title={bs.groups.settings}>
+      <form
+        noValidate
+        className="flex flex-col gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
+        <Field label={bs.groups.name} problem={problem}>
+          {(field) => (
+            <Input
+              {...field}
+              value={name}
+              maxLength={60}
+              autoComplete="off"
+              onChange={(event) => {
+                setName(event.target.value);
+                setProblem(undefined);
+              }}
+            />
+          )}
+        </Field>
+        <ErrorMessage error={error} />
+        <Button type="submit" variant="outline" disabled={busy || name.trim() === group.name}>
+          {busy ? bs.common.saving : bs.groups.rename}
+        </Button>
+      </form>
+    </SectionCard>
   );
 }
 

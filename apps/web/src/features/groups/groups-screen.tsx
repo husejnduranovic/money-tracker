@@ -1,48 +1,87 @@
 'use client';
 
-import { groupNameSchema, spaceSummarySchema } from '@money-tracker/shared';
+import { groupNameSchema, spaceDetailsSchema, spaceSummarySchema, summarySchema, type SpaceSummary } from '@money-tracker/shared';
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { BigAmount } from '@/components/app/amount';
+import { ScreenHeader } from '@/components/app/app-frame';
+import { Avatar } from '@/components/app/avatar';
+import { toneOf } from '@/components/app/space-cards';
 import { Field } from '@/components/field';
-import { Empty, ErrorMessage } from '@/components/message';
+import { ErrorMessage } from '@/components/message';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useMe } from '@/features/session/session';
 import { request } from '@/lib/api';
 import { useAction } from '@/lib/use-action';
-import { refreshMe } from '@/lib/use-api';
-import { bs } from '@/text/bs';
+import { refreshMe, useApi } from '@/lib/use-api';
+import { cn } from '@/lib/utils';
+import { bs, memberCount } from '@/text/bs';
 
 export function GroupsScreen() {
-  const groups = useMe().spaces.filter(({ type }) => type === 'group');
+  const { spaces } = useMe();
+  // A group has the same colour here as its card on Početna.
+  const groups = spaces.map((space, index) => ({ space, tone: toneOf(index) })).filter(({ space }) => space.type === 'group');
   return (
-    <div className="flex max-w-md flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">{bs.groups.title}</h1>
-        <p className="text-muted-foreground">{bs.groups.intro}</p>
-      </header>
-      {groups.length === 0 ? (
-        <Empty>{bs.groups.empty}</Empty>
-      ) : (
-        <ul className="divide-y rounded-lg border">
-          {groups.map((group) => (
-            <li key={group.id}>
-              <Link
-                href={`/grupe/${group.id}`}
-                className="flex min-h-control items-center justify-between gap-3 px-4 py-2"
-              >
-                <span className="min-w-0 font-medium wrap-anywhere">{group.name}</span>
-                {group.isOwner && (
-                  <span className="text-sm text-muted-foreground">{bs.groups.owner}</span>
-                )}
-              </Link>
-            </li>
+    <>
+      <ScreenHeader title={bs.groups.title} detail={bs.groups.intro} />
+      <div className="flex flex-col gap-5 pt-3">
+        {groups.length === 0 ? (
+          <p className="layer rounded-[1.75rem] px-5 py-10 text-center text-pretty text-muted-foreground">{bs.groups.empty}</p>
+        ) : (
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 xl:gap-5">
+            {groups.map(({ space, tone }) => (
+              <li key={space.id} className="min-w-0">
+                <GroupCard group={space} tone={tone} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <CreateGroup />
+      </div>
+    </>
+  );
+}
+
+const FACES = 4;
+
+/** One group: its name, what was spent this month, and who is in it. The whole card opens the group. */
+function GroupCard({ group, tone }: { group: SpaceSummary; tone: string }) {
+  const { data: details } = useApi(spaceDetailsSchema, `/spaces/${group.id}`);
+  const { data: summary, error } = useApi(summarySchema, `/spaces/${group.id}/summary`);
+  const members = details?.members ?? [];
+  const names = members.map(({ name, isMe }) => (isMe ? bs.common.me : name)).join(', ');
+  return (
+    <Link href={`/grupe/${group.id}`} className={cn('pastel press-card flex h-full min-h-56 flex-col p-5 outline-none focus-visible:ring-3 focus-visible:ring-pale sm:p-6', tone)}>
+      <span className="flex items-start justify-between gap-3">
+        <span className="min-w-0">
+          <span className="line-clamp-2 text-[1.1875rem] leading-6 font-semibold tracking-[-0.01em] wrap-anywhere">{group.name}</span>
+          {group.isOwner && <span className="block pt-0.5 text-[0.9375rem] leading-5 text-muted-foreground">{bs.groups.owner}</span>}
+        </span>
+        <span className="raised grid size-10 shrink-0 place-items-center rounded-full bg-(--raise)">
+          <ChevronRight className="size-5" aria-hidden />
+        </span>
+      </span>
+      <span className="@container mt-auto block pt-7">
+        <span className="block text-[0.9375rem] leading-5 text-muted-foreground">{bs.groups.thisMonth}</span>
+        {summary ? <BigAmount amount={summary.month} fit={44} className="pt-1 leading-none" /> : error ? <span className="block pt-1 leading-7">{bs.groups.noTotal}</span> : <span className="pulse mt-1 block h-10 w-36 rounded-xl bg-muted" />}
+      </span>
+      <span className="flex min-h-9 items-center gap-3 pt-5">
+        <span className="flex shrink-0">
+          {members.slice(0, FACES).map(({ id, name }, index) => (
+            <Avatar key={id} name={name} className={cn('ring-2 ring-(--tone)', index > 0 && '-ml-2.5')} />
           ))}
-        </ul>
-      )}
-      <CreateGroup />
-    </div>
+        </span>
+        {members.length > 0 && (
+          <span className="min-w-0 text-[0.9375rem] leading-5">
+            <span className="block font-medium">{memberCount(members.length)}</span>
+            <span className="line-clamp-1 text-muted-foreground wrap-anywhere">{names}</span>
+          </span>
+        )}
+      </span>
+    </Link>
   );
 }
 
@@ -64,13 +103,13 @@ function CreateGroup() {
   return (
     <form
       noValidate
-      className="flex flex-col gap-4"
+      className="layer flex flex-col gap-4 rounded-[1.75rem] p-5 sm:p-6 md:max-w-xl"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
       }}
     >
-      <h2 className="font-semibold">{bs.groups.newTitle}</h2>
+      <h2 className="text-[1.1875rem] leading-6 font-semibold tracking-[-0.01em]">{bs.groups.newTitle}</h2>
       <Field label={bs.groups.name} problem={problem}>
         {(field) => (
           <Input
@@ -87,7 +126,7 @@ function CreateGroup() {
         )}
       </Field>
       <ErrorMessage error={error} />
-      <Button type="submit" disabled={busy}>
+      <Button type="submit" className="h-13! rounded-full text-base" disabled={busy}>
         {busy ? bs.groups.creating : bs.groups.create}
       </Button>
     </form>

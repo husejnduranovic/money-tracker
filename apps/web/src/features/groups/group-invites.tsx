@@ -2,6 +2,7 @@
 
 import { formatDate, invitesSchema, newInviteSchema, todayInSarajevo } from '@money-tracker/shared';
 import { useState } from 'react';
+import { SectionCard } from '@/components/app/section-card';
 import { CopyLink } from '@/components/copy-link';
 import { ErrorMessage, LoadError, Loading } from '@/components/message';
 import { Button } from '@/components/ui/button';
@@ -33,15 +34,13 @@ export function GroupInvites({ groupId }: { groupId: string }) {
     });
 
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="font-semibold">{bs.groups.invites}</h2>
-      <p className="text-sm text-muted-foreground">{bs.groups.invitesText}</p>
-      <Button disabled={busy} onClick={() => void create()}>
+    <SectionCard title={bs.groups.invites} text={bs.groups.invitesText}>
+      <Button className="h-13! rounded-full text-base" disabled={busy} onClick={() => void create()}>
         {bs.groups.createInvite}
       </Button>
       <ErrorMessage error={error} />
       {shown && (
-        <div className="flex flex-col gap-2 rounded-lg border p-4">
+        <div className="appear flex flex-col gap-2 rounded-2xl bg-(--raise) raised p-4">
           <h3 className="font-semibold">{bs.groups.newInvite}</h3>
           <p className="text-sm">{bs.groups.newInviteText}</p>
           <CopyLink key={shown.id} url={shown.url} label={bs.groups.newInvite} />
@@ -53,12 +52,12 @@ export function GroupInvites({ groupId }: { groupId: string }) {
         <p className="text-sm text-muted-foreground">{bs.groups.noInvites}</p>
       )}
       {data && data.invites.length > 0 && (
-        <ul className="divide-y rounded-lg border">
+        <ul className="-my-1 divide-y divide-sage/10">
           {data.invites.map(({ id, expiresAt }) => {
             const until = formatDate(todayInSarajevo(new Date(expiresAt)));
             return (
-              <li key={id} className="flex items-center justify-between gap-3 px-4 py-2">
-                <span className="text-sm">{bs.groups.inviteUntil(until)}</span>
+              <li key={id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5">
+                <span className="text-[0.9375rem]">{bs.groups.inviteUntil(until)}</span>
                 <Button
                   variant="outline"
                   disabled={busy}
@@ -72,6 +71,6 @@ export function GroupInvites({ groupId }: { groupId: string }) {
           })}
         </ul>
       )}
-    </section>
+    </SectionCard>
   );
 }

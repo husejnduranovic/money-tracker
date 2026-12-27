@@ -1,187 +1,148 @@
 'use client';
 
-import {
-  addMonths,
-  EARLIEST_DATE,
-  formatDate,
-  formatKm,
-  monthOf,
-  summarySchema,
-  todayInSarajevo,
-  type Category,
-  type Expense,
-} from '@money-tracker/shared';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { EARLIEST_DATE, formatKm, monthOf, summarySchema, todayInSarajevo, type Category, type Expense } from '@money-tracker/shared';
+import { useEffect, useState } from 'react';
 import { Km } from '@/components/app/amount';
-import { categoryFilter } from '@/components/app/category-options';
+import { ScreenHeader } from '@/components/app/app-frame';
+import { CategoryBars } from '@/components/app/tiles';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { Field } from '@/components/field';
-import { Empty, LoadError, Loading } from '@/components/message';
-import { Picker } from '@/components/picker';
+import { ErrorMessage, LoadError, Skeleton } from '@/components/message';
 import { Button } from '@/components/ui/button';
-import { useCurrentSpace } from '@/features/session/session';
-import { SpaceSwitcher } from '@/features/session/space-switcher';
+import { spaceName, useCurrentSpace, useMe } from '@/features/session/session';
+import { SpaceList } from '@/features/session/space-list';
+import { useSwitchSpace } from '@/features/session/use-switch-space';
 import { command, failureCode } from '@/lib/api';
 import { refreshSpace, useApi } from '@/lib/use-api';
-import { bs } from '@/text/bs';
-import { CategoryChart } from './category-chart';
+import { useToday } from '@/lib/use-today';
+import { bs, dayLabel, expenseCount } from '@/text/bs';
 import { EditExpense } from './edit-expense';
-import { ExpenseRow } from './expense-row';
+import { editButtonId, ExpenseRow } from './expense-row';
+import { groupByDay, isFound, sumOf } from './list';
+import { CategoryFilter, MonthCard, SearchField } from './month-parts';
 import { useExpenseList } from './use-expense-list';
 
-/** "2026-12" -> "decembar 2026." */
-function monthName(month: string): string {
-  return `${bs.months[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}.`;
-}
-
-function groupByDay(expenses: Expense[]): [string, Expense[]][] {
-  const days = new Map<string, Expense[]>();
-  for (const expense of expenses) {
-    days.set(expense.date, [...(days.get(expense.date) ?? []), expense]);
-  }
-  return [...days];
-}
-
 export function ExpensesScreen() {
+  const { spaces } = useMe();
   const space = useCurrentSpace();
+  const { change: changeSpace, error: switchError } = useSwitchSpace();
   const [month, setMonth] = useState(() => monthOf(todayInSarajevo()));
   const [category, setCategory] = useState<Category | ''>('');
+  const [search, setSearch] = useState('');
+  const summary = useApi(summarySchema, `/spaces/${space.id}/summary?month=${month}`);
+  const selected = summary.data?.selected;
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
-      <h1 className="text-2xl font-bold">{bs.expenses.title}</h1>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <SpaceSwitcher />
-        <Field label={bs.expenses.category}>
-          {(field) => (
-            <Picker {...field} title={bs.expenses.category} value={category || 'all'} options={categoryFilter} onChange={(next) => setCategory(next === 'all' ? '' : next)} />
+    <>
+      <ScreenHeader title={bs.expenses.title} detail={space.type === 'private' ? bs.spaces.privateHint : bs.spaces.groupHint}>
+        <SpaceList spaces={spaces.map((one) => ({ ...one, name: spaceName(one) }))} currentId={space.id} onChange={changeSpace} />
+      </ScreenHeader>
+      <ErrorMessage error={switchError} />
+      <div className="grid grid-cols-1 items-start gap-5 pt-3 lg:grid-cols-[1.45fr_1fr] lg:gap-6">
+        <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-6 lg:order-2">
+          <MonthCard month={month} first={monthOf(EARLIEST_DATE)} last={monthOf(todayInSarajevo())} onChange={setMonth} selected={selected}>
+            {!selected && summary.error !== undefined && <LoadError error={summary.error} retry={() => void summary.mutate()} />}
+          </MonthCard>
+          {/* On a phone the names and amounts of the categories stand on the filters. */}
+          {selected && selected.categories.length > 0 && (
+            <section className="layer hidden rounded-[1.75rem] p-6 lg:block">
+              <h2 className="pb-4 text-[1.1875rem] leading-6 font-semibold tracking-[-0.01em]">{bs.expenses.byCategory}</h2>
+              <CategoryBars categories={selected.categories} total={selected.total} all />
+            </section>
           )}
-        </Field>
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <SearchField value={search} onChange={setSearch} />
+          <CategoryFilter categories={selected?.categories ?? []} chosen={category} onChange={setCategory} />
+          {/* The key closes an open edit form when the space or a filter changes. */}
+          <ExpenseList key={`${space.id} ${month} ${category}`} spaceId={space.id} isGroup={space.type === 'group'} month={month} category={category} search={search} />
+        </div>
       </div>
-      <div className="flex items-center justify-between gap-2">
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={bs.expenses.previousMonth}
-          disabled={month <= monthOf(EARLIEST_DATE)}
-          onClick={() => setMonth(addMonths(month, -1))}
-        >
-          <ChevronLeft aria-hidden />
-        </Button>
-        <p aria-live="polite" className="font-medium">
-          {monthName(month)}
-        </p>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={bs.expenses.nextMonth}
-          disabled={month >= monthOf(todayInSarajevo())}
-          onClick={() => setMonth(addMonths(month, 1))}
-        >
-          <ChevronRight aria-hidden />
-        </Button>
-      </div>
-      <MonthByCategory spaceId={space.id} month={month} />
-      {/* The key closes an open edit form when the space or a filter changes. */}
-      <ExpenseList
-        key={`${space.id} ${month} ${category}`}
-        spaceId={space.id}
-        isGroup={space.type === 'group'}
-        month={month}
-        category={category}
-      />
-    </div>
+    </>
   );
 }
 
-function MonthByCategory({ spaceId, month }: { spaceId: string; month: string }) {
-  const { data, error, mutate } = useApi(summarySchema, `/spaces/${spaceId}/summary?month=${month}`);
-  if (!data) return error ? <LoadError error={error} retry={() => void mutate()} /> : <Loading />;
-  const { selected } = data;
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap justify-between gap-x-3">
-        <h2 className="font-semibold">{bs.expenses.total}</h2>
-        <Km amount={selected.total} className="ml-auto text-right font-semibold" />
-      </div>
-      {selected.categories.length > 0 && (
-        <>
-          <h3 className="text-sm text-muted-foreground">{bs.expenses.byCategory}</h3>
-          <CategoryChart selected={selected} />
-        </>
-      )}
-    </section>
-  );
-}
-
-function ExpenseList({
-  spaceId,
-  isGroup,
-  month,
-  category,
-}: {
-  spaceId: string;
-  isGroup: boolean;
-  month: string;
-  category: Category | '';
-}) {
+function ExpenseList({ spaceId, isGroup, month, category, search }: { spaceId: string; isGroup: boolean; month: string; category: Category | ''; search: string }) {
   const list = useExpenseList(spaceId, month, category);
+  const today = useToday();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<Expense | null>(null);
+  const isSearching = search.trim() !== '';
+
+  // The search looks at the whole month, so the pages that aren't here yet are loaded.
+  const { hasMore, isLoadingMore, loadMore, error } = list;
+  const mustLoad = isSearching && hasMore && !isLoadingMore && error === undefined;
+  useEffect(() => {
+    if (mustLoad) loadMore();
+  }, [mustLoad, loadMore]);
 
   function refresh() {
     list.reload();
     void refreshSpace(spaceId);
   }
 
+  function close(id: string) {
+    setEditingId(null);
+    requestAnimationFrame(() => document.getElementById(editButtonId(id))?.focus());
+  }
+
   async function remove(expense: Expense) {
     try {
       await command(`/expenses/${expense.id}`, 'DELETE');
-    } catch (error) {
-      if (failureCode(error) !== 'not_found') throw error; // already gone is fine
+    } catch (failure) {
+      if (failureCode(failure) !== 'not_found') throw failure; // already gone is fine
     }
+    setEditingId(null);
     refresh();
   }
 
   if (!list.expenses) {
-    return list.error ? <LoadError error={list.error} retry={list.reload} /> : <Loading />;
+    return list.error ? <LoadError error={list.error} retry={list.reload} /> : <div className="layer rounded-[1.5rem] px-4"><Skeleton rows={5} /></div>;
   }
+  const found = isSearching ? list.expenses.filter(({ item }) => isFound(item, search)) : list.expenses;
+  const days = groupByDay(found);
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="font-semibold">{bs.expenses.list}</h2>
+    <section aria-label={bs.expenses.list} className="flex flex-col gap-5">
       {list.error !== undefined && <LoadError error={list.error} retry={list.reload} />}
-      {list.expenses.length === 0 && <Empty>{bs.expenses.empty}</Empty>}
-      {groupByDay(list.expenses).map(([date, expenses]) => (
-        <section key={date}>
-          <h3 className="border-b pb-1 text-sm text-muted-foreground">{formatDate(date)}</h3>
-          <ul className="divide-y">
+      <p role="status" className="px-1 text-[0.9375rem] leading-6 text-foreground/85 empty:hidden">
+        {isSearching && (hasMore ? bs.expenses.searching : found.length > 0 && bs.expenses.found(expenseCount(found.length), formatKm(sumOf(found))))}
+      </p>
+      {found.length === 0 && !(isSearching && hasMore) && (
+        <p className="layer rounded-[1.5rem] px-5 py-10 text-center text-pretty text-muted-foreground">{isSearching ? bs.expenses.notFound(search.trim()) : bs.expenses.empty}</p>
+      )}
+      {days.map(([date, expenses], index) => (
+        <section key={date} aria-label={dayLabel(date, today)}>
+          <h3 className="flex flex-wrap justify-between gap-x-3 px-4 pb-2 text-[0.9375rem] font-medium text-foreground/85 tabular-nums">
+            {dayLabel(date, today)}
+            {/* The last day can go on on the next page, and then its total isn't known yet. */}
+            {!(hasMore && index === days.length - 1) && <Km amount={sumOf(expenses)} className="ml-auto text-right" />}
+          </h3>
+          <ul className="layer divide-y divide-sage/10 rounded-[1.5rem]">
             {expenses.map((expense) => (
               <li key={expense.id}>
                 {editingId === expense.id ? (
                   <EditExpense
                     expense={expense}
-                    onCancel={() => setEditingId(null)}
+                    onCancel={() => close(expense.id)}
+                    onDelete={() => setToDelete(expense)}
                     onDone={() => {
-                      setEditingId(null);
+                      close(expense.id);
                       refresh();
                     }}
                   />
+                ) : expense.canEdit ? (
+                  <ExpenseRow expense={expense} showAuthor={isGroup} onEdit={() => setEditingId(expense.id)} />
                 ) : (
-                  <ExpenseRow
-                    expense={expense}
-                    showAuthor={isGroup}
-                    onEdit={() => setEditingId(expense.id)}
-                    onDelete={() => setToDelete(expense)}
-                  />
+                  <div className="px-4">
+                    <ExpenseRow expense={expense} showAuthor={isGroup} />
+                  </div>
                 )}
               </li>
             ))}
           </ul>
         </section>
       ))}
-      {list.hasMore && (
-        <Button variant="outline" disabled={list.isLoadingMore} onClick={list.loadMore}>
-          {list.isLoadingMore ? bs.common.loading : bs.expenses.more}
+      {hasMore && !isSearching && (
+        <Button variant="outline" className="rounded-full" disabled={isLoadingMore} onClick={loadMore}>
+          {isLoadingMore ? bs.common.loading : bs.expenses.more}
         </Button>
       )}
       <ConfirmDialog

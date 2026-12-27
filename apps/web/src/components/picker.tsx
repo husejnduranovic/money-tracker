@@ -48,7 +48,7 @@ export function Picker<Value extends string>({
         aria-label={chip ? `${title}: ${chosen?.label ?? bs.common.choose}` : undefined}
         className={cn(
           'flex h-control min-w-0 cursor-pointer items-center gap-2.5 text-left text-base outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20',
-          chip ? 'raised press max-w-44 rounded-full bg-secondary pr-3.5 pl-4 font-medium sm:max-w-72' : 'w-full rounded-lg border border-input bg-field px-3 hover:border-ring/60 focus-visible:border-ring',
+          chip ? 'raised press max-w-44 rounded-full bg-secondary pr-3.5 pl-4 font-medium sm:max-w-72' : 'w-full rounded-lg border border-input bg-field sunken px-3 hover:border-ring/60 focus-visible:border-ring',
           className,
         )}
       >

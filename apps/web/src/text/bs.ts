@@ -166,7 +166,6 @@ export const bs = {
     calendar: 'Kalendar',
     editTitle: 'Uredi trošak',
     editLabel: (item: string) => `Uredi: ${item}`,
-    deleteLabel: (item: string) => `Obriši: ${item}`,
     deleteTitle: 'Obrisati trošak?',
     deleteText: (item: string, amount: string) => `${item}, ${amount}. Ovo se ne može vratiti.`,
     entered: (amount: string) => `uneseno ${amount}`,
@@ -176,6 +175,12 @@ export const bs = {
     byCategory: 'Po kategorijama',
     total: 'Ukupno',
     list: 'Lista',
+    search: 'Traži po nazivu',
+    clearSearch: 'Obriši pretragu',
+    searching: 'Tražim u cijelom mjesecu…',
+    found: (count: string, amount: string) => `Pronađeno: ${count}, ${amount}`,
+    notFound: (text: string) => `Ovaj mjesec nema troška „${text}”.`,
+    allShort: 'Sve',
     empty: 'Nema troškova za ovaj izbor.',
     more: 'Prikaži još',
     problems: {
@@ -251,8 +256,10 @@ export const bs = {
     revoke: 'Poništi',
     revokeLabel: (date: string) => `Poništi poziv koji važi do ${date}`,
     settings: 'Postavke grupe',
+    leaveOrDelete: 'Napuštanje i brisanje',
+    thisMonth: 'Ovaj mjesec',
+    noTotal: 'Iznos se nije učitao.',
     rename: 'Promijeni ime',
-    renamed: 'Ime je promijenjeno.',
     leave: 'Napusti grupu',
     leaving: 'Napuštam…',
     leaveTitle: 'Napustiti grupu?',
@@ -269,7 +276,7 @@ export const bs = {
   invite: {
     title: 'Poziv u grupu',
     login: 'Imaš poziv u grupu. Prijavi se da vidiš u koju.',
-    text: (owner: string, group: string) => `${owner} te poziva u grupu „${group}”.`,
+    from: (owner: string) => `${owner} te poziva u grupu`,
     visible: 'Članovi vide sve troškove u grupi. Tvoji privatni troškovi ostaju vidljivi samo tebi.',
     accept: 'Uđi u grupu',
     accepting: 'Ulazim…',
@@ -293,6 +300,7 @@ export const bs = {
   },
   profile: {
     title: 'Profil',
+    account: 'Prijava',
     export: 'Izvoz podataka',
     exportText: 'CSV datoteka s tvojim privatnim troškovima i tvojim troškovima iz grupa.',
     exportButton: 'Preuzmi CSV',
@@ -317,6 +325,14 @@ export function expenseCount(count: number): string {
   const teen = count % 100 >= 11 && count % 100 <= 14;
   if (last === 1 && !teen) return `${count} trošak`;
   return `${count} ${last >= 2 && last <= 4 && !teen ? 'troška' : 'troškova'}`;
+}
+
+/** "1 član", "3 člana", "5 članova" */
+export function memberCount(count: number): string {
+  const last = count % 10;
+  const teen = count % 100 >= 11 && count % 100 <= 14;
+  if (last === 1 && !teen) return `${count} član`;
+  return `${count} ${last >= 2 && last <= 4 && !teen ? 'člana' : 'članova'}`;
 }
 
 /** "Danas", "Jučer", or "24.12.2026." */

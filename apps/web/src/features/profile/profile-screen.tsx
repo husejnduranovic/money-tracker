@@ -1,6 +1,10 @@
 'use client';
 
+import { Download, LogOut } from 'lucide-react';
 import { useState } from 'react';
+import { ScreenHeader } from '@/components/app/app-frame';
+import { Avatar } from '@/components/app/avatar';
+import { LastSection, SectionCard } from '@/components/app/section-card';
 import { LinkButton } from '@/components/link-button';
 import { ErrorMessage } from '@/components/message';
 import { Button } from '@/components/ui/button';
@@ -24,46 +28,47 @@ export function ProfileScreen() {
     });
 
   return (
-    <div className="flex max-w-md flex-col gap-8">
-      <h1 className="text-2xl font-bold">{bs.profile.title}</h1>
-      <section className="flex flex-col gap-3">
-        <div>
-          <p className="font-medium wrap-anywhere">{me.name}</p>
-          <p className="text-muted-foreground wrap-anywhere">{me.email}</p>
-        </div>
-        <ErrorMessage error={error} />
-        <Button variant="outline" disabled={busy} onClick={() => void logout()}>
-          {bs.session.logout}
-        </Button>
-      </section>
-      <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">{bs.profile.export}</h2>
-        <p className="text-sm text-muted-foreground">{bs.profile.exportText}</p>
-        <ExportLink />
-      </section>
-      {me.canMarkWrong && (
-        <section className="flex flex-col gap-3">
-          <h2 className="font-semibold">{bs.wrong.title}</h2>
-          <WrongList />
+    <div className="mx-auto max-w-[640px]">
+      <ScreenHeader title={bs.profile.title} />
+      <div className="flex flex-col gap-4 pt-3">
+        <section aria-label={bs.profile.account} className="pastel flex flex-col gap-5 bg-pastel-mint p-5 sm:p-6">
+          <div className="flex items-center gap-4">
+            <Avatar name={me.name} size="lg" />
+            <div className="min-w-0">
+              <p className="text-xl leading-7 font-semibold tracking-[-0.01em] wrap-anywhere">{me.name}</p>
+              <p className="text-[0.9375rem] leading-6 text-muted-foreground wrap-anywhere">{me.email}</p>
+            </div>
+          </div>
+          <ErrorMessage error={error} />
+          <Button variant="outline" className="rounded-full" disabled={busy} onClick={() => void logout()}>
+            <LogOut aria-hidden /> {bs.session.logout}
+          </Button>
         </section>
-      )}
-      <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">{bs.profile.delete}</h2>
-        <p className="text-sm text-muted-foreground">{bs.profile.deleteText}</p>
-        <Button variant="destructive" onClick={() => setDeleting(true)}>
-          {bs.profile.deleteButton}
-        </Button>
-        <DeleteAccount open={deleting} onClose={() => setDeleting(false)}>
+        <SectionCard title={bs.profile.export} text={bs.profile.exportText}>
           <ExportLink />
-        </DeleteAccount>
-      </section>
+        </SectionCard>
+        {me.canMarkWrong && (
+          <SectionCard title={bs.wrong.title} text={bs.wrong.text}>
+            <WrongList />
+          </SectionCard>
+        )}
+        <LastSection title={bs.profile.delete} text={bs.profile.deleteText}>
+          <Button variant="destructive" onClick={() => setDeleting(true)}>
+            {bs.profile.deleteButton}
+          </Button>
+          <DeleteAccount open={deleting} onClose={() => setDeleting(false)}>
+            <ExportLink />
+          </DeleteAccount>
+        </LastSection>
+      </div>
     </div>
   );
 }
 
 function ExportLink() {
   return (
-    <LinkButton external href="/api/me/export.csv" download variant="outline">
+    <LinkButton external href="/api/me/export.csv" download variant="outline" className="rounded-full sm:self-start">
+      <Download aria-hidden />
       {bs.profile.exportButton}
     </LinkButton>
   );

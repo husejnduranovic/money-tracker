@@ -14,8 +14,7 @@ export function AppNavigation({ children }: { children: ReactNode }) {
   const current = PAGES.find((page) => (page === 'home' ? pathname === '/' : pathname.startsWith(LINKS[page])));
   return (
     <AppFrame current={current} pages={PAGES} links={LINKS}>
-      {/* Početna and "Dodaj trošak" have a ScreenHeader. The other screens get theirs with their own design. */}
-      <div className={current === 'home' || current === 'add' ? '' : 'pt-5 lg:pt-8'}>{children}</div>
+      {children}
     </AppFrame>
   );
 }

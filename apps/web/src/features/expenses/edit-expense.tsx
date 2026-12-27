@@ -14,10 +14,13 @@ import { ExpenseFields } from './expense-fields';
 export function EditExpense({
   expense,
   onDone,
+  onDelete,
   onCancel,
 }: {
   expense: Expense;
   onDone: () => void;
+  /** Asks first. */
+  onDelete: () => void;
   onCancel: () => void;
 }) {
   const [draft, setDraft] = useState(() => draftOf(expense));
@@ -38,7 +41,7 @@ export function EditExpense({
     <form
       noValidate
       aria-label={bs.expenses.editTitle}
-      className="flex flex-col gap-4 rounded-lg border p-4"
+      className="flex flex-col gap-4 p-4 sm:p-5"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
@@ -50,12 +53,15 @@ export function EditExpense({
         onChange={(change) => setDraft((old) => ({ ...old, ...change }))}
       />
       <ErrorMessage error={error} />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={busy}>
           {busy ? bs.common.saving : bs.common.save}
         </Button>
         <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
           {bs.common.cancel}
+        </Button>
+        <Button type="button" variant="destructive" className="ml-auto" disabled={busy} onClick={onDelete}>
+          {bs.common.delete}
         </Button>
       </div>
     </form>

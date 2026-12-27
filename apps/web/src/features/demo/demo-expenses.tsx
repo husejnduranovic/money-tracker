@@ -1,16 +1,15 @@
 'use client';
 
-import { addMonths, formatKm, type Category } from '@money-tracker/shared';
-import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
+import { formatKm, type Category } from '@money-tracker/shared';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { BigAmount, Km, percentOf } from '@/components/app/amount';
-import { categoryFilter } from '@/components/app/category-options';
-import { Row, SplitBar } from '@/components/app/rows';
-import { Field } from '@/components/field';
-import { Picker } from '@/components/picker';
+import { Km } from '@/components/app/amount';
+import { Row } from '@/components/app/rows';
+import { CategoryBars } from '@/components/app/tiles';
 import { Button } from '@/components/ui/button';
 import { amountToDraft, DemoEdit } from './demo-edit';
-import { bs, dayLabel, expenseCount, site } from '@/text/bs';
+import { CategoryFilter, MonthCard } from '@/features/expenses/month-parts';
+import { bs, dayLabel, site } from '@/text/bs';
 import { inMonth, sum, TODAY, totalsByCategory, type DemoExpense } from './data';
 import { DemoFrame } from './demo-frame';
 import { useDemo } from './demo-provider';
@@ -67,38 +66,18 @@ export function DemoExpenses() {
   return (
     <DemoFrame current="expenses" title={bs.expenses.title}>
       <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[1.5fr_1fr]">
-        <section aria-label={bs.expenses.total} className="layer rounded-[1.75rem] p-5 md:sticky md:top-20 md:order-2">
-          <div className="flex items-center justify-between pb-4">
-            <Button variant="secondary" size="icon" className="rounded-full" aria-label={bs.expenses.previousMonth} disabled={month === FIRST} onClick={() => show(() => setMonth(addMonths(month, -1)))}>
-              <ChevronLeft className="size-5" aria-hidden />
-            </Button>
-            <h2 aria-live="polite" className="text-[1.0625rem] font-semibold">
-              {bs.months[Number(month.slice(5)) - 1]} {month.slice(0, 4)}.
-            </h2>
-            <Button variant="secondary" size="icon" className="rounded-full" aria-label={bs.expenses.nextMonth} disabled={month === LAST} onClick={() => show(() => setMonth(addMonths(month, 1)))}>
-              <ChevronRight className="size-5" aria-hidden />
-            </Button>
-          </div>
-          <div className="@container">
-            <p className="text-sm text-muted-foreground">{bs.expenses.total}</p>
-            <BigAmount amount={total} fit={44} />
-          </div>
-          <SplitBar parts={categories} className="mt-4 mb-2" />
-          <ul className="hidden md:block">
-            {categories.map(({ category: one, amount, count }) => (
-              <li key={one}>
-                <Row small category={one} title={bs.categories[one]} detail={expenseCount(count)} amount={amount} share={percentOf(amount, total)} />
-              </li>
-            ))}
-          </ul>
-        </section>
+        <div className="flex min-w-0 flex-col gap-5 md:sticky md:top-20 md:order-2">
+          <MonthCard month={month} first={FIRST} last={LAST} onChange={(next) => show(() => setMonth(next))} selected={{ total, categories }} />
+          <section className="layer hidden rounded-[1.75rem] p-6 md:block">
+            <h2 className="pb-4 text-[1.1875rem] leading-6 font-semibold tracking-[-0.01em]">{bs.expenses.byCategory}</h2>
+            <CategoryBars categories={categories} total={total} all />
+          </section>
+        </div>
 
         <div className="min-w-0">
-          <Field label={bs.expenses.category} className="pb-5">
-            {(field) => (
-              <Picker {...field} title={bs.expenses.category} value={category || 'all'} options={categoryFilter} onChange={(next) => show(() => setCategory(next === 'all' ? '' : next))} />
-            )}
-          </Field>
+          <div className="pb-4">
+            <CategoryFilter categories={categories} chosen={category} onChange={(next) => show(() => setCategory(next))} />
+          </div>
           <div role="status" className="not-empty:mb-5">
             {/* After "Kreni ispočetka" there is nothing to put back. */}
             {note && changed && (

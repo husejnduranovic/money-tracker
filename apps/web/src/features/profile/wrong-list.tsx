@@ -22,14 +22,13 @@ export function WrongList() {
   };
   return (
     <>
-      <p className="text-[0.9375rem] leading-6 text-muted-foreground">{bs.wrong.text}</p>
       <p className="font-medium">{bs.wrong.count(list.length)}</p>
       {list.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={download}>
+          <Button variant="outline" className="rounded-full" onClick={download}>
             {bs.wrong.download}
           </Button>
-          <Button variant="ghost" onClick={() => setDeleting(true)}>
+          <Button variant="ghost" className="rounded-full" onClick={() => setDeleting(true)}>
             {bs.wrong.delete}
           </Button>
         </div>

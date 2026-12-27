@@ -10,7 +10,6 @@
     --color-light: var(--light);
     --color-field: var(--field);
     --color-scrim: var(--scrim);
-    --shadow-front: var(--front);
     --color-moss: var(--moss);
     --color-teal: var(--teal);
     --color-warm: var(--warm);
@@ -96,25 +95,25 @@
 
     --background: var(--ink);
     --foreground: #f1f5ec;
-    --card: #131a16;
+    --card: #1a2620;
     --card-foreground: #f1f5ec;
-    --popover: #17201b;
+    --popover: #22312a;
     --popover-foreground: #f1f5ec;
     --primary: var(--mint);
     --primary-foreground: #06120b;
-    --secondary: rgb(191 197 164 / 12%);
+    --secondary: var(--raise);
     --secondary-foreground: #f1f5ec;
-    --muted: #1d2620;
-    --muted-foreground: #a5ad97;
-    --accent: #1d2620;
+    --muted: #2a3a32;
+    --muted-foreground: #b1b9a4;
+    --accent: #2a3a32;
     --accent-foreground: #f1f5ec;
     --destructive: #f29a92;
-    --border: rgb(191 197 164 / 14%);
+    --border: rgb(191 197 164 / 17%);
     --input: rgb(191 197 164 / 20%);
     --ring: var(--pale);
     --radius: 0.75rem;
 
-    --rail: #0c120f; /* the side navigation and the window in pictures */
+    --rail: #0b1512; /* the side navigation and the window in pictures */
     --chosen: #14241c; /* something selected, or a message that something worked */
     --lifted: 0 40px 80px -25px rgb(0 0 0 / 92%); /* the shadow of a window or a phone in a picture */
     --paper: #e9ecdf; /* a receipt in a picture */
@@ -130,27 +129,39 @@
     --pastel-green: #d8efc0;
     --pastel-sand: #ebe1c4;
     --light: #f1f5ec; /* an icon on a dark circle, also on a pastel card, where "foreground" is dark */
-    --front: 0 -14px 30px -18px rgb(0 0 0 / 55%); /* the front card on the ones behind it */
 
     /*
-     * Depth. The page is the darkest, a card is lighter, a button on it lighter still. Each layer has a thin light
-     * edge at the top, as if the light came from above, and a wide soft shadow. Fields are the other way round: a
-     * little darker than what they lie in.
+     * Depth, in three levels: the page, a card, and what is raised above the card. Light falls from the top left, so
+     * each level is clearly lighter than the one behind it, has a bright thin edge at the top and a wide soft shadow.
+     * Fields and the tracks of rings are the other way round: they are sunken, darker, with the shadow inside.
      */
-    --edge: rgb(241 245 236 / 9%);
-    --edge-strong: rgb(241 245 236 / 16%);
-    --shine: rgb(255 255 255 / 20%);
-    --field: rgb(4 7 6 / 38%);
-    --shade: 0 28px 56px -30px rgb(0 0 0 / 90%);
-    --shade-button: 0 10px 20px -12px rgb(0 0 0 / 75%);
-    --scrim: rgb(3 6 5 / 68%); /* over the page while a panel or a question is open */
+    --card-top: #26362f;
+    --card-end: #1a2620;
+    --raise: #34473e; /* a button or a chip on a card */
+    --under-button: rgb(106 216 157 / 38%);
+    --edge: rgb(241 245 236 / 15%);
+    --edge-strong: rgb(241 245 236 / 26%);
+    --shine: rgb(255 255 255 / 34%);
+    --field: rgb(3 8 6 / 46%);
+    --sunken: inset 0 2px 6px rgb(0 0 0 / 50%), inset 0 -1px 0 rgb(241 245 236 / 10%);
+    --shade: 0 2px 5px rgb(0 0 0 / 28%), 0 34px 60px -22px rgb(0 0 0 / 82%);
+    --shade-button: 0 1px 2px rgb(0 0 0 / 40%), 0 12px 22px -8px rgb(0 0 0 / 65%);
+    --scrim: rgb(2 6 5 / 66%); /* over the page while a panel or a question is open */
 
-    /* Behind the top of an app screen. */
+    /* The light of an app screen: teal and green, falling from the top and fading into near-black. */
+    --page-light:
+        radial-gradient(78% 52% at 14% -6%, rgb(35 122 138 / 78%), transparent 72%),
+        radial-gradient(74% 50% at 82% -10%, rgb(70 152 98 / 66%), transparent 72%),
+        radial-gradient(120% 40% at 50% 0%, rgb(26 93 107 / 34%), transparent),
+        linear-gradient(180deg, #14302b 0%, #0e201b 36%, #091210 68%, #060a08 100%);
+
+    /* Behind the top of a public page. */
     --glow:
         radial-gradient(75% 330px at 12% -30px, rgb(26 93 107 / 95%), transparent),
         radial-gradient(80% 360px at 70% -60px, rgb(66 133 88 / 85%), transparent),
         radial-gradient(50% 260px at 105% 40px, rgb(95 84 48 / 80%), transparent);
-    --track: rgb(191 197 164 / 16%);
+    --track: rgb(2 7 5 / 62%); /* sunken, so darker than the card */
+    --track-rim: rgb(241 245 236 / 13%);
 
     /* One colour per category, everywhere. Checked for colour blindness; always shown with an icon or a name. */
     --category-food: #6ad89d;
@@ -166,17 +177,22 @@
 
 /* A card on the page. */
 @utility layer {
-    background-image: linear-gradient(180deg, #1a231e, #131a16 60%);
+    background: linear-gradient(168deg, var(--card-top), var(--card-end) 58%);
     box-shadow: inset 0 1px 0 var(--edge), var(--shade);
 }
 /* A button or a chip on a card or on the page. Its colour comes from bg-secondary and similar. */
 @utility raised {
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 9%), transparent 70%);
     box-shadow: inset 0 1px 0 var(--edge-strong), var(--shade-button);
 }
 /* The most important button. "enabled:main-button" works too, so it is a utility. */
 @utility main-button {
     background-image: linear-gradient(180deg, var(--shine), transparent 62%);
-    box-shadow: inset 0 1px 0 var(--shine), var(--shade-button);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 55%), inset 0 -2px 3px rgb(0 0 0 / 14%), var(--shade-button), 0 10px 24px -10px var(--under-button);
+}
+/* Sunken into what is behind it: the large text field, a track, a search field. */
+@utility sunken {
+    box-shadow: var(--sunken);
 }
 
 @layer components {
@@ -207,7 +223,7 @@
         --muted-foreground: #38473e;
         --primary: #0e1813;
         --primary-foreground: #dff7d6;
-        --secondary: rgb(14 24 19 / 9%);
+        --secondary: var(--raise);
         --secondary-foreground: #0e1813;
         --muted: rgb(14 24 19 / 9%);
         --accent: rgb(14 24 19 / 9%);
@@ -216,25 +232,47 @@
         --border: rgb(14 24 19 / 14%);
         --input: rgb(14 24 19 / 55%);
         --ring: #0e1813;
-        --track: rgb(14 24 19 / 16%);
+        --track: rgb(14 24 19 / 20%);
+        --track-rim: rgb(255 255 255 / 55%);
         --note: #fff3c9;
         --note-line: #8a6a12;
         --note-text: #553f04;
-        --edge: rgb(255 255 255 / 45%);
-        --edge-strong: rgb(255 255 255 / 45%);
-        --shine: rgb(255 255 255 / 9%);
-        --field: rgb(255 255 255 / 62%);
-        --shade-button: 0 8px 18px -14px rgb(14 24 19 / 60%);
+        --raise: rgb(255 255 255 / 58%);
+        --edge: rgb(255 255 255 / 75%);
+        --edge-strong: rgb(255 255 255 / 90%);
+        --shine: rgb(255 255 255 / 20%);
+        --field: rgb(255 255 255 / 66%);
+        --sunken: inset 0 1px 4px rgb(14 24 19 / 24%), inset 0 -1px 0 rgb(255 255 255 / 60%);
+        --shade-button: 0 1px 2px rgb(14 24 19 / 20%), 0 12px 20px -10px rgb(14 24 19 / 45%);
+        --under-button: rgb(14 24 19 / 50%);
         color: var(--foreground);
         border-radius: 1.75rem;
-        /* A very gentle light from above, on the flat colour of the card. */
-        background-image: linear-gradient(172deg, rgb(255 255 255 / 24%), transparent 46%, rgb(14 24 19 / 5%));
-        box-shadow: inset 0 1px 0 rgb(255 255 255 / 60%), var(--shade);
+        /* Light from the top left on the colour of the card, darker towards the bottom right. The shadow has the same colour. */
+        background-image:
+            linear-gradient(var(--dim, transparent), var(--dim, transparent)),
+            radial-gradient(95% 110% at 0% 0%, rgb(255 255 255 / 58%), transparent 62%),
+            linear-gradient(155deg, transparent 45%, color-mix(in oklab, var(--tone) 72%, #0e3a2c) 135%);
+        box-shadow:
+            var(--on-others, 0 0 transparent),
+            inset 0 1.5px 0 rgb(255 255 255 / 90%),
+            inset 1px 0 0 rgb(255 255 255 / 34%),
+            0 2px 5px rgb(0 0 0 / 28%),
+            0 30px 52px -20px color-mix(in oklab, var(--tone) 34%, transparent),
+            0 34px 60px -24px rgb(0 0 0 / 70%);
     }
+    /* A card in a stack also casts a shadow up, on the ones behind it. */
+    .in-stack { --on-others: 0 -2px 6px rgb(3 12 9 / 30%), 0 -18px 34px -6px rgb(3 12 9 / 62%); }
+    /* The cards behind the front one: the same colour, further from the light. */
+    .in-stack[data-back='1'] { --dim: rgb(4 42 36 / 24%); }
+    .in-stack[data-back='2'] { --dim: rgb(4 42 36 / 44%); --foreground: #06100c; }
+    .bg-pastel-mint { --tone: var(--pastel-mint); }
+    .bg-pastel-teal { --tone: var(--pastel-teal); }
+    .bg-pastel-sand { --tone: var(--pastel-sand); }
+    .bg-pastel-green { --tone: var(--pastel-green); }
     /* What lies above everything: a menu, the calendar, a question. */
     .floating {
-        background: linear-gradient(180deg, #202a24, #17201b 40%);
-        box-shadow: inset 0 1px 0 var(--edge-strong), 0 0 0 1px rgb(191 197 164 / 10%), 0 32px 70px -20px rgb(0 0 0 / 95%);
+        background: linear-gradient(168deg, #33453c, #22312a 55%);
+        box-shadow: inset 0 1px 0 var(--edge-strong), 0 0 0 1px rgb(191 197 164 / 12%), 0 8px 18px rgb(0 0 0 / 35%), 0 44px 90px -18px rgb(0 0 0 / 95%);
     }
 
     /*
@@ -250,28 +288,48 @@
         outline: none;
         border-radius: 1.25rem;
         color: var(--popover-foreground);
-        background: linear-gradient(180deg, #202a24, #17201b 40%);
-        box-shadow: inset 0 1px 0 var(--edge-strong), 0 0 0 1px rgb(191 197 164 / 10%), 0 32px 70px -20px rgb(0 0 0 / 95%);
+        background: linear-gradient(168deg, #33453c, #22312a 55%);
+        box-shadow: inset 0 1px 0 var(--edge-strong), 0 0 0 1px rgb(191 197 164 / 12%), 0 8px 18px rgb(0 0 0 / 35%), 0 44px 90px -18px rgb(0 0 0 / 95%);
     }
+    .sheet-backdrop { background: rgb(2 6 5 / 46%); }
     @media (width < 40rem) {
         .sheet-place { position: fixed !important; inset: auto 0 0 !important; width: auto !important; transform: none !important; }
         .sheet-backdrop { background: var(--scrim); }
         .sheet { max-height: 82dvh; border-radius: 1.75rem 1.75rem 0 0; padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
     }
 
-    /* Soft glass: a light edge at the top and light inside. Without backdrop-filter, which is slow on phones. */
-    .glass {
-        border: 1px solid rgb(191 197 164 / 22%);
+    /* The large text field: slightly sunken into the page. */
+    .well {
+        border: 1px solid rgb(191 197 164 / 16%);
         border-radius: 1.75rem;
-        background:
-            radial-gradient(70% 90% at 12% 0%, rgb(106 216 157 / 13%), transparent),
-            radial-gradient(60% 90% at 100% 100%, rgb(26 93 107 / 32%), transparent),
-            linear-gradient(180deg, rgb(191 197 164 / 13%), rgb(191 197 164 / 5%)),
-            var(--card);
+        background: linear-gradient(180deg, rgb(2 7 5 / 74%), rgb(6 15 12 / 58%));
         box-shadow:
-            inset 0 1px 0 rgb(241 245 236 / 16%),
-            var(--shade);
+            inset 0 4px 14px rgb(0 0 0 / 55%),
+            inset 0 -1px 0 rgb(241 245 236 / 12%),
+            0 1px 0 rgb(241 245 236 / 12%);
     }
+
+    /* The page of the app, behind everything. It stays while the page scrolls, in a layer of its own, so it is cheap. */
+    .page-light {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: var(--page-light);
+        transform: translateZ(0);
+    }
+    /* The bar at the bottom floats above the page. The only blur in the app, on a small area. */
+    .bar {
+        border-radius: 1.75rem;
+        background: linear-gradient(180deg, rgb(50 70 61 / 92%), rgb(27 40 34 / 94%));
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+        box-shadow: inset 0 1px 0 var(--edge-strong), 0 0 0 1px rgb(191 197 164 / 9%), 0 6px 14px rgb(0 0 0 / 35%), 0 26px 50px -8px rgb(0 0 0 / 85%);
+    }
+
+    /* While a panel, a menu or a question is open, the page is darker and stands a little further back. */
+    .stage { transform-origin: var(--from, 50% 50vh); }
+    html:has(.sheet-backdrop:not([data-ending-style]), [data-slot='alert-dialog-overlay']:not([data-ending-style])) .stage { transform: scale(var(--back, 0.955)); }
+    @media (width >= 40rem) { .stage { --back: 0.985; } }
 
     /* The glow: a coloured ring, sharp on the inside and soft on the outside. No blur filter, so it is cheap on phones. */
     .glow-ring {
@@ -341,12 +399,16 @@
     .appear { animation: appear 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) var(--wait, 0s) both; }
     .arrive { animation: arrive 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) var(--wait, 0s) both; }
     .pulse { animation: pulse 1.6s ease-in-out infinite; }
-    /* The front card after switching spaces, and the parts of the message after saving. */
-    .come-forward { animation: come-forward 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    /* What is written on the front card after switching spaces, and the parts of the message after saving. */
+    .fade-in { animation: fade-in 0.32s ease-out 0.06s both; }
     .settle { animation: settle 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
     /* A button gives in a little under the finger. */
     .press { transition: transform 0.14s ease-out, filter 0.14s, background-color 0.14s, border-color 0.14s; }
-    .press:active:not(:disabled, [aria-disabled='true']) { transform: scale(0.965); }
+    .press:active:not(:disabled, [aria-disabled='true']) { transform: scale(0.95); filter: brightness(0.93); }
+    /* A whole card that can be pressed moves less, because it is large. */
+    .press-card { transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.18s; }
+    .press-card:active { transform: scale(0.982); filter: brightness(0.94); }
+    .stage { transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
     /* The menu grows out of its field, the panel on a phone comes up from the bottom. */
     .sheet { transition: transform 0.16s ease-out, opacity 0.16s ease-out; transform-origin: var(--transform-origin); }
     .sheet[data-starting-style], .sheet[data-ending-style] { opacity: 0; transform: scale(0.97); }
@@ -381,7 +443,7 @@
 @keyframes arrive { from { opacity: 0; grid-template-rows: 0fr; } to { opacity: 1; grid-template-rows: 1fr; } }
 @keyframes press-once { 50% { transform: scale(0.95); filter: brightness(1.25); } }
 @keyframes pulse { 50% { opacity: 0.45; } }
-@keyframes come-forward { from { opacity: 0.4; transform: translateY(-28px) scale(0.965); } }
+@keyframes fade-in { from { opacity: 0; } }
 @keyframes settle { from { opacity: 0; transform: scale(0.6); } }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes reveal { from { opacity: 0.15; transform: translateY(28px); } }
@@ -403,6 +465,6 @@
     }
   /* The focused button never ends up behind the bar at the bottom or the note of the demo at the top. */
   html:has(.bottom-bar) {
-    scroll-padding-block: 4.5rem 7rem;
+    scroll-padding-block: 4.5rem 8.5rem;
     }
 }

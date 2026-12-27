@@ -20,7 +20,7 @@ export function LoginButton({ returnTo }: { returnTo?: string }) {
   return (
     <div className="flex flex-col gap-4">
       {inApp && (
-        <section className="flex flex-col gap-3 rounded-lg border p-4">
+        <section className="flex flex-col gap-3 rounded-2xl border p-4">
           <h2 className="font-semibold">{bs.session.inApp.title}</h2>
           <p className="text-sm">{bs.session.inApp[inApp]}</p>
           <CopyLink url={window.location.href} label={bs.session.inApp.title} />
@@ -31,6 +31,7 @@ export function LoginButton({ returnTo }: { returnTo?: string }) {
         external
         href={`/api/auth/google${query}`}
         variant={inApp ? 'outline' : 'default'}
+        className="h-14! rounded-full text-[1.0625rem]"
       >
         {bs.session.login}
       </LinkButton>

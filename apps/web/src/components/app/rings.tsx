@@ -1,5 +1,5 @@
 import type { Category } from '@money-tracker/shared';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { categoryColor } from './category-icon';
 
 const VIEW = 264;
@@ -10,16 +10,47 @@ interface Arc {
   length: number;
 }
 
-function Ring({ label, rotate, size, stroke, arcs, children }: { label: string; rotate: number; size: number; stroke: number; arcs: (circle: number) => Arc[]; children?: ReactNode }) {
-  const r = (VIEW - stroke) / 2;
+/**
+ * The track is sunken: darker than its card, with the light caught on its lower edge. The coloured part lies in it like
+ * a raised cord: a soft shadow under it, light along its upper side, and a glow at its end.
+ */
+function Ring({ label, rotate, size, stroke, open = 1, arcs, glow, children }: { label: string; rotate: number; size: number; stroke: number; /** How much of the circle the track goes around. */ open?: number; arcs: (circle: number) => Arc[]; /** The arc whose end glows. */ glow?: number; children?: ReactNode }) {
+  const id = useId();
+  const edge = Math.max(3, stroke * 0.28); // how much wider the track is, on each side
+  const r = VIEW / 2 - stroke / 2 - edge;
   const circle = 2 * Math.PI * r;
+  const middle = VIEW / 2;
+  const parts = arcs(circle);
+  const round = (width: number, color: string, from: number, length: number, key?: string | number, more?: object) => (
+    <circle key={key} cx={middle} cy={middle} r={r} strokeWidth={width} style={{ stroke: color }} strokeDasharray={`${length} ${circle}`} strokeDashoffset={-from} {...more} />
+  );
+  const shining = glow === undefined ? undefined : parts[glow];
+  const turn = `rotate(${rotate} ${middle} ${middle})`;
+  const angle = shining ? (shining.from + shining.length) / r : 0;
+  const end = { x: middle + r * Math.cos(angle), y: middle + r * Math.sin(angle) };
+  const whole = circle * open;
   return (
     <div className="relative mx-auto shrink-0" style={{ width: size, height: size }}>
-      <svg viewBox={`0 0 ${VIEW} ${VIEW}`} role="img" aria-label={label} fill="none" strokeWidth={stroke} strokeLinecap="round">
-        <g transform={`rotate(${rotate} ${VIEW / 2} ${VIEW / 2})`}>
-          {arcs(circle).map(({ color, from, length }, index) => (
-            <circle key={index} cx={VIEW / 2} cy={VIEW / 2} r={r} style={{ stroke: color }} strokeDasharray={`${length} ${circle}`} strokeDashoffset={-from} />
-          ))}
+      <svg viewBox={`0 0 ${VIEW} ${VIEW}`} role="img" aria-label={label} fill="none" strokeLinecap="round" className="overflow-visible">
+        <defs>
+          <radialGradient id={`${id}-glow`}>
+            <stop offset="0" stopColor={shining?.color} stopOpacity="0.75" />
+            <stop offset="0.45" stopColor={shining?.color} stopOpacity="0.28" />
+            <stop offset="1" stopColor={shining?.color} stopOpacity="0" />
+          </radialGradient>
+          <filter id={`${id}-under`} x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy={stroke * 0.22} stdDeviation={stroke * 0.2} floodColor="#000" floodOpacity="0.55" />
+          </filter>
+        </defs>
+        {/* The light on the lower edge of the track stands outside the turned group, because light doesn't turn. */}
+        <g transform={`translate(0 ${edge * 0.45}) ${turn}`}>{round(stroke + edge * 2, 'var(--track-rim)', 0, whole)}</g>
+        <g transform={turn}>{round(stroke + edge * 2, 'var(--ring-track, #050b09)', 0, whole)}</g>
+        {shining && <circle cx={end.x} cy={end.y} r={stroke * 2.1} fill={`url(#${id}-glow)`} transform={turn} />}
+        <g filter={`url(#${id}-under)`}>
+          <g transform={turn}>{parts.map(({ color, from, length }, index) => round(stroke, color, from, length, index))}</g>
+        </g>
+        <g transform={`translate(0 ${-stroke * 0.2}) ${turn}`}>
+          {parts.map(({ from, length }, index) => length > stroke * 0.5 && round(stroke * 0.26, 'rgb(255 255 255 / 24%)', from, length, index))}
         </g>
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>
@@ -31,35 +62,27 @@ function Ring({ label, rotate, size, stroke, arcs, children }: { label: string; 
 export function BudgetRing({ left, label, size = VIEW, children }: { left: number; label: string; size?: number; children?: ReactNode }) {
   const part = Math.min(1, Math.max(0, left));
   return (
-    <Ring
-      label={label}
-      rotate={135}
-      size={size}
-      stroke={10}
-      arcs={(circle) => {
-        const track = { color: 'var(--track)', from: 0, length: circle * 0.75 };
-        // With nothing left there is no arc, because its round end would still look like a dot.
-        return part === 0 ? [track] : [track, { color: 'var(--mint)', from: 0, length: circle * 0.75 * part }];
-      }}
-    >
+    // With nothing left there is no arc, because its round end would still look like a dot.
+    <Ring label={label} rotate={135} size={size} stroke={14} open={0.75} glow={0} arcs={(circle) => (part === 0 ? [] : [{ color: 'var(--mint)', from: 0, length: circle * 0.75 * part }])}>
       {children}
     </Ring>
   );
 }
 
-/** A full circle with one piece per category. */
-export function CategoryRing({ parts, label, size = VIEW, stroke = 10, space: gap = 6, children }: { parts: { category: Category; amount: number }[]; label: string; size?: number; stroke?: number; space?: number; children?: ReactNode }) {
+/** A full circle with one piece per category. The largest one glows at its end. */
+export function CategoryRing({ parts, label, size = VIEW, stroke = 14, space: gap = 6, children }: { parts: { category: Category; amount: number }[]; label: string; size?: number; stroke?: number; space?: number; children?: ReactNode }) {
   return (
     <Ring
       label={label}
       rotate={-90}
       size={size}
       stroke={stroke}
+      glow={0}
       arcs={(circle) => {
         // The round ends and the space between two pieces. The smallest pieces are drawn as dots, at least this long.
         const space = stroke + gap;
         const total = parts.reduce((sum, { amount }) => sum + amount, 0);
-        if (total === 0) return [{ color: 'var(--track)', from: 0, length: circle }];
+        if (total === 0) return [];
         const wanted = parts.map(({ amount }) => Math.max(space, (circle * amount) / total));
         const free = wanted.reduce((sum, length) => sum + length - space, 0);
         const room = circle - space * parts.length;

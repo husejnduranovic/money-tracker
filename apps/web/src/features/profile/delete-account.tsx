@@ -3,6 +3,7 @@
 import { spaceDetailsSchema, type DeleteMe } from '@money-tracker/shared';
 import { useId, useState, type ReactNode } from 'react';
 import useSWR from 'swr';
+import { Avatar } from '@/components/app/avatar';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Field } from '@/components/field';
 import { LoadError, Loading } from '@/components/message';
@@ -90,7 +91,7 @@ export function DeleteAccount({
               {...field}
               title={bs.profile.newOwner(name ?? '')}
               value={shownOwners[id] ?? ''}
-              options={members.map((member, index) => ({ value: member.id, label: member.name, hint: index === 0 ? bs.profile.longestMember : undefined, icon: <Initial name={member.name} /> }))}
+              options={members.map((member, index) => ({ value: member.id, label: member.name, hint: index === 0 ? bs.profile.longestMember : undefined, icon: <Avatar name={member.name} /> }))}
               onChange={(chosen) => setNewOwners((old) => ({ ...old, [id]: chosen }))}
             />
           )}
@@ -118,14 +119,5 @@ export function DeleteAccount({
         </p>
       </div>
     </ConfirmDialog>
-  );
-}
-
-/** The first letter of a name, in a circle. */
-function Initial({ name }: { name: string }) {
-  return (
-    <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-sage/14 text-sm font-semibold">
-      {name.trim().charAt(0).toUpperCase()}
-    </span>
   );
 }

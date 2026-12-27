@@ -44,7 +44,7 @@ export function AddExpense() {
           <Button className="h-13! flex-1 rounded-full text-base" onClick={addAnother}>
             {bs.add.another}
           </Button>
-          <LinkButton href="/" variant="outline" className="h-13! flex-1 rounded-full bg-transparent text-base">
+          <LinkButton href="/" variant="outline" className="h-13! flex-1 rounded-full text-base">
             {bs.add.home}
           </LinkButton>
         </SavedExpenses>
@@ -117,7 +117,7 @@ export function AddExpense() {
 
 function YourText({ text }: { text: string }) {
   return (
-    <section aria-label={bs.add.yourText} className="glass px-5 py-4">
+    <section aria-label={bs.add.yourText} className="layer rounded-[1.75rem] px-5 py-4">
       <h2 className="text-[0.9375rem] text-muted-foreground">{bs.add.yourText}</h2>
       <p className="pt-1 text-lg leading-7 whitespace-pre-wrap wrap-anywhere">{text}</p>
     </section>

@@ -38,7 +38,7 @@ function useTypedExamples(examples: readonly string[], still: boolean): string {
 }
 
 /**
- * The large field for a sentence: soft glass, an example that types itself, small chips and a round button.
+ * The large field for a sentence: slightly sunken, an example that types itself, small chips and a round button.
  * "locked" is for the demo, where the sentence is written by the page.
  */
 export function Composer({
@@ -84,7 +84,7 @@ export function Composer({
     <form
       ref={formRef}
       noValidate
-      className={cn('glass flex flex-col p-2 has-[textarea:focus-visible]:border-mint/60 has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-mint/25', className)}
+      className={cn('well flex flex-col p-2 has-[textarea:focus-visible]:border-mint/60 has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-mint/25', className)}
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
@@ -123,13 +123,13 @@ export function Composer({
           </p>
         )}
       </div>
-      <div className="flex min-h-12 items-center gap-1.5 pl-1.5">
+      <div className="flex min-h-12 flex-wrap items-center gap-1.5 pl-1.5">
         {children}
         <button
           type="submit"
           aria-label={sendLabel}
           disabled={busy || value.trim() === ''}
-          className="ml-auto grid size-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground outline-none enabled:main-button press focus-visible:ring-3 focus-visible:ring-ring disabled:bg-secondary disabled:text-muted-foreground"
+          className="ml-auto grid size-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground outline-none enabled:main-button press focus-visible:ring-3 focus-visible:ring-ring disabled:raised disabled:bg-(--raise) disabled:text-foreground/75"
         >
           {busy ? <LoaderCircle className="size-5 motion-safe:animate-spin" aria-hidden /> : <ArrowUp className="size-5.5" strokeWidth={2.4} aria-hidden />}
         </button>
@@ -149,7 +149,7 @@ export function Chip({ active = false, className, children, ...props }: React.Co
     <button type="button" {...props} className={cn('press group flex h-control shrink-0 items-center outline-none disabled:opacity-50', className)}>
       <span
         className={cn(
-          'raised flex h-9 items-center gap-1.5 rounded-full border border-sage/20 bg-sage/[0.07] px-3.5 text-[0.9375rem] whitespace-nowrap text-foreground/90 group-hover:border-mint/50 group-focus-visible:ring-3 group-focus-visible:ring-ring',
+          'raised flex h-9 items-center gap-1.5 rounded-full border border-transparent bg-(--raise) px-3.5 text-[0.9375rem] whitespace-nowrap text-foreground/90 group-hover:border-mint/50 group-focus-visible:ring-3 group-focus-visible:ring-ring',
           active && 'border-mint/50 bg-mint/15 text-foreground',
         )}
       >

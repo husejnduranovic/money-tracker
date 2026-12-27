@@ -1,6 +1,7 @@
 'use client';
 
 import { expensePageSchema, type Category, type ExpensePage } from '@money-tracker/shared';
+import { useCallback } from 'react';
 import useSWRInfinite from 'swr/infinite';
 import { request } from '@/lib/api';
 
@@ -26,7 +27,7 @@ export function useExpenseList(spaceId: string, month: string, category: Categor
     error,
     isLoading,
     isLoadingMore: isValidating && data !== undefined && data.length < size,
-    loadMore: () => void setSize(size + 1),
+    loadMore: useCallback(() => void setSize((now) => now + 1), [setSize]),
     reload: () => void mutate(),
   };
 }
