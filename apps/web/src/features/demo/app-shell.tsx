@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, LockKeyhole } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BottomNav, SideNav, type AppLinks, type AppPage } from '@/components/app/app-nav';
 import { cn } from '@/lib/utils';
@@ -38,7 +38,7 @@ export function AppShell({
               <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
               {detail && <p className="text-[15px] text-muted-foreground">{detail}</p>}
             </div>
-            <SpaceChip />
+            <SpaceChip only={!pages.includes('groups')} />
             {pages.includes('profile') && (
               <p className="grid size-control shrink-0 place-items-center rounded-full bg-secondary text-[17px] font-semibold lg:text-[15px]" aria-hidden>
                 A
@@ -53,13 +53,14 @@ export function AppShell({
   );
 }
 
-/** Which space is open. Only a picture: the demo has one space. */
-export function SpaceChip({ className }: { className?: string }) {
+/** Which space is open. Only a picture. "only" is for the demo, which has one space and nothing to choose. */
+export function SpaceChip({ className, only = false }: { className?: string; only?: boolean }) {
   return (
-    <p className={cn('flex h-control shrink-0 items-center gap-1.5 rounded-full bg-secondary pr-3 pl-4 text-[17px] font-medium lg:text-[15px]', className)}>
+    <p className={cn('flex h-control shrink-0 items-center gap-1.5 rounded-full bg-secondary px-4 text-[17px] font-medium lg:text-[15px]', className)}>
       <span className="sr-only">{bs.spaces.label}: </span>
+      {only && <LockKeyhole className="size-4 text-mint" aria-hidden />}
       {bs.spaces.private}
-      <ChevronDown className="size-5 text-muted-foreground" aria-hidden />
+      {!only && <ChevronDown className="-mr-1 size-5 text-muted-foreground" aria-hidden />}
     </p>
   );
 }
