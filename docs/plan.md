@@ -2,7 +2,7 @@
 
 Approved on 26 December 2026. Changing the database schema or these rules needs a new approval.
 
-**Order of the phases, changed on 27 December 2026:** 0, 1, 3, 2, 4, **8, 6, 7, 5**, 9. In words: text to expenses with auto-save, deploy, budget and savings plan, design, receipts, invoices by email, voice, launch. The phases keep their numbers, because commits and other documents use them.
+**Order, approved on 27 December 2026:** the seven steps in section 8. Phases 0, 1 and 3 are built, and the design of phase 8 is partly done. The table in section 7 still says what belongs to each phase. The phases keep their numbers, because commits and other documents use them.
 
 Money Tracker is a web app for tracking spending, made for people in Bosnia and Herzegovina. You write or photograph what you spent, or forward an invoice, and AI turns it into expenses.
 
@@ -421,3 +421,175 @@ In the order they are built.
 **Nothing from an email may ever be saved without the user confirming it.** This holds also after the problem is solved.
 
 **Not in v1:** native apps, splitting bills and debts, income, bank connections, custom categories, chat with the assistant, payments, reading a Gmail inbox, an MCP server.
+
+## 8. The next steps
+
+**Approved on 27 December 2026.** Prices and rules of other companies were read on that day and must be checked again before choosing.
+
+The design of the public pages, the demo, "Dodaj trošak" and Početna is done on the branch `design-v2`. Troškovi, Grupe and Profil have the same colours and fonts, but not their own design yet.
+
+### Order
+
+| Step | Content | Done when |
+|---|---|---|
+| 1. Sentences, evals, auto-save | The owner's real sentences (`evals/private`), the gaps they show, a full eval run (costs money, say how much first), then the problems marked "must be solved" in `docs/how-the-ai-works.md`, then auto-save (decision 21) | No sentence in the evals is auto-saved with a wrong amount, a wrong date or an extra expense, and "Poništi" removes the whole save |
+| 2. Deploy | Hosting, allowed emails, automatic backups of the database, **one tested restore**, PWA | Login works from a phone through a public link, and an expense can be dictated on an iPhone and an Android phone. A backup was restored into an empty database, the numbers of rows and the totals match, and the steps are written down |
+| 3. Reasons to come back | See below. Then the design of the remaining screens | Every item works on a real iPhone and a real Android phone |
+| 4. Test with about 10 invited people | Four weeks, some of them in pairs with a shared group | The report after week 4 is read, and the owner decides what comes next |
+| 5. Savings plan | Decision 25 | As in phase 4 above |
+| 6. Receipts, invoices by email or voice | Only if testers ask for it, and only the one they ask for. Each still has its own rules above. Invoices by email also need the open problem solved | As in phases 6, 7 and 5 above |
+| 7. Public launch | As phase 9 above | Everybody with a Google account can log in |
+
+The largest difference from the order before: the budget comes before the savings plan and moves in front of the test, because it is the reason to open the app again.
+
+### Step 2: where it runs
+
+Two programs that never sleep (web and API), one PostgreSQL database, a server in the EU. The API must not sleep, because it also sends the reminder.
+
+| | Price a month | Backups | Notes |
+|---|---|---|---|
+| **Railway, Hobby** | $5, with $5 of usage included. Two small programs and a database will probably go a little over that | Daily (kept 6 days), weekly (27 days) and monthly (89 days). On this plan they are off at first. Check before choosing that schedules can be turned on | Everything in one place |
+| **Render** | about $20: $7 + $7 + $6 for the database | Going back to any moment of the last 3 days | Fixed prices |
+| **Neon** for the database, with one of the above for the programs | Pay for what is used, no minimum. The free plan is not enough: it keeps 6 hours | Up to 7 days, plus scheduled snapshots | One more company that holds the data |
+
+Before choosing: confirm which plan really includes automatic backups, and the full price a month with everything in it.
+
+Whichever is chosen: one more copy every night, **encrypted, kept with a different company** for 30 days. If the hosting account is lost, its own backups are lost with it. That is a new service, so it needs its own OK. A web address costs extra, once a year.
+
+### Step 3: reasons to come back
+
+No streaks, badges or guilt. The app never says that someone is late or bad at this.
+
+1. **Monthly budget.** One amount per space. In a group only the owner sets it. After every expense the green card also says how much can still be spent today: **"Danas možeš još 18,40 KM."** Code calculates it:
+   - The amount for today: (budget − savings goal, if there is one − everything spent before today) ÷ days left, today included, rounded down to a whole fening. It stays the same all day.
+   - Minus what was spent today.
+   - Below zero the card says calmly how much it is over, and the new amount from tomorrow: "Danas si 6,50 KM preko. Od sutra možeš 17,90 KM na dan." The new amount is (budget − goal − everything spent this month) ÷ days left after today. On the last day of the month there is no tomorrow, so only the first sentence stays.
+    - When the whole budget is used up: "Budžet za decembar je potrošen, 12,00 KM preko." Without a budget nothing is shown. Početna gets the budget only now.
+2. **Repeating monthly expenses,** such as rent or a subscription. On the day Početna shows "Kirija, 450,00 KM. Dodaj?", with "Dodaj", "Promijeni iznos" and "Preskoči". "Dodaj" saves at once and shows "Poništi", which also puts the reminder for this month back. Nothing is added by itself, because bills change and people move. Day 31 becomes the last day of a shorter month. If two members tap at the same moment, it is added once.
+3. **Buttons for common expenses, without AI.** Up to four, above the field: "Kafa 2,00 KM". Code finds them: the same name, category and amount at least three times in 60 days, by this user, in this space. One tap saves it with today's date, and the green card has "Poništi". **This is the second exception to "nothing is saved without a preview"**, together with "Dodaj" on a repeating expense: the name and amount are on the button, and AI has no part in it. They work also when the AI is off.
+4. **One reminder a day, if the user wants it.** Off at first. The user picks the hour. It isn't sent if they already added something that day. The text has no amounts and no names of expenses, because it is visible on a locked phone: "Ima li danas troškova?"
+5. **Easy catch-up.** After two or more empty days Početna shows one line: "Od četvrtka nema troškova. Želiš li dopuniti?" A tap opens the field with the days as chips, so nobody has to write dates. "Nije bilo troškova" makes it disappear for good.
+
+**Database changes for step 3.** The budget needs none: `monthlyBudget` exists already. "Poništi" uses the endpoint that is already approved.
+
+```prisma
+enum ExpenseSource {
+  // ... as now, and:
+  repeating
+  quick // from a button for a common expense
+}
+
+model User {
+  // ... as now, and:
+  reminderHour   Int? // 0 to 23 in Sarajevo, empty = no reminder
+  reminderSentOn DateTime? @db.Date // so it is sent once a day, also after a restart
+  daysCheckedTo  DateTime? @db.Date // "Nije bilo troškova": don't ask about days up to this one
+}
+
+// A monthly expense that waits for one tap. Never added by itself.
+model RepeatingExpense {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  spaceId          String   @db.Uuid
+  createdById      String?  @db.Uuid // empty after the author deletes their account
+  item             String
+  category         Category
+  originalAmount   Int // feninga or euro cents
+  originalCurrency Currency
+  dayOfMonth       Int // 1 to 31
+  nextDate         DateTime @db.Date // moves on when it is added or skipped, in the same transaction
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+
+  space     Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([spaceId, nextDate])
+}
+
+// One phone or browser that may get the reminder. Deleted at logout and when the push service says it is gone.
+model PushDevice {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  sessionId String   @db.Uuid
+  endpoint  String   @unique // secret: whoever has it and our key can send to this phone
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+```
+
+Access is the same as for expenses: members see it, its author changes it, the owner only if the author is no longer a member (decision 8), and strangers get "not found", each with a test.
+
+**Ways to send the reminder**
+
+| | Cost | iPhone | Against it |
+|---|---|---|---|
+| **Notification from the web app** (chosen) | No fee and no Apple developer account | Only from iOS 16.4, only after the app is added to the Home Screen, and only after a tap on a button that asks | On an iPhone several steps are needed, and some people will give up. Every message must be visible, so we can't check quietly on the phone |
+| **Email** | With Resend free up to 3,000 a month and 100 a day, then $20 a month | Works everywhere | A new service that gets everyone's address, it needs our own web address, and daily emails soon end up unread or in spam |
+| **Calendar entry** that the user adds | Free | Works everywhere | Can't know that something was added that day, so it doesn't meet the wish |
+| **SMS or Viber** | Paid for each message | Works everywhere | Needs a contract and phone numbers, which we don't have or want |
+
+Only notifications from the web app, no email. "Easy catch-up" works for everybody who doesn't get them. Android and iPhone need a real phone for testing, also to see if login has to be done again in the app on the Home Screen.
+
+### When the $5 for AI are used up
+
+One sentence costs about $0.0004, so $5 is about 12,500 sentences. Ten testers with ten sentences a day use a little over $1 a month. The limit is there for mistakes and abuse, and one person can make at most 50 calls a day.
+
+Today: the AI turns off for everyone until the first of the month, the manual form opens and the text stays. In addition, before the test:
+
+1. **At 80 % the owner gets a message,** so there is time to decide. Never the users.
+2. **At 100 % the app says what is going on:** "Čitanje rečenica je pauzirano do 1.1.2027. Troškove i dalje možeš upisati ručno." Today it only says that reading doesn't work right now. This needs its own error code, `ai_monthly_limit`, but no change in the database.
+3. **While it lasts,** "Dodaj trošak" opens with the manual form and the buttons for common expenses, so nobody writes a sentence for nothing.
+4. **The limit is never raised automatically.** The owner changes `AI_MONTHLY_LIMIT_USD`.
+
+Adding by hand, common and repeating expenses never use AI, and a test proves that they work with the AI off.
+
+### Step 4: the test
+
+**Before it starts**
+- The privacy text says what is true on that day: hosting, backups, Anthropic, the measurements below. A lawyer or the owner fills every gap marked `[[...]]` in `bs.ts`, and a test fails while one is left.
+- "Pošalji mišljenje" in Profil and after saving: one text field. It says that expenses aren't sent along.
+- Every tester is told what is measured, before the first login.
+
+**What is measured, and nothing else**
+
+| Question | From |
+|---|---|
+| On which days did this person add an expense? | the days in `Expense.createdAt` |
+| How often do they correct the AI? | three numbers per reading: how many expenses it suggested, how many amounts were changed before saving, and how many categories. Filling in an amount that was left empty isn't a correction |
+| Who is active in week 4? | the same days |
+
+The owner gets it from one command as a table: name, days with an expense, share of corrected amounts, share of corrected categories, active in week 4. **Never an item, amount, category, date of an expense or space.** The command uses its own database login that can read only a view with these numbers, so it can't show more even by mistake. To be honest in the privacy text: whoever runs the server could technically read the database. The view stops accidents, not the administrator.
+
+```prisma
+model AiCall {
+  // ... as now, and:
+  suggestedRows       Int? // how many expenses it suggested
+  correctedAmounts    Int? // how many amounts the user changed before saving
+  correctedCategories Int? // the same for categories
+}
+
+// What a tester writes to us. Deleted with the account.
+model Feedback {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @db.Uuid
+  text      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+```
+
+**What a good result is,** agreed on before the test: at least 5 of 10 people add something on 3 or more days in week 4, fewer than 1 in 10 amounts from the AI are corrected, and fewer than 1 in 10 categories. The two are counted and shown separately, because a wrong amount is worse than a wrong category.
+
+### Approved by the owner on 27 December 2026
+
+1. The order in the table above.
+2. The database changes, but **each table and field is added only when its feature is built**.
+3. Saving with one tap for common and repeating expenses, always with "Poništi".
+4. The reminder only as a notification from the web app, no email.
+5. The four points for the $5 limit.
+6. The amount per day as described in step 3.
+7. What a good result of the test is, with corrected amounts and corrected categories counted separately.
+
+**Still open:** the hosting and the second place for the encrypted backup, decided at step 2.

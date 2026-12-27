@@ -1,9 +1,9 @@
 # Money Tracker
 
-Web app for tracking spending, for people in Bosnia and Herzegovina. The approved plan, database schema and access rules are in `docs/plan.md`. Read it before starting a phase.
+Web app for tracking spending, for people in Bosnia and Herzegovina. The approved plan, database schema and access rules are in `docs/plan.md`. Read it before starting a step. The look is in `docs/design.md`.
 
 ## How to work
-- Work in the phases from `docs/plan.md`, in the order given there: 3, 2, 4, 8, 6, 7, 5, 9. At the end of each: run lint, typecheck, tests and build, start the app and check it really works, commit, then stop and say what to test by hand.
+- Work in the seven steps of section 8 in `docs/plan.md`, in that order: sentences and auto-save, deploy, reasons to come back, test with 10 people, savings plan, then receipts, email or voice only if testers ask, and public launch. At the end of each: run lint, typecheck, tests and build, start the app and check it really works, commit, then stop and say what to test by hand.
 - Never say something works unless you ran it. If a check needs a missing key, say so.
 - Decide smaller things and report them in one line.
 - Don't build anything listed as "Not in v1". Suggest it instead.
@@ -12,10 +12,10 @@ Web app for tracking spending, for people in Bosnia and Herzegovina. The approve
 - README commands must work in Windows PowerShell.
 
 ## Always stop and ask before
-- starting the next phase
+- starting the next step
 - pushing
 - anything that costs money
-- changing the approved database schema
+- changing the approved database schema. An approved table or field is added only when its feature is built
 - adding a new service
 
 Approval for one of these covers only that one time.
@@ -32,7 +32,7 @@ Approval for one of these covers only that one time.
 - `apps/web` (Next.js, Tailwind, shadcn/ui), `apps/api` (NestJS, Prisma 7, PostgreSQL), `packages/shared` (zod schemas and types used by both). TypeScript strict. ES modules: relative imports in `apps/api` and `packages/shared` end in `.js`.
 - Keep Node 24, Prisma 7 and TypeScript 6 until an upgrade is agreed.
 - All interface text is in `apps/web/src/text/bs.ts`: Bosnian, Latin script, ijekavica, informal "ti". Amounts look like `12,50 KM`, dates like `24.12.2026.`
-- No design work before phase 8: default shadcn/ui, neutral theme. Keep logic apart from visual components; colours, fonts and spacing only in `apps/web/src/theme.css`.
+- Follow `docs/design.md`. Keep logic apart from visual components; colours, fonts and spacing only in `apps/web/src/theme.css`.
 - Every screen works at 360 px and on desktop, has loading, empty and error states, form labels and keyboard use, and never loses the user's text on an error. Buttons are easy to tap (about 44 px high).
 
 ## Money and dates
@@ -50,7 +50,9 @@ Approval for one of these covers only that one time.
 
 ## AI
 - Official `@anthropic-ai/sdk` only, no frameworks. Model names come from environment variables.
-- Nothing is saved until the user confirms an editable preview. The only exception is auto-save for text the user typed or dictated, and only when every condition in decision 21 of `docs/plan.md` is met. Code decides that, never the model. Don't loosen a condition without asking.
+- Nothing is saved until the user confirms an editable preview. There are two exceptions:
+  - auto-save for text the user typed or dictated, only when every condition in decision 21 of `docs/plan.md` is met. Code decides that, never the model. Don't loosen a condition without asking. It stays off until the owner turns it on.
+  - one tap on a button for a common expense, or on "Dodaj" for a repeating one. No AI is involved, the name and amount are on the button, and "Poništi" always follows. A repeating expense is never added by itself.
 - Receipts always open the preview. Nothing from an email is ever saved without the user confirming it.
 - Never invent an amount: a missing one stays empty.
 - The model never does arithmetic, dates or currency conversion. Code does.
