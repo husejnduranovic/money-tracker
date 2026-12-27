@@ -66,7 +66,7 @@ export function ExpensesView({ choice, view, onView, today, summary, failed, sea
               </SectionCard>
             )}
             {selected.largest.length > 0 && (
-              <SectionCard title={text.largest}>
+              <SectionCard quiet title={text.largest}>
                 <ul className="-my-2">
                   {selected.largest.map(({ id, item, category, date, amount }) => (
                     <li key={id} className="flex items-center gap-3.5 py-2">

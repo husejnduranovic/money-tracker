@@ -1,6 +1,6 @@
 # Design
 
-The look of Money Tracker: near-black, with a green light that goes from teal over mint to a little warm brown. In the app, soft pastel cards with dark text and big numbers lie on that dark background. The public pages, the demo and the real app use the same style.
+The look of Money Tracker: almost black, with a green light that goes from teal over mint to a little warm brown. In the app every screen starts with a coloured area at the top. One large pastel card with dark text and a big number lies over its lower edge, and lighter green cards lie on the dark page below. The public pages, the demo and the real app use the same style.
 
 Every colour, font and shared size is in `apps/web/src/theme.css`. There is one dark theme for everything, no light one. If this file and `theme.css` disagree, `theme.css` is right and this file needs a fix.
 
@@ -25,10 +25,10 @@ And four pastels, mixed from those colours, for the cards of the app:
 
 | Name | Value | Made from | Used for |
 |---|---|---|---|
-| `pastel-mint` | `#BDEBCF` | mint | the result of a sentence, the first space, Najveća kategorija, the month on Troškovi, Profil |
-| `pastel-teal` | `#BFE0E5` | teal | the second space, Danas |
-| `pastel-sand` | `#EBE1C4` | warm | the third space, Ova sedmica |
-| `pastel-green` | `#D8EFC0` | pale, leaf | the fourth space, "Sačuvano", Ovaj mjesec |
+| `pastel-mint` | `#BDEBCF` | mint | the result of a sentence, the first space, the month on Troškovi, the field on Dodaj trošak, Profil |
+| `pastel-teal` | `#BFE0E5` | teal | the second space |
+| `pastel-sand` | `#EBE1C4` | warm | the third space, one category |
+| `pastel-green` | `#D8EFC0` | pale, leaf | the fourth space, "Sačuvano", Uštedi |
 
 In components use the names (`bg-card`, `text-muted-foreground`, `border-sage/15`, `text-mint`), never a colour code. The only exceptions are Google's own mark and the white of its button, the darker end of our symbol, and the file `icon.svg`.
 
@@ -41,7 +41,7 @@ In components use the names (`bg-card`, `text-muted-foreground`, `border-sage/15
 ### Pastel cards
 
 - The class `.pastel` together with a colour, for example `pastel bg-pastel-mint`. It turns text, fields, buttons, notes and errors inside it dark, so normal components work there without changes. The main button on a pastel card is ink, not mint.
-- They are for the few most important things on a screen: the spaces, the four numbers, the result, the message after saving. Lists stay on dark `bg-card`. If everything is pastel, nothing stands out.
+- Only for the main card of a screen (`main-card`, see Depth) and the spaces behind it. Everything else is dark. If everything is pastel, nothing stands out. The four tiles on Početna were pastel once and competed with the card of the space.
 - Light falls on them from the top left, the edge on top is bright, and the shadow has their own colour. They lie straight, never tilted.
 - Icons on them stand in an ink circle (`CategoryIcon tone="ink"`).
 - The colours have no meaning of their own. A space keeps its colour, whichever card is in front.
@@ -58,7 +58,9 @@ One colour per category, the same everywhere:
 | Kupovina | `#A8447F` | Ostalo | `#98A08C` |
 | Kafa i piće | `#8F5F2A` | | |
 
-Some pairs look close to a colour-blind person, so a category colour never stands alone: there is always an icon or a name with it (`CategoryIcon`, `Row`, the list beside a ring).
+In a ring that lies directly on a pastel card every colour is a deeper version of itself (`.pastel .ring-parts`), because yellow and mint can't be seen there. All nine have a contrast of at least 3 : 1 on `pastel-mint`.
+
+Some pairs look close to a colour-blind person, and the grey of Ostalo is close to its neighbours for everybody, so a category colour never stands alone: there is always an icon or a name with it (`CategoryIcon`, `Row`, the list beside a ring).
 
 ## Text
 
@@ -80,12 +82,24 @@ Some pairs look close to a colour-blind person, so a category colour never stand
 
 ## Depth
 
-Light falls from the top left. There are three levels: the page, a card, and what is raised above the card. Each is clearly lighter than the one behind it, with a bright thin edge on top and a wide, soft shadow. Menus and questions lie above all three.
+Light falls from the top left. From back to front:
+
+1. **The page:** almost black.
+2. **The coloured area** at the top: strong teal and green light with a clear, round lower edge. It scrolls with the page.
+3. **Quiet cards:** flat, with a thin line. For what only adds to the rest: the largest expenses, the most expensive days, the export.
+4. **Raised cards:** clearly lighter than the page, with a bright edge on top and a deep, soft shadow.
+5. **The main card:** pastel, with a visible lower edge like thick card, and the deepest shadow. It starts on the coloured area and ends below it, so it visibly lies on top. **One on every page.**
+
+Buttons and chips are raised above their card, fields and tracks are sunken into it. Menus and questions lie above everything. When two cards of different importance look the same, change the less important one to quiet.
 
 | Class | For |
 |---|---|
-| `.page-light` | the page of an app screen: teal and green light from the top, fading into near-black. It stays in its place while the page scrolls |
-| `layer` | a dark card |
+| `.page-light` | the almost black page. It stays in its place while the page scrolls |
+| `.page-top` | the coloured area at the top. No line of text may run over its lower edge |
+| `main-card`, always with `.pastel` | the one main card of a page |
+| `layer` | a raised card |
+| `.tile` | one card in a row of equal ones, a little lower. With `--glow-from` a colour falls into its corner |
+| `quiet` | a quiet card (`SectionCard quiet`) |
 | `raised`, with `--raise` | a second button or a chip |
 | `main-button` | the one mint button |
 | `sunken`, `.well` | fields, tracks and the large text field: darker, with the shadow inside |
@@ -135,7 +149,7 @@ Icons are from lucide only.
 
 ## Dodaj trošak
 
-- One column, 560 px wide. The large field comes first and is the only thing that matters: slightly sunken (`.well`), 20 px text, an example that types itself while the field is empty, small chips, and a round button to send. Ctrl+Enter also sends. We made it ourselves: the component that gave the idea has no clear licence.
+- One column, on a computer with a second one beside it: what was spent today, what still can be, and the latest five expenses, so that nothing is added twice. The large field is the main card of the page: light and raised here, sunken (`.well`) on Početna, 20 px text, an example that types itself while the field is empty, small chips, and a round button to send. Ctrl+Enter also sends. We made it ourselves: the component that gave the idea has no clear licence.
 - The result is one mint card: the total as a big number, then one row per expense with icon, name, category, day and amount. The whole row opens its fields.
 - An amount that is missing makes its row yellow, with an icon, words and a field right there. The total says that something is missing.
 - One main button, "Sačuvaj". Then a green card: the tick draws itself and the total of the month counts up, in about one second. No confetti.
@@ -144,23 +158,35 @@ Icons are from lucide only.
 ## Početna
 
 - On top the spaces as stacked cards. The next two look out from behind with their name and total. Swipe or tap to change. The list beside the title does the same: for the keyboard, for screen readers and for more than three spaces.
-- Then the field, the four tiles, the latest five expenses and spending by category (the five largest, the rest in one line).
-- On a phone one column. From about 670 px two columns, from about 1020 px the field and the tiles stand to the right of the cards. The layout looks at its own width (`@container`), so it also works in pictures.
-- Only real data. The budget and the savings goal come here when they work.
+- Then the field and four tiles. Each tile answers a question that the total doesn't: today and the average for a day, this week, more or less than last month until the same day, and what we expect until the end of the month, under or over the budget. Then the latest five expenses and spending by category (the five largest, the rest in one line). With room for it also every day of the month.
+- On a phone one column. From about 670 px the field and the tiles stand to the right of the cards. The layout looks at its own width (`@container`), so it also works in pictures.
+- The budget stands on the card of the space: what can still be spent today, and what is left.
 - A new user sees the card with 0,00 KM, the field, three examples to tap and one sentence. While loading, the shapes are already in their place. An error stands where the data would be, with "Pokušaj ponovo", and the field still works.
 
 ## Troškovi
 
-- The month with arrows, its total and the ring stand on one mint card. On a computer it is on the right with all the categories, and both stay in view.
-- Then search and the categories of that month as chips, with their amounts on a phone. Search looks at the names in the whole month and doesn't care about č, ć, š, ž or đ. A chosen category stays in the row when another month doesn't have it.
-- One card per day, with "Danas", "Jučer" or the date and the total of the day above it. With a filter or a search it is the total of what is shown.
+- The month with arrows stands on one mint card: its total, the comparison with the same day last month, the average for a day, what we expect until the end of the month, and the ring.
+- Then a switch, "Kategorije" or "Po danima", and search. Search looks at the names in the whole month and doesn't care about č, ć, š, ž or đ.
+- **Kategorije** comes first: one tile per category with icon, name, total, share, number of expenses and the change from last month. Up is warm, down is mint, always with an arrow. The largest one takes the whole row on a computer.
+- A category opens on its own page: the total, six months, the average, the days, and its expenses. Equal ones are joined ("Kafa, 37 puta") and open to show each one.
+- **Po danima:** one card per day, with "Danas", "Jučer" or the date and the total of the day above it. With a filter or a search it is the total of what is shown.
+- The title of an expense is a clean name with a capital letter. What was typed stands only inside the expense, as a small note.
 - The whole row opens its fields, in its place. Deleting is inside, and always asks first. A row that isn't yours has no pencil.
+- On a computer the charts and the largest expenses stand on the right.
+
+## Uštedi
+
+- The main card is green: what the plan saves in a month, how far that is from the goal, and what is spent with and without the plan. It changes at once when a cut is moved.
+- Each possible cut is a `.tile` with minus, a slider and plus (`.slide`). A subscription has only two choices, "Zadrži" and "Bez toga".
+- "Objasni mi plan" stands under the cuts on a phone and beside them on a computer. The text of Claude is always marked as such.
+- The facts stand at the end or on the right. A bill never has an amount there.
+- With too little data the main card says what is missing, with two bars, and there is no advice.
 
 ## Grupe, Profil and an invite
 
 - **Grupe:** one pastel card per group, in the colour it has on Početna: the name, the total of this month, and the members. The whole card opens the group. A new group is made below.
-- **One group:** members, invites and the name are cards. Leaving and deleting come last.
-- **Profil:** who is logged in and "Odjavi se" on the mint card, then the export. Deleting the account comes last.
+- **One group:** the total of this month and the members on the main card, then invites and the name. Leaving and deleting come last.
+- **Profil:** who is logged in and "Odjavi se" on the mint card, then the groups and the export. Grupe has no place in the bar at the bottom, so it is reached from here and from the card of a group on Početna. Deleting the account comes last.
 - **Invite:** one pastel card: who invites you, the name of the group in large letters, what the others will see, and one main button.
 
 ## Rings and charts
@@ -169,7 +195,9 @@ Icons are from lucide only.
 - A ring that says **"Ostalo"** colours the part that is **left**, never the part that was spent.
 - A ring that says **"Potrošeno"** is split by category, the largest first.
 - The amount per day in the budget: (budget − goal − spent before today) ÷ days left, **with today**. `perDay` in `features/demo/data.ts`.
-- One scale per chart. Today is mint, other days are forest. The numbers are also written as text.
+- A ring on a pastel card lies directly on it, without a dark circle behind it.
+- Bars are round, lit from the left, and stand on a slightly sunken plate. The current month shines.
+- One scale per chart. Today and this month are mint, the others are forest. A tap shows the exact amount above the chart, and a tapped bar has a line around it.
 - Charts have a label for screen readers (`role="img"`).
 
 ## Movement
@@ -193,7 +221,7 @@ Icons are from lucide only.
 | `/mogucnosti`, `/kako-radi`, `/kontakt` | public pages |
 | `/privatnost`, `/uslovi` | drafts, not checked by a lawyer |
 | `/prijava` | login and registration. `/?prijava=...` from the API leads here with the reason |
-| `/demo`, `/demo/troskovi`, `/demo/dodaj` | demo: no login, no AI, nothing saved |
+| `/demo`, `/demo/troskovi`, `/demo/ustedi`, `/demo/dodaj` | demo: no login, no AI, nothing saved |
 | any other address | page not found |
 | `/design/naslovna` | the home page with the reviews section, which is hidden on the site |
 | `/design/dobrodosli` | proposal for the first screen after the first login |

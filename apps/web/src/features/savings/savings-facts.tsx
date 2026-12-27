@@ -53,7 +53,7 @@ export function SavingsFactCards({ facts: { above, week, expensiveDays, billsToC
         </SectionCard>
       )}
       {expensiveDays.length > 0 && (
-        <SectionCard title={text.days} text={text.daysText}>
+        <SectionCard quiet title={text.days} text={text.daysText}>
           <ul className="-my-1.5">
             {expensiveDays.map(({ date, amount, item, category }) => (
               <li key={date} className="flex items-center gap-3.5 py-2">
@@ -73,7 +73,7 @@ export function SavingsFactCards({ facts: { above, week, expensiveDays, billsToC
         </SectionCard>
       )}
       {billsToCheck.length > 0 && (
-        <SectionCard title={text.bills} text={text.billsText}>
+        <SectionCard quiet title={text.bills} text={text.billsText}>
           <ul className="flex flex-wrap gap-2">
             {billsToCheck.map((name) => (
               <li key={name} className="inset flex min-h-10 min-w-0 items-center gap-2 rounded-full px-4 py-1.5 text-[0.9375rem] font-medium wrap-anywhere">

@@ -69,7 +69,7 @@ export function ResultCard({
     <form
       ref={formRef}
       noValidate
-      className="appear pastel flex scroll-mt-20 flex-col bg-pastel-mint p-3 sm:p-4"
+      className="appear main-card pastel flex scroll-mt-20 flex-col bg-pastel-mint p-3 sm:p-4"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();

@@ -36,7 +36,7 @@ function InviteCard({ from, title, children }: { from?: string; title: string; c
   return (
     <div className="relative pt-5">
       <div aria-hidden className="pastel in-stack absolute inset-x-[5%] top-0 bottom-6 bg-pastel-mint" data-back="1" />
-      <section className="appear pastel in-stack relative flex flex-col bg-pastel-teal p-6 sm:p-7">
+      <section className="appear main-card pastel in-stack relative flex flex-col bg-pastel-teal p-6 sm:p-7">
         <span className="grid size-14 place-items-center rounded-full bg-ink text-(--pastel-teal)">
           <Users className="size-6.5" strokeWidth={2.2} aria-hidden />
         </span>

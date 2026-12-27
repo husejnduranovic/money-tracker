@@ -4,7 +4,7 @@ import { SpaceCard, SpaceCards } from '@/components/app/space-cards';
 import { CategoryBars, Tiles } from '@/components/app/tiles';
 import { BudgetPart } from '@/features/budget/budget-part';
 import { ExpenseRow } from '@/features/expenses/expense-row';
-import { HomeSection, HomeView } from '@/features/home/home-view';
+import { HomeDays, HomeSection, HomeView } from '@/features/home/home-view';
 import { bs } from '@/text/bs';
 import { demoSpaces, inSpace, newestFirst, summaryOf, TODAY, type DemoExpense, type DemoSpaceId } from './data';
 
@@ -30,7 +30,7 @@ export function DemoHomeView({ all, goals, spaceId = 'privatno', onChange, entry
         </SpaceCards>
       }
       entry={entry}
-      tiles={<Tiles totals={{ ...totals, largest: totals.selected.categories[0] }} />}
+      tiles={<Tiles summary={totals} />}
     >
       <HomeSection title={bs.home.latest} action={seeAll}>
         <ul>
@@ -50,6 +50,7 @@ export function DemoHomeView({ all, goals, spaceId = 'privatno', onChange, entry
           <CategoryBars categories={totals.selected.categories} total={totals.month} />
         </div>
       </HomeSection>
+      <HomeDays selected={totals.selected} />
     </HomeView>
   );
 }

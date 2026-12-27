@@ -29,8 +29,8 @@ export function SavingsView({ savings, spaceName, today, onGoal, explain }: { sa
   return (
     <div className="flex flex-col gap-5 pt-3 lg:gap-6">
       <GoalCard goal={goal} plan={plan} facts={facts} spaceName={spaceName} onGoal={onGoal} />
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.5fr_1fr] lg:gap-6">
-        <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.5fr_1fr] lg:grid-rows-[auto_1fr] lg:gap-6">
+        <div className="min-w-0 lg:row-span-2">
           {facts.cuts.length === 0 ? (
             <p className="layer rounded-[1.5rem] px-5 py-10 text-center text-pretty text-muted-foreground">{text.noCuts}</p>
           ) : (
@@ -55,9 +55,10 @@ export function SavingsView({ savings, spaceName, today, onGoal, explain }: { sa
               </ul>
             </section>
           )}
-          {goal !== null && facts.cuts.length > 0 && explain(plan)}
         </div>
-        <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
+        {/* On a phone under the cuts, on a computer beside them, so that nobody has to look for it. */}
+        {goal !== null && facts.cuts.length > 0 && <div className="min-w-0 lg:col-start-2">{explain(plan)}</div>}
+        <div className="flex min-w-0 flex-col gap-5 lg:col-start-2 lg:gap-6">
           <SavingsFactCards facts={facts} today={today} />
         </div>
       </div>

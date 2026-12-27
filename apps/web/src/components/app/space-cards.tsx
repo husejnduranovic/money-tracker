@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { bs } from '@/text/bs';
 import { BigAmount, percentOf } from './amount';
-import { CategoryIcon } from './category-icon';
+import { CategoryGlyph } from './category-icon';
 import { CategoryRing } from './rings';
 
 export interface CardSpace {
@@ -165,7 +165,7 @@ export function SpaceCards({
         data-card={current.id}
         aria-label={current.name}
         style={{ gridRow: `${behind.length + 1} / -1` }}
-        className={cn('pastel relative col-start-1 origin-top-left', toneOf(index), behind.length > 0 && 'in-stack', canSwipe && 'touch-pan-y select-none')}
+        className={cn('main-card pastel relative col-start-1 origin-top-left', toneOf(index), behind.length > 0 && 'in-stack', canSwipe && 'touch-pan-y select-none')}
         onPointerDown={(event) => {
           // A dialog opened from the card is its child for React, but doesn't lie on it.
           const isOnCard = event.currentTarget.contains(event.target as Node);
@@ -209,9 +209,9 @@ export function SpaceCard({ space, month, spent, categories, budget, groupHref, 
           </div>
         </div>
         {spent !== undefined && largest && (
-          <div className="grid size-24 shrink-0 place-items-center rounded-full ring-well @max-[17rem]:hidden">
-            <CategoryRing parts={categories} label={bs.home.ringLabel(categories.map(({ category, amount }) => `${bs.categories[category]} ${percentOf(amount, spent)}`).join(', '))} size={84} stroke={27} space={10}>
-              <CategoryIcon category={largest.category} tone="ink" size="sm" />
+          <div className="shrink-0 @max-[17rem]:hidden">
+            <CategoryRing parts={categories} label={bs.home.ringLabel(categories.map(({ category, amount }) => `${bs.categories[category]} ${percentOf(amount, spent)}`).join(', '))} size={100} stroke={28} space={9}>
+              <CategoryGlyph category={largest.category} className="size-6" />
             </CategoryRing>
           </div>
         )}

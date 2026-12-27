@@ -1,5 +1,6 @@
 'use client';
 
+import { expensePageSchema, summarySchema, type SpaceSummary } from '@money-tracker/shared';
 import { ArrowLeft, PencilLine } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { ScreenHeader } from '@/components/app/app-frame';
@@ -7,7 +8,10 @@ import { Chip, Composer } from '@/components/app/composer';
 import { LinkButton } from '@/components/link-button';
 import { ErrorMessage } from '@/components/message';
 import { Button } from '@/components/ui/button';
+import { useApi } from '@/lib/use-api';
+import { useToday } from '@/lib/use-today';
 import { bs } from '@/text/bs';
+import { AddAside } from './add-aside';
 import { MarkWrong } from './mark-wrong';
 import { ManualExpense } from './manual-expense';
 import { Preview, receivedText } from './preview';
@@ -36,85 +40,100 @@ export function AddExpense() {
   }
 
   return (
-    <div className="mx-auto flex max-w-[560px] flex-col gap-4">
+    <div className="mx-auto max-w-[560px] lg:max-w-[1000px]">
       <ScreenHeader title={bs.expenses.addTitle} />
+      <div className="grid grid-cols-1 items-start gap-6 pt-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="flex min-w-0 flex-col gap-4">
 
-      {saved && (
-        <SavedExpenses key={saved[0]?.id} expenses={saved} space={spaceChoice.spaces.find(({ id }) => id === saved[0]?.spaceId)}>
-          <Button className="h-13! flex-1 rounded-full text-base" onClick={addAnother}>
-            {bs.add.another}
-          </Button>
-          <LinkButton href="/" variant="outline" className="h-13! flex-1 rounded-full text-base">
-            {bs.add.home}
-          </LinkButton>
-        </SavedExpenses>
-      )}
-      {saved && step.name === 'text' && savedFromText?.reading && <MarkWrong key={`wrong-${saved[0]?.id}`} reading={savedFromText.reading} rows={savedFromText.rows} />}
+          {saved && (
+            <SavedExpenses key={saved[0]?.id} expenses={saved} space={spaceChoice.spaces.find(({ id }) => id === saved[0]?.spaceId)}>
+              <Button className="h-13! flex-1 rounded-full text-base" onClick={addAnother}>
+                {bs.add.another}
+              </Button>
+              <LinkButton href="/" variant="outline" className="h-13! flex-1 rounded-full text-base">
+                {bs.add.home}
+              </LinkButton>
+            </SavedExpenses>
+          )}
+          {saved && step.name === 'text' && savedFromText?.reading && <MarkWrong key={`wrong-${saved[0]?.id}`} reading={savedFromText.reading} rows={savedFromText.rows} />}
 
-      {!saved && step.name === 'text' && (
-        <>
-          <Composer
-            fieldRef={fieldRef}
-            label={bs.add.text}
-            sendLabel={bs.add.read}
-            hint={bs.add.textHint}
-            examples={bs.add.examples}
-            value={text}
-            busy={entry.busy}
-            onChange={entry.changeText}
-            onSubmit={() => void entry.read()}
-          >
-            <Chip disabled={entry.busy} onClick={() => entry.open({ name: 'manual' })}>
-              <PencilLine className="size-4 text-muted-foreground" aria-hidden /> {bs.add.manual}
-            </Chip>
-          </Composer>
-          <div className="px-3.5">
-            <p role="status" className="text-[0.9375rem] leading-6 not-empty:pb-2">
-              {entry.busy && bs.add.readingLong}
-              {step.nothingFound &&
-                (step.nothingFound.received.length > 0 ? `${receivedText(step.nothingFound)} ${bs.add.onlyReceived}` : bs.add.nothingFound)}
-              {/* "dobio 50, kafa 3": the coffee must not disappear silently. */}
-              {step.nothingFound && step.nothingFound.received.length > 0 && step.nothingFound.unusedNumbers.length > 0 && ` ${bs.add.unusedNumbers([...new Set(step.nothingFound.unusedNumbers)].join('; '))}`}
-            </p>
-            <ErrorMessage error={entry.error} />
-            {!entry.busy && !entry.error && !step.nothingFound && (
-              <p aria-hidden className="text-[0.9375rem] leading-6 text-pretty text-muted-foreground">
-                {bs.add.textHint}
-              </p>
-            )}
-          </div>
-          {/* Nothing was found, or every expense was removed. */}
-          {entry.reading && !entry.busy && <MarkWrong reading={entry.reading} rows={null} />}
-        </>
-      )}
+          {!saved && step.name === 'text' && (
+            <>
+              <Composer
+                main
+                fieldRef={fieldRef}
+                label={bs.add.text}
+                sendLabel={bs.add.read}
+                hint={bs.add.textHint}
+                examples={bs.add.examples}
+                value={text}
+                busy={entry.busy}
+                onChange={entry.changeText}
+                onSubmit={() => void entry.read()}
+              >
+                <Chip disabled={entry.busy} onClick={() => entry.open({ name: 'manual' })}>
+                  <PencilLine className="size-4 text-muted-foreground" aria-hidden /> {bs.add.manual}
+                </Chip>
+              </Composer>
+              <div className="px-3.5">
+                <p role="status" className="text-[0.9375rem] leading-6 not-empty:pb-2">
+                  {entry.busy && bs.add.readingLong}
+                  {step.nothingFound &&
+                    (step.nothingFound.received.length > 0 ? `${receivedText(step.nothingFound)} ${bs.add.onlyReceived}` : bs.add.nothingFound)}
+                  {/* "dobio 50, kafa 3": the coffee must not disappear silently. */}
+                  {step.nothingFound && step.nothingFound.received.length > 0 && step.nothingFound.unusedNumbers.length > 0 && ` ${bs.add.unusedNumbers([...new Set(step.nothingFound.unusedNumbers)].join('; '))}`}
+                </p>
+                <ErrorMessage error={entry.error} />
+                {!entry.busy && !entry.error && !step.nothingFound && (
+                  <p aria-hidden className="text-[0.9375rem] leading-6 text-pretty text-muted-foreground">
+                    {bs.add.textHint}
+                  </p>
+                )}
+              </div>
+              {/* Nothing was found, or every expense was removed. */}
+              {entry.reading && !entry.busy && <MarkWrong reading={entry.reading} rows={null} />}
+            </>
+          )}
 
-      {step.name === 'preview' && (
-        <>
-          <YourText text={text} />
-          <Preview
-            suggestions={step.suggestions}
-            spaceChoice={spaceChoice}
-            onCancel={() => entry.open({ name: 'text' })}
-            onSaved={(result) => {
-              setSavedFromText({ ...result, reading: entry.reading });
-              entry.finish(text);
-            }}
-          />
-        </>
-      )}
+          {step.name === 'preview' && (
+            <>
+              <YourText text={text} />
+              <Preview
+                suggestions={step.suggestions}
+                spaceChoice={spaceChoice}
+                onCancel={() => entry.open({ name: 'text' })}
+                onSaved={(result) => {
+                  setSavedFromText({ ...result, reading: entry.reading });
+                  entry.finish(text);
+                }}
+              />
+            </>
+          )}
 
-      {!saved && step.name === 'manual' && (
-        <>
-          <ErrorMessage error={step.reason} />
-          {text.trim() !== '' && <YourText text={text} />}
-          <Button variant="ghost" className="-ml-2 gap-2 self-start rounded-full" onClick={() => entry.open({ name: 'text' })}>
-            <ArrowLeft aria-hidden /> {bs.add.back}
-          </Button>
-          <ManualExpense form={manual} spaceChoice={spaceChoice} />
-        </>
-      )}
+          {!saved && step.name === 'manual' && (
+            <>
+              <ErrorMessage error={step.reason} />
+              {text.trim() !== '' && <YourText text={text} />}
+              <Button variant="ghost" className="-ml-2 gap-2 self-start rounded-full" onClick={() => entry.open({ name: 'text' })}>
+                <ArrowLeft aria-hidden /> {bs.add.back}
+              </Button>
+              <ManualExpense form={manual} spaceChoice={spaceChoice} />
+            </>
+          )}
+        </div>
+        {spaceChoice.space && <Beside space={spaceChoice.space} />}
+      </div>
     </div>
   );
+}
+
+/** What is already written down in the space where the next expense goes. Without an answer it isn't there. */
+function Beside({ space }: { space: SpaceSummary }) {
+  const today = useToday();
+  const summary = useApi(summarySchema, `/spaces/${space.id}/summary`);
+  const latest = useApi(expensePageSchema, `/spaces/${space.id}/expenses?limit=5`);
+  if (summary.error || latest.error) return null;
+  return <AddAside summary={summary.data} latest={latest.data?.expenses} showAuthor={space.type === 'group'} today={today} />;
 }
 
 function YourText({ text }: { text: string }) {

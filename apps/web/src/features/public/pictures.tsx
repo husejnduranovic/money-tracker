@@ -9,7 +9,7 @@ import { Phone, Window } from '@/components/app/frames';
 import { BudgetRing, CategoryRing } from '@/components/app/rings';
 import { Row, SplitBar } from '@/components/app/rows';
 import { Tiles } from '@/components/app/tiles';
-import { BUDGET, DAYS_LEFT, decemberExpenses, GOAL, monthTotals, newestFirst, perDay, sum, summaryOf, TODAY, totalsByCategory, YESTERDAY } from '@/features/demo/data';
+import { BUDGET, DAYS_LEFT, decemberExpenses, demoExpenses, GOAL, inSpace, monthTotals, newestFirst, perDay, sum, summaryOf, TODAY, totalsByCategory, YESTERDAY } from '@/features/demo/data';
 import { cn } from '@/lib/utils';
 import { bs, dayLabel, dayWithDate, expenseCount, site } from '@/text/bs';
 
@@ -87,11 +87,11 @@ export function SentencePicture({ className }: { className?: string }) {
   );
 }
 
-/** Danas, Ova sedmica, Ovaj mjesec and Najveća kategorija, as on Početna. */
+/** The four tiles of Početna. */
 export function TilesPicture({ className }: { className?: string }) {
   return (
     <Decor className={className}>
-      <Tiles totals={{ ...summaryOf(decemberExpenses), largest: categories[0] }} className="grid-cols-2! gap-2.5" />
+      <Tiles summary={summaryOf(inSpace(demoExpenses, 'privatno'))} className="gap-2.5" />
     </Decor>
   );
 }

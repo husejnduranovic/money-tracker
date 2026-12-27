@@ -53,6 +53,7 @@ export function Composer({
   locked = false,
   caret = false,
   compact = false,
+  main = false,
   fieldRef,
   className,
   children,
@@ -70,6 +71,8 @@ export function Composer({
   caret?: boolean;
   /** One line high while it is empty, where more stands below it. */
   compact?: boolean;
+  /** The main card of its page: light and raised, instead of sunken. */
+  main?: boolean;
   fieldRef?: Ref<HTMLTextAreaElement>;
   className?: string;
   /** The chips, in the row with the button. */
@@ -84,7 +87,7 @@ export function Composer({
     <form
       ref={formRef}
       noValidate
-      className={cn('well flex flex-col p-2 has-[textarea:focus-visible]:border-mint/60 has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-mint/25', className)}
+      className={cn('flex flex-col p-2', main ? 'main-card pastel bg-pastel-mint has-[textarea:focus-visible]:outline-3 has-[textarea:focus-visible]:outline-offset-3 has-[textarea:focus-visible]:outline-pale' : 'well has-[textarea:focus-visible]:border-mint/60 has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-mint/25', className)}
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
@@ -112,7 +115,7 @@ export function Composer({
             }
           }}
           className={cn(
-            compact ? 'min-h-12' : 'min-h-[5.25rem]',
+            compact ? 'min-h-12' : main ? 'min-h-36' : 'min-h-[5.25rem]',
             'field-sizing-content block max-h-72 w-full grow resize-none bg-transparent px-3.5 pt-1.5 pb-2 text-xl leading-8 tracking-[-0.01em] outline-none placeholder:text-muted-foreground md:text-[1.375rem]',
           )}
         />

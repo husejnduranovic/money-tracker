@@ -1,41 +1,54 @@
-import { formatKm, type Category } from '@money-tracker/shared';
-import { CalendarDays, CalendarRange, ChartPie, Sun, type LucideIcon } from 'lucide-react';
+import { formatKm, type Category, type Summary } from '@money-tracker/shared';
+import { CalendarRange, Equal, Flag, Sun, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { bs } from '@/text/bs';
+import { bs, comparedWith } from '@/text/bs';
 import { BigAmount, Km, percentOf } from './amount';
-import { categoryColor, CategoryIcon, categoryIcons } from './category-icon';
+import { categoryColor, CategoryIcon } from './category-icon';
 
-function Tile({ tone, icon: Icon, label, className, children }: { tone: string; icon: LucideIcon; label: string; className?: string; children: ReactNode }) {
+/** One number with its answer: "31,00 KM", and beside it if that is a lot. */
+function Tile({ tone, icon: Icon, label, note, children }: { /** One of the pastel colours, as light in the corner and behind the icon. */ tone: string; icon: LucideIcon; label: string; note?: ReactNode; children: ReactNode }) {
   return (
-    <div className={cn('pastel @container flex min-h-36 min-w-0 flex-col rounded-[1.5rem] p-4', tone, className)}>
-      <span className="grid size-9 place-items-center rounded-full bg-ink text-light">
-        <Icon className="size-[18px]" strokeWidth={2.2} aria-hidden />
-      </span>
-      <dt className="order-last pt-1 text-[0.875rem] leading-5 text-muted-foreground">{label}</dt>
-      <dd className="mt-auto pt-3">{children}</dd>
+    <div className="tile @container flex min-w-0 flex-col rounded-[1.5rem] p-4" style={{ ['--glow-from' as string]: tone }}>
+      <dt className="flex items-center gap-2.5 text-[0.9375rem] leading-5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full text-ink shadow-[inset_0_1px_0_white]" style={{ background: tone }}>
+          <Icon className="size-[18px]" strokeWidth={2.3} aria-hidden />
+        </span>
+        <span className="min-w-0 text-pretty">{label}</span>
+      </dt>
+      <dd className="mt-auto pt-3">
+        {children}
+        <span className="block min-h-5 pt-1 text-[0.875rem] leading-5 text-pretty text-muted-foreground">{note}</span>
+      </dd>
     </div>
   );
 }
 
 const waiting = <span className="pulse block h-7 w-4/5 rounded-lg bg-muted" />;
 
-/** Danas, Ova sedmica, Ovaj mjesec, Najveća kategorija. Without "totals" they are still loading. */
-export function Tiles({ totals, className }: { totals?: { today: number; week: number; month: number; largest?: { category: Category; amount: number } }; className?: string }) {
-  const amount = (value: number | undefined) => (value === undefined ? waiting : <BigAmount amount={value} fit={30} className="leading-8" />);
+/**
+ * What the total on the main card doesn't say: today, this week, more or less than last month, and where the month is
+ * going. Without "summary" they are still loading. "summary" must be about the current month.
+ */
+export function Tiles({ summary, className }: { summary?: Pick<Summary, 'today' | 'week' | 'budget' | 'selected'>; className?: string }) {
+  const { before, expected, perDay, total } = summary?.selected ?? {};
+  const budget = summary?.budget;
+  const amount = (value: number) => <BigAmount amount={value} fit={30} className="leading-8" />;
+  const words = (text: string) => <p className="text-[1.125rem] leading-8 font-semibold">{text}</p>;
+  const more = before ? total! - before.amount : 0;
   return (
-    <dl className={cn('grid grid-cols-2 gap-3 @2xl:grid-cols-4', className)}>
-      <Tile tone="bg-pastel-teal" icon={Sun} label={bs.home.today}>
-        {amount(totals?.today)}
+    <dl className={cn('grid grid-cols-2 gap-3 @5xl:gap-4', className)}>
+      <Tile tone="var(--pastel-teal)" icon={Sun} label={bs.home.today} note={summary && bs.home.average(formatKm(perDay!))}>
+        {summary ? amount(summary.today) : waiting}
       </Tile>
-      <Tile tone="bg-pastel-sand" icon={CalendarRange} label={bs.home.week}>
-        {amount(totals?.week)}
+      <Tile tone="var(--pastel-sand)" icon={CalendarRange} label={bs.home.week} note={bs.home.sinceMonday}>
+        {summary ? amount(summary.week) : waiting}
       </Tile>
-      <Tile tone="bg-pastel-green" icon={CalendarDays} label={bs.home.month}>
-        {amount(totals?.month)}
+      <Tile tone="var(--pastel-green)" icon={more > 0 ? TrendingUp : more < 0 ? TrendingDown : Equal} label={more > 0 ? bs.home.comparedMore : more < 0 ? bs.home.comparedLess : bs.home.comparedSame} note={before && comparedWith(before.until, false)}>
+        {!summary ? waiting : before ? amount(Math.abs(more)) : words(bs.home.nothingToCompare)}
       </Tile>
-      <Tile tone="bg-pastel-mint" icon={totals?.largest ? categoryIcons[totals.largest.category] : ChartPie} label={bs.home.largest}>
-        {!totals ? waiting : <p className="text-xl leading-6 font-semibold tracking-[-0.02em] text-balance">{totals.largest ? bs.categories[totals.largest.category] : bs.home.none}</p>}
+      <Tile tone="var(--pastel-mint)" icon={Flag} label={bs.home.expected} note={expected != null && (!budget ? bs.home.fromEarlier : (expected > budget.amount ? bs.home.overBudget : bs.home.underBudget)(formatKm(Math.abs(budget.amount - expected))))}>
+        {!summary ? waiting : expected == null ? words(bs.expenses.tooEarly) : amount(expected)}
       </Tile>
     </dl>
   );
@@ -61,8 +74,8 @@ export function CategoryBars({ categories, total, all = false }: { categories: {
                 <Km amount={amount} /> <span className="inline-block min-w-11 text-right text-[0.9375rem] text-muted-foreground">{percentOf(amount, total)}</span>
               </span>
             </div>
-            <div aria-hidden className="mt-1.5 h-2 rounded-full bg-(--track) sunken">
-              <div className="h-full min-w-2 rounded-full shadow-[inset_0_1px_0_var(--cord-light)]" style={{ width: `${(amount * 100) / largest}%`, background: categoryColor(category) }} />
+            <div aria-hidden className="mt-1.5 h-2.5 rounded-full bg-(--track) sunken">
+              <div className="cord h-full min-w-2.5 rounded-full" style={{ width: `${(amount * 100) / largest}%`, ['--cord' as string]: categoryColor(category) }} />
             </div>
           </div>
         </li>

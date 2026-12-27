@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /** One part of a screen, such as "Članovi" or "Izvoz podataka": a card with a title and, if needed, a sentence. */
-export function SectionCard({ title, text, className, children }: { title: string; text?: string; className?: string; children: ReactNode }) {
+export function SectionCard({ title, text, quiet = false, className, children }: { title: string; text?: string; /** For what only adds to the rest of the page. It lies flat, so the other cards stand out. */ quiet?: boolean; className?: string; children: ReactNode }) {
   return (
-    <section className={cn('layer flex min-w-0 flex-col gap-4 rounded-[1.75rem] p-5 sm:p-6', className)}>
+    <section className={cn(quiet ? 'quiet' : 'layer', 'flex min-w-0 flex-col gap-4 rounded-[1.75rem] p-5 sm:p-6', className)}>
       <div>
         <h2 className="text-[1.1875rem] leading-6 font-semibold tracking-[-0.01em]">{title}</h2>
         {text && <p className="pt-1.5 text-[0.9375rem] leading-6 text-pretty text-muted-foreground">{text}</p>}

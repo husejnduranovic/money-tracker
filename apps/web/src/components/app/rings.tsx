@@ -30,7 +30,7 @@ function Ring({ label, rotate, size, stroke, open = 1, arcs, glow, children }: {
   const end = { x: middle + r * Math.cos(angle), y: middle + r * Math.sin(angle) };
   const whole = circle * open;
   return (
-    <div className="relative mx-auto shrink-0" style={{ width: size, height: size }}>
+    <div className="ring-parts relative mx-auto shrink-0" style={{ width: size, height: size }}>
       <svg viewBox={`0 0 ${VIEW} ${VIEW}`} role="img" aria-label={label} fill="none" strokeLinecap="round" className="overflow-visible">
         <defs>
           <radialGradient id={`${id}-glow`}>

@@ -82,7 +82,7 @@ function Explanation({ spaceId, savings: { advice }, plan, onExplained }: { spac
 
   return (
     <div className="flex flex-col items-start gap-3">
-      <Button className="h-13! main-button w-full rounded-full px-7 text-base sm:w-auto" disabled={state === 'busy' || plan.choices.length === 0} onClick={() => void explain()}>
+      <Button className="h-13! main-button w-full rounded-full px-7 text-base" disabled={state === 'busy' || plan.choices.length === 0} onClick={() => void explain()}>
         <Sparkles aria-hidden /> {state === 'busy' ? text.explaining : text.explain}
       </Button>
       <p role="status" className="px-1 text-[0.9375rem] leading-6 text-pretty text-muted-foreground">

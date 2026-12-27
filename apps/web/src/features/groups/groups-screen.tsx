@@ -31,11 +31,11 @@ export function GroupsScreen() {
         <ChevronLeft className="size-5" aria-hidden /> {bs.groups.toProfile}
       </LinkButton>
       <ScreenHeader title={bs.groups.title} detail={bs.groups.intro} />
-      <div className="flex flex-col gap-5 pt-3">
+      <div className="grid grid-cols-1 items-start gap-5 pt-3 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-6">
         {groups.length === 0 ? (
           <p className="layer rounded-[1.75rem] px-5 py-10 text-center text-pretty text-muted-foreground">{bs.groups.empty}</p>
         ) : (
-          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 xl:gap-5">
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-[repeat(auto-fit,minmax(19rem,1fr))] xl:gap-5">
             {groups.map(({ space, tone }) => (
               <li key={space.id} className="min-w-0">
                 <GroupCard group={space} tone={tone} />
@@ -58,7 +58,7 @@ function GroupCard({ group, tone }: { group: SpaceSummary; tone: string }) {
   const members = details?.members ?? [];
   const names = members.map(({ name, isMe }) => (isMe ? bs.common.me : name)).join(', ');
   return (
-    <Link href={`/grupe/${group.id}`} className={cn('pastel press-card flex h-full min-h-56 flex-col p-5 outline-none focus-visible:ring-3 focus-visible:ring-pale sm:p-6', tone)}>
+    <Link href={`/grupe/${group.id}`} className={cn('main-card pastel press-card flex h-full min-h-56 flex-col p-5 outline-none focus-visible:ring-3 focus-visible:ring-pale sm:p-6', tone)}>
       <span className="flex items-start justify-between gap-3">
         <span className="min-w-0">
           <span className="line-clamp-2 text-[1.1875rem] leading-6 font-semibold tracking-[-0.01em] wrap-anywhere">{group.name}</span>
@@ -107,7 +107,7 @@ function CreateGroup() {
   return (
     <form
       noValidate
-      className="layer flex flex-col gap-4 rounded-[1.75rem] p-5 sm:p-6 md:max-w-xl"
+      className="layer flex flex-col gap-4 rounded-[1.75rem] p-5 sm:p-6"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();

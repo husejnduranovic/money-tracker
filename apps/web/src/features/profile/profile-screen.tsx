@@ -30,26 +30,30 @@ export function ProfileScreen() {
     });
 
   return (
-    <div className="mx-auto max-w-[640px]">
+    <div className="mx-auto max-w-[640px] lg:max-w-[1000px]">
       <ScreenHeader title={bs.profile.title} />
-      <div className="flex flex-col gap-4 pt-3">
-        <section aria-label={bs.profile.account} className="pastel flex flex-col gap-5 bg-pastel-mint p-5 sm:p-6">
-          <div className="flex items-center gap-4">
+      <div className="grid grid-cols-1 items-start gap-4 pt-3 lg:grid-cols-2 lg:gap-6">
+        <section aria-label={bs.profile.account} className="main-card pastel grid gap-5 bg-pastel-mint p-5 sm:p-7 lg:col-span-2 lg:grid-cols-[1fr_auto] lg:items-center">
+          <div className="flex min-w-0 items-center gap-4">
             <Avatar name={me.name} size="lg" />
             <div className="min-w-0">
               <p className="text-xl leading-7 font-semibold tracking-[-0.01em] wrap-anywhere">{me.name}</p>
               <p className="text-[0.9375rem] leading-6 text-muted-foreground wrap-anywhere">{me.email}</p>
             </div>
           </div>
-          <ErrorMessage error={error} />
-          <Button variant="outline" className="rounded-full" disabled={busy} onClick={() => void logout()}>
+          {error !== undefined && error !== null && (
+            <div className="lg:col-span-2 lg:row-start-2">
+              <ErrorMessage error={error} />
+            </div>
+          )}
+          <Button variant="outline" className="rounded-full lg:px-8" disabled={busy} onClick={() => void logout()}>
             <LogOut aria-hidden /> {bs.session.logout}
           </Button>
         </section>
         <SectionCard title={bs.groups.title} text={bs.groups.intro}>
           <GroupLinks groups={me.spaces.filter(({ type }) => type === 'group')} />
         </SectionCard>
-        <SectionCard title={bs.profile.export} text={bs.profile.exportText}>
+        <SectionCard quiet title={bs.profile.export} text={bs.profile.exportText}>
           <ExportLink />
         </SectionCard>
         {me.canMarkWrong && (
@@ -57,14 +61,16 @@ export function ProfileScreen() {
             <WrongList />
           </SectionCard>
         )}
-        <LastSection title={bs.profile.delete} text={bs.profile.deleteText}>
-          <Button variant="destructive" onClick={() => setDeleting(true)}>
-            {bs.profile.deleteButton}
-          </Button>
-          <DeleteAccount open={deleting} onClose={() => setDeleting(false)}>
-            <ExportLink />
-          </DeleteAccount>
-        </LastSection>
+        <div className="lg:col-span-2">
+          <LastSection title={bs.profile.delete} text={bs.profile.deleteText}>
+            <Button variant="destructive" onClick={() => setDeleting(true)}>
+              {bs.profile.deleteButton}
+            </Button>
+            <DeleteAccount open={deleting} onClose={() => setDeleting(false)}>
+              <ExportLink />
+            </DeleteAccount>
+          </LastSection>
+        </div>
       </div>
     </div>
   );

@@ -50,8 +50,8 @@ export function DemoFrame({ current, title, detail, children }: { current: AppPa
         </div>
       }
     >
-      {/* On "Dodaj trošak" the title stands over the single column. */}
-      <div className={current === 'add' ? 'mx-auto max-w-[560px]' : ''}>
+      {/* On "Dodaj trošak" the title stands over its column. */}
+      <div className={current === 'add' ? 'mx-auto max-w-[560px] lg:max-w-[1000px]' : ''}>
         {title && (
           <ScreenHeader title={title} detail={detail}>
             <SpaceList spaces={demoSpaces} currentId={spaceId} onChange={(id) => openSpace(id as DemoSpaceId)} />

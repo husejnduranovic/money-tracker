@@ -18,7 +18,7 @@ import { useSwitchSpace } from '@/features/session/use-switch-space';
 import { useApi } from '@/lib/use-api';
 import { useToday } from '@/lib/use-today';
 import { bs } from '@/text/bs';
-import { HomeSection, HomeView } from './home-view';
+import { HomeDays, HomeSection, HomeView } from './home-view';
 
 const summaryPath = (spaceId: string) => `/spaces/${spaceId}/summary`;
 
@@ -57,7 +57,7 @@ export function HomeScreen() {
             </SpaceCards>
           }
           entry={<Entry isNew={isNew} />}
-          tiles={!isNew && !failed && <Tiles totals={data && { today: data.today, week: data.week, month: data.month, largest: data.selected.categories[0] }} />}
+          tiles={!isNew && !failed && <Tiles summary={data} />}
         >
           {isNew ? (
             <Empty space={space} />
@@ -95,6 +95,7 @@ export function HomeScreen() {
                   )}
                 </HomeSection>
               )}
+              {data && <HomeDays selected={data.selected} />}
             </>
           )}
         </HomeView>

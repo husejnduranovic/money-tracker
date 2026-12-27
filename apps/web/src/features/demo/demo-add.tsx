@@ -5,12 +5,13 @@ import { useEffect, useState } from 'react';
 import { Chip, Composer } from '@/components/app/composer';
 import { LinkButton } from '@/components/link-button';
 import { Button } from '@/components/ui/button';
+import { AddAside } from '@/features/expenses/add-aside';
 import { ResultCard } from '@/features/expenses/result-card';
 import { SavedCard } from '@/features/expenses/saved-card';
 import { useRows } from '@/features/expenses/use-rows';
 import { budgetSentence, site } from '@/text/bs';
 import { answers, type Answer } from './answers';
-import { demoSpaces, inSpace, sum, summaryOf, TODAY, type DemoExpense, type DemoSpaceId } from './data';
+import { demoSpaces, inSpace, newestFirst, sum, summaryOf, TODAY, type DemoExpense, type DemoSpaceId } from './data';
 import { DEMO_LINKS, DemoFrame } from './demo-frame';
 import { useDemo } from './demo-provider';
 
@@ -20,7 +21,7 @@ const chips = answers.filter(({ sentence }) => sentence !== text.sentences.frida
 
 /** The page writes a ready sentence, and its ready answer appears. No AI is called. */
 export function DemoAdd() {
-  const { all, goals, spaceId, add } = useDemo();
+  const { all, expenses, goals, spaceId, add } = useDemo();
   const [answer, setAnswer] = useState(answers[0]!);
   const [round, setRound] = useState(0); // the same example can be played again
   const [saved, setSaved] = useState<{ expenses: DemoExpense[]; spaceId: DemoSpaceId; before: number } | null>(null);
@@ -34,33 +35,34 @@ export function DemoAdd() {
 
   return (
     <DemoFrame current="add" title={text.addTitle}>
-      <div className="pt-3">
-      {saved ? (
-        <SavedCard
-          items={saved.expenses.map(({ item }) => cleanName(item)).join(', ')}
-          total={formatKm(sum(saved.expenses))}
-          space={demoSpaces.find(({ id }) => id === saved.spaceId)?.name ?? ''}
-          budget={budgetSentence(summaryOf(inSpace(all, saved.spaceId), undefined, goals).budget!, TODAY)}
-          month={{ from: saved.before, to: monthOfSpace(saved.spaceId) }}
-        >
-          <LinkButton href={DEMO_LINKS.home} className="h-13! flex-1 rounded-full text-base">
-            {text.seeHome}
-          </LinkButton>
-          <Button variant="outline" className="h-13! flex-1 rounded-full text-base" onClick={() => play(answers[(answers.indexOf(answer) + 1) % answers.length]!)}>
-            {text.another}
-          </Button>
-        </SavedCard>
-      ) : (
-        <Example
-          key={round}
-          answer={answer}
-          first={round === 0}
-          onPlay={play}
-          onSave={(rows) => {
-            setSaved({ expenses: add(rows), spaceId, before: monthOfSpace(spaceId) });
-          }}
-        />
-      )}
+      <div className="grid grid-cols-1 items-start gap-6 pt-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
+        {saved ? (
+          <SavedCard
+            items={saved.expenses.map(({ item }) => cleanName(item)).join(', ')}
+            total={formatKm(sum(saved.expenses))}
+            space={demoSpaces.find(({ id }) => id === saved.spaceId)?.name ?? ''}
+            budget={budgetSentence(summaryOf(inSpace(all, saved.spaceId), undefined, goals).budget!, TODAY)}
+            month={{ from: saved.before, to: monthOfSpace(saved.spaceId) }}
+          >
+            <LinkButton href={DEMO_LINKS.home} className="h-13! flex-1 rounded-full text-base">
+              {text.seeHome}
+            </LinkButton>
+            <Button variant="outline" className="h-13! flex-1 rounded-full text-base" onClick={() => play(answers[(answers.indexOf(answer) + 1) % answers.length]!)}>
+              {text.another}
+            </Button>
+          </SavedCard>
+        ) : (
+          <Example
+            key={round}
+            answer={answer}
+            first={round === 0}
+            onPlay={play}
+            onSave={(rows) => {
+              setSaved({ expenses: add(rows), spaceId, before: monthOfSpace(spaceId) });
+            }}
+          />
+        )}
+        <AddAside summary={summaryOf(expenses, undefined, goals)} latest={newestFirst(expenses).slice(0, 5)} showAuthor={spaceId !== 'privatno'} today={TODAY} />
       </div>
     </DemoFrame>
   );
@@ -89,7 +91,7 @@ function Example({ answer, first, onPlay, onSave }: { answer: Answer; first: boo
   }, [length, sentence, shown]);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-3">
       <Composer
         label={text.chosen}
         sendLabel={text.show}

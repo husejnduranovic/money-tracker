@@ -1,13 +1,16 @@
 'use client';
 
-import type { SpaceDetails } from '@money-tracker/shared';
+import { summarySchema, type SpaceDetails } from '@money-tracker/shared';
 import { useState } from 'react';
 import { Avatar } from '@/components/app/avatar';
-import { SectionCard } from '@/components/app/section-card';
+import { BigAmount } from '@/components/app/amount';
+import { toneOf } from '@/components/app/space-cards';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { command } from '@/lib/api';
-import { refreshMe, refreshSpace } from '@/lib/use-api';
+import { useMe } from '@/features/session/session';
+import { refreshMe, refreshSpace, useApi } from '@/lib/use-api';
+import { cn } from '@/lib/utils';
 import { bs } from '@/text/bs';
 
 type Member = SpaceDetails['members'][number];
@@ -15,10 +18,17 @@ type Member = SpaceDetails['members'][number];
 export function GroupMembers({ group }: { group: SpaceDetails }) {
   const [question, setQuestion] = useState<{ action: 'remove' | 'makeOwner'; member: Member }>();
   const member = question?.member;
+  const { spaces } = useMe();
+  const { data: summary, error } = useApi(summarySchema, `/spaces/${group.id}/summary`);
 
   return (
-    <SectionCard title={bs.groups.members}>
-      <ul className="-my-1 divide-y divide-sage/10">
+    <section className={cn('main-card pastel flex min-w-0 flex-col gap-4 p-5 sm:p-7', toneOf(spaces.findIndex(({ id }) => id === group.id)))}>
+      <div className="@container">
+        <p className="text-[0.9375rem] leading-5 text-muted-foreground">{bs.groups.thisMonth}</p>
+        {summary ? <BigAmount amount={summary.month} fit={52} className="pt-1 leading-none" /> : error ? <p className="pt-1 leading-7">{bs.groups.noTotal}</p> : <span className="pulse mt-1 block h-12 w-44 rounded-xl bg-muted" />}
+      </div>
+      <h2 className="pt-2 text-[1.1875rem] leading-6 font-semibold tracking-[-0.01em]">{bs.groups.members}</h2>
+      <ul className="-my-1 divide-y divide-border">
         {group.members.map((person) => (
           <li key={person.id} className="flex flex-col gap-3 py-3.5">
             <div className="flex items-center gap-3.5">
@@ -75,6 +85,6 @@ export function GroupMembers({ group }: { group: SpaceDetails }) {
           await Promise.all([refreshSpace(group.id), refreshMe()]);
         }}
       />
-    </SectionCard>
+    </section>
   );
 }

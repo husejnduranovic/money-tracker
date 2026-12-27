@@ -54,7 +54,7 @@ export function SavedCard({
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => ref.current?.focus({ preventScroll: true }), []); // the pressed button is gone
   return (
-    <div ref={ref} tabIndex={-1} role="status" className="appear pastel @container flex flex-col bg-pastel-green p-6 outline-none">
+    <div ref={ref} tabIndex={-1} role="status" className="appear main-card pastel @container flex flex-col bg-pastel-green p-6 outline-none">
       <svg viewBox="0 0 48 48" className="settle size-14" fill="none" aria-hidden>
         <circle cx="24" cy="24" r="24" fill="var(--foreground)" />
         <path className="draw" pathLength={1} d="M15 24.8l6.2 6.2L33.4 18" stroke="var(--pastel-green)" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
