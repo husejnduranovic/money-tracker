@@ -3,10 +3,13 @@ import { z } from 'zod';
 import {
   countsBack,
   currencyProblem,
+  currencyWithoutAmount,
   findAmount,
   hasUnusedNumber,
+  isPriceOfEach,
+  readMessage,
   saysQuantity,
-  sharesPrice,
+  simplify,
   writtenCurrency,
   type Span,
 } from './numbers.js';
@@ -69,17 +72,19 @@ const LIST_FIELDS = new Set(['said', 'priceFor', 'currency', 'category']);
 /** An expense after our checks. When its amount couldn't be confirmed, the amount is empty. */
 export type CheckedExpense = AnsweredExpense & { unconfirmed?: true };
 
+const SHARED_PRICE =
+  'The same price is used for more than one expense. One price for several things is one expense';
+
 /**
  * Rules the schema can't express. The most important one: an amount must really be in the message.
  * An expense that breaks a rule stays in the list without its amount, so that the others aren't lost.
  */
-function check(
-  { expenses }: z.infer<typeof textAnswerSchema>,
-  message: string,
-): { expenses: CheckedExpense[]; problems: string[] } {
+function check(expenses: CheckedExpense[], original: string): { expenses: CheckedExpense[]; problems: string[] } {
+  const message = readMessage(original);
   const problems: string[] = [];
   /** Where the message says the amount of each expense, as far as we could confirm it. */
   const places = new Map<number, Span[]>();
+  /** The expenses that lose their amount, with the currency they keep. */
   const unconfirmed = new Map<number, AnsweredExpense['currency']>();
   const amounts: Span[] = [];
 
@@ -104,7 +109,7 @@ function check(
         refuse('quantity is not in the message. Use "1" if no number of pieces was said');
       } else {
         amounts.push(...spans);
-        if (priceFor === 'total') places.set(index, spans);
+        if (!spans.some((span) => isPriceOfEach(message, span))) places.set(index, spans);
       }
     }
     // Without these the date stays empty.
@@ -129,11 +134,9 @@ function check(
   }
 
   // "Kafa i kisela 5,5" is one expense. As two, the same 5,50 would be counted twice.
-  const sharing = sharesPrice(message) ? [] : findSharing(places);
+  const sharing = findSharing(places);
   if (sharing.length > 0) {
-    problems.push(
-      'The same price is used for more than one expense. One price for several things is one expense',
-    );
+    problems.push(SHARED_PRICE);
     for (const index of sharing) unconfirmed.set(index, expenses[index]!.currency);
   }
 
@@ -144,18 +147,31 @@ function check(
       const notCounted = (said === 'days_ago' || said === 'weeks_ago') && !countsBack(message);
       const day = notCounted ? { ...expense.day, said: 'unclear' as const } : expense.day;
       const currency = unconfirmed.get(index);
-      if (!currency) return { ...expense, day };
-      return { ...expense, day, amountText: null, amount: null, priceFor: 'total', quantity: '1', currency, unconfirmed: true };
+      if (!currency) {
+        const kept = expense.amount === null ? currencyWithoutAmount(expense.currency, message) : expense.currency;
+        return { ...expense, day, currency: kept };
+      }
+      return {
+        ...expense,
+        day,
+        amountText: null,
+        amount: null,
+        priceFor: 'total',
+        quantity: '1',
+        currency: currencyWithoutAmount(currency, message),
+        unconfirmed: true,
+      };
     }),
   };
 }
 
 /** The expenses that use the same price, when there are more of them than places where it is written. */
 function findSharing(places: Map<number, Span[]>): number[] {
-  const all = [...places].map(([index, spans]) => ({ index, starts: spans.map(({ start }) => start) }));
+  const all = [...places].map(([index, spans]) => ({ index, starts: new Set(spans.map(({ start }) => start)) }));
+  const isWithin = (some: Set<number>, others: Set<number>) => [...some].every((start) => others.has(start));
   return all.flatMap(({ starts }) => {
-    const group = all.filter((other) => other.starts.every((start) => starts.includes(start)));
-    return group.length > starts.length ? group.map((one) => one.index) : [];
+    const group = all.filter((other) => isWithin(other.starts, starts));
+    return group.length > starts.size ? group.map((one) => one.index) : [];
   });
 }
 
@@ -180,5 +196,27 @@ export function readTextAnswer(
     const problems = result.error.issues.map(({ path, message: text }) => `${path.join('.')}: ${text}`);
     return { expenses: null, problems };
   }
-  return check(result.data, message);
+  return check(result.data.expenses, message);
+}
+
+interface Checked {
+  expenses: CheckedExpense[];
+  problems: string[];
+}
+
+/**
+ * Joins the corrected answer with the first one. The model is asked for the whole list, but can send
+ * only the corrected part, or break what was right. What we confirmed once is never lost.
+ */
+export function joinAnswers(first: Checked, second: Checked, message: string): CheckedExpense[] {
+  // Then fewer expenses is exactly what we asked for.
+  if (first.problems.includes(SHARED_PRICE) && second.expenses.length > 0) return second.expenses;
+  const shorter = second.expenses.length < first.expenses.length;
+  const [main, other] = shorter ? [first.expenses, [...second.expenses]] : [second.expenses, [...first.expenses]];
+  const joined = main.map((expense) => {
+    if (expense.amount !== null) return expense;
+    const match = other.findIndex(({ item, amount }) => amount !== null && simplify(item) === simplify(expense.item));
+    return match < 0 ? expense : other.splice(match, 1)[0]!;
+  });
+  return check(joined, message).expenses;
 }

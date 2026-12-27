@@ -5,7 +5,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import type { SuggestedExpense } from '@money-tracker/shared';
 import { costInMicroUsd, type Model } from './models.js';
 import { toSuggestion } from './suggest.js';
-import { readTextAnswer, textAnswerSchema, type CheckedExpense } from './text-answer.js';
+import { joinAnswers, readTextAnswer, textAnswerSchema, type CheckedExpense } from './text-answer.js';
 import { TEXT_PROMPT, wrapMessage } from './text-prompt.js';
 
 // The one place that asks the model to read a message. The API and the evals use the same code,
@@ -74,8 +74,9 @@ export async function extractText(options: {
   let repeated = false; // the same call again, after a passing error
   let corrected = false; // asked to correct an answer
   /** The last answer with the right shape. Amounts we couldn't confirm are already empty in it. */
-  let usable: CheckedExpense[] | null = null;
-  const suggestions = (expenses: CheckedExpense[]) => expenses.map((said) => toSuggestion(said, today));
+  let usable: { expenses: CheckedExpense[]; problems: string[] } | null = null;
+  const suggestions = ({ expenses }: { expenses: CheckedExpense[] }) =>
+    expenses.map((said) => toSuggestion(said, today));
 
   for (;;) {
     // No tools and nothing about the user: the model sees only our instructions and this message.
@@ -130,8 +131,11 @@ export async function extractText(options: {
       durationMs: durationMs(),
     });
 
-    if (outcome.result === 'ok') return suggestions(outcome.expenses);
-    if (outcome.result === 'invalid') usable = outcome.expenses ?? usable;
+    if ((outcome.result === 'ok' || outcome.result === 'invalid') && outcome.expenses) {
+      const latest = { expenses: outcome.expenses, problems: outcome.result === 'invalid' ? outcome.problems : [] };
+      usable = usable ? { ...latest, expenses: joinAnswers(usable, latest, text) } : latest;
+      if (outcome.result === 'ok') return suggestions(usable);
+    }
     // After a refusal or a cut-off answer, asking again would give the same.
     if (outcome.result !== 'invalid' || corrected) {
       // One amount we can't confirm must not cost the user the other expenses.

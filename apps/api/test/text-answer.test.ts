@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readTextAnswer } from '../src/ai/text-answer.js';
+import { joinAnswers, readTextAnswer } from '../src/ai/text-answer.js';
 import { said } from './setup/claude.js';
 
 const read = (expenses: object[], message: string) =>
@@ -70,6 +70,8 @@ describe('the number of pieces must be in the message', () => {
     ['par cipela 80', '80', '80', '2'],
     ['3 piva po 4', '4', '4', '4'],
     ['3 piva po 4', '4', '4', '2.5'],
+    ['2 jogurta po 5 i po', '5 i po', '5.50', '2.5'], // the half belongs to the price
+    ['žvake pola marke', 'pola marke', '0.50', '0.5'],
   ])('%j with %j as %s, %s pieces, is refused', (message, quote, value, quantity) => {
     expect(read([pieces(quote, value, quantity)], message).problems).toHaveLength(1);
   });
@@ -114,7 +116,24 @@ describe('one price is used once', () => {
     expect(read(two(first, second), message).problems).toHaveLength(1);
   });
 
-  it.each(['kafa 3, sok 3', 'kafa i sok po 3', 'kafa 3, sok isto'])('%j as two expenses is accepted', (message) => {
+  it.each([
+    ['3 piva po 4, burek i jogurt 3'], // this "po" belongs to another price
+    ['išao po hljeb i mlijeko 3'],
+    ['kafa i kisela 3 i po piva'],
+  ])('%j as two expenses is refused, whatever "po" means elsewhere', (message) => {
+    const quote = message.includes('3 i po') ? '3 i po' : '3';
+    const value = message.includes('3 i po') ? '3.50' : '3';
+    const expense = said({ amountText: quote, amount: value, currency: 'not_said' });
+    const places = message.startsWith('3 piva') ? 3 : 2; // here the 3 is also written before "piva"
+    expect(read(Array.from({ length: places }, () => expense), message).problems).toHaveLength(1);
+  });
+
+  it('is also refused when the model calls it the price of one', () => {
+    const both = [said({ amountText: '3', currency: 'not_said' }), said({ amountText: '3', currency: 'not_said', priceFor: 'one' })];
+    expect(read(both, 'kafa i kisela 3').problems).toHaveLength(1);
+  });
+
+  it.each(['kafa 3, sok 3', 'kafa i sok po 3', 'kafa i sok 3 KM svaki', 'kafa 3, sok isto'])('%j as two expenses is accepted', (message) => {
     expect(read(two('3', '3'), message).problems).toEqual([]);
   });
 });
@@ -136,6 +155,17 @@ describe('an amount we cannot confirm', () => {
   it('gets the currency that is written in the message', () => {
     expect(read([said({ amountText: '3', currency: 'km' })], 'kafa 3 eura').expenses).toMatchObject([
       { ...empty, currency: 'eur' },
+    ]);
+  });
+
+  it.each([
+    ['kafa 3 KM', 'eur', 'not_said'],
+    ['majica 300 dinara', 'eur', 'other'],
+    ['kafa 3 eura', 'eur', 'eur'],
+    ['majica 30 jena', 'other', 'other'],
+  ] as const)('in %j, reported as %s, keeps the currency %s', (message, currency, expected) => {
+    expect(read([said({ amountText: '9', amount: '9', currency })], message).expenses).toMatchObject([
+      { ...empty, currency: expected },
     ]);
   });
 
@@ -175,6 +205,44 @@ it.each([
 ] as const)('the day in %j, reported as %s, is %s', (message, reported, expected) => {
   const { expenses, problems } = read([said({ amountText: '3', currency: 'not_said', day: { said: reported, count: 1 } })], message);
   expect([expenses?.[0]?.day.said, problems]).toEqual([expected, []]);
+});
+
+describe('joining the first answer with the corrected one', () => {
+  const text = 'kafa 3, gorivo 60, sok 5';
+  const row = (item: string, value: string | null) => said({ item, amountText: value, amount: value, currency: 'not_said' });
+  const join = (first: object[], second: object[], message = text) => {
+    const [one, two] = [read(first, message), read(second, message)];
+    const joined = joinAnswers({ ...one, expenses: one.expenses! }, { ...two, expenses: two.expenses! }, message);
+    return joined.map(({ item, amount: value }) => [item, value]);
+  };
+  const wrong = [row('kafa', '3'), said({ item: 'gorivo', amountText: '60', amount: '600' }), row('sok', '5')];
+  const right = [['kafa', '3'], ['gorivo', '60'], ['sok', '5']];
+
+  it('uses a whole corrected list', () => {
+    expect(join(wrong, [row('kafa', '3'), row('gorivo', '60'), row('sok', '5')])).toEqual(right);
+  });
+
+  it('keeps the others when only the corrected part comes back', () => {
+    expect(join(wrong, [row('Gorivo', '60')]).map(([, value]) => value)).toEqual(['3', '60', '5']);
+    expect(join(wrong, [])).toEqual([['kafa', '3'], ['gorivo', null], ['sok', '5']]);
+  });
+
+  it('keeps an amount that was confirmed once, also when the correction breaks it', () => {
+    expect(join(wrong, [row('kafa', '9'), row('gorivo', '60'), row('sok', null)])).toEqual(right);
+  });
+
+  it('accepts fewer expenses when one price was used twice', () => {
+    expect(join([row('kafa', '3'), row('kisela', '3')], [row('kafa i kisela', '3')], 'kafa i kisela 3')).toEqual([
+      ['kafa i kisela', '3'],
+    ]);
+  });
+});
+
+it('a long list of the same price is checked quickly', () => {
+  const message = 'kafa 3 '.repeat(142).trim();
+  const start = performance.now();
+  read(Array.from({ length: 50 }, () => amount('3', '3')), message);
+  expect(performance.now() - start).toBeLessThan(300);
 });
 
 describe('the shape is checked again on our side', () => {

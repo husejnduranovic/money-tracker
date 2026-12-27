@@ -145,9 +145,22 @@ interface Read {
   pieces: Piece[];
 }
 
-/** Finds every amount in a simplified text. */
-export function findNumbers(text: string): FoundNumber[] {
+/** A message, read once. Every check below uses it. */
+export interface ReadMessage {
+  /** Simplified. */
+  text: string;
+  tokens: Token[];
+  numbers: FoundNumber[];
+}
+
+export function readMessage(message: string): ReadMessage {
+  const text = simplify(message);
   const tokens = toTokens(text);
+  return { text, tokens, numbers: findNumbers(tokens) };
+}
+
+/** Finds every amount. */
+function findNumbers(tokens: Token[]): FoundNumber[] {
   /** The token at a position, if it continues what is before it. */
   const next = (at: number): string => (tokens[at]?.joined ? tokens[at].text : '');
   const isNumber = (token: string) => /^\d/.test(token) || wordValue(token) !== undefined;
@@ -266,6 +279,11 @@ export function findNumbers(text: string): FoundNumber[] {
       // In "5 i po 2 soka" the "po" can also mean "each", and "5 i pola kile" is something else.
       values = isNumber(after) || MEASURE.test(after) ? [...values, ...more] : more;
       at += half;
+      // "Dvije i po hiljade"
+      if (THOUSAND.test(next(at))) {
+        values = values.map((one) => one * 1000);
+        at++;
+      }
       if (UNIT.test(next(at))) at++;
       return { values, at, halves, pieces };
     }
@@ -331,8 +349,11 @@ export interface Span {
 const overlap = (a: Span, b: Span) => a.start < b.end && a.end > b.start;
 
 /** Where the message says this amount in the quoted words. Without such a place there is a problem. */
-export function findAmount(quote: string, amount: string, message: string): { spans: Span[]; problem: string | null } {
-  const text = simplify(message);
+export function findAmount(
+  quote: string,
+  amount: string,
+  { text, numbers }: ReadMessage,
+): { spans: Span[]; problem: string | null } {
   const wanted = simplify(quote);
   if (wanted === '' || !text.includes(wanted)) {
     return {
@@ -341,7 +362,6 @@ export function findAmount(quote: string, amount: string, message: string): { sp
     };
   }
   const value = parseAmount(amount) ?? -1;
-  const numbers = findNumbers(text);
   const spans: Span[] = [];
   let problem = 'amountText has no number in it. Quote the amount, or use null if no amount was said';
   for (let start = text.indexOf(wanted); start >= 0; start = text.indexOf(wanted, start + 1)) {
@@ -366,21 +386,24 @@ export function findAmount(quote: string, amount: string, message: string): { sp
 
 /** Quantities that aren't written as a number, in thousandths. "Par cipela" is one pair, so not here. */
 const QUANTITY_WORDS: [RegExp, number][] = [
-  [/\b(pola?|half)\b/, 500],
-  [/\b(cetvrt|cetvrtin[aeu]|quarter)\b/, 250],
-  [/\b(kil[oaeu]|lit(ar|ra|re|ru))( i |i)po\b/, 1500],
-  [/\b(oba|obje|obadva|obadvije|both|dvoje|dupl[aeiou])\b/, 2000],
-  [/\btroje\b/, 3000],
-  [/\bcetv[eo]ro\b/, 4000],
-  [/\bpet[eo]ro\b/, 5000],
-  [/\b(tuce|dozen)\b/, 12_000],
+  [/\b(pola?|half)\b/g, 500],
+  [/\b(cetvrt|cetvrtin[aeu]|quarter)\b/g, 250],
+  [/\b(kil[oaeu]|lit(ar|ra|re|ru))( i |i)po\b/g, 1500],
+  [/\b(oba|obje|obadva|obadvije|both|dvoje|dupl[aeiou])\b/g, 2000],
+  [/\btroje\b/g, 3000],
+  [/\bcetv[eo]ro\b/g, 4000],
+  [/\bpet[eo]ro\b/g, 5000],
+  [/\b(tuce|dozen)\b/g, 12_000],
 ];
 
 /** True when the message says this quantity, somewhere else than where it says the amount. */
-export function saysQuantity(thousandths: number, message: string, amounts: Span[]): boolean {
-  const text = simplify(message);
-  if (QUANTITY_WORDS.some(([word, value]) => value === thousandths && word.test(text))) return true;
-  const said: (Span & { value: number })[] = findNumbers(text).flatMap(({ start, end, values, parts }) => [
+export function saysQuantity(thousandths: number, { text, numbers }: ReadMessage, amounts: Span[]): boolean {
+  // Not in the amount itself: the "pola" in "žvake pola marke" isn't half a pack.
+  const outside = (place: Span) => amounts.some((amount) => !overlap(place, amount));
+  const says = (words: RegExp) =>
+    [...text.matchAll(words)].some(({ 0: match, index }) => outside({ start: index, end: index + match.length }));
+  if (QUANTITY_WORDS.some(([words, value]) => value === thousandths && says(words))) return true;
+  const said: (Span & { value: number })[] = numbers.flatMap(({ start, end, values, parts }) => [
     ...values.map((value) => ({ start, end, value: value * 10 })),
     ...parts.map((part) => ({ ...part, value: part.value * 10 })),
   ]);
@@ -388,22 +411,25 @@ export function saysQuantity(thousandths: number, message: string, amounts: Span
   for (const { 0: match, 1: whole, 2: decimals, index } of text.matchAll(/(?<![\d.,])(\d+)[.,](\d{3})(?![\d.,])/g)) {
     said.push({ start: index, end: index + match.length, value: Number(whole) * 1000 + Number(decimals) });
   }
-  const elsewhere = (value: number) =>
-    said.some((one) => one.value === value && amounts.some((amount) => !overlap(one, amount)));
+  const elsewhere = (value: number) => said.some((one) => one.value === value && outside(one));
   // "Dvije kile i po" is 2.5
-  const half = thousandths % 1000 === 500 && /\b(i po|ipo|i pola?|and a half)\b/.test(text);
+  const half = thousandths % 1000 === 500 && says(/\b(i po|ipo|i pola?|and a half)\b/g);
   return elsewhere(thousandths) || (half && elsewhere(thousandths - 500));
 }
 
 /** True when the message has a number that isn't an amount, a known other number, or part of an item. */
-export function hasUnusedNumber(message: string, amounts: Span[], known: number[], items: string[]): boolean {
-  const text = simplify(message);
+export function hasUnusedNumber(
+  { text, numbers }: ReadMessage,
+  amounts: Span[],
+  known: number[],
+  items: string[],
+): boolean {
   const names = items.map(simplify);
   const dates = [...text.matchAll(/(?<!\d)\d{1,2}\. ?\d{1,2}\./g)].map(({ 0: match, index }) => ({
     start: index,
     end: index + match.length,
   }));
-  return findNumbers(text).some(
+  return numbers.some(
     (number) =>
       number.values.length > 0 &&
       ![...amounts, ...dates].some((place) => overlap(number, place)) &&
@@ -413,17 +439,26 @@ export function hasUnusedNumber(message: string, amounts: Span[], known: number[
 }
 
 /** "Prije dvije sedmice", "3 dana nazad". Without such a word, "prošle sedmice" isn't a number of weeks ago. */
-export function countsBack(message: string): boolean {
-  return /\b(prije|pre|nazad|unazad|unatrag|ago)\b/.test(simplify(message));
+export function countsBack({ text }: ReadMessage): boolean {
+  return /\b(prije|pre|nazad|unazad|unatrag|ago)\b/.test(text);
 }
 
 type Currency = 'km' | 'eur' | 'other';
 
+const kind = (word: string): Currency | null =>
+  KM_WORD.test(word) ? 'km' : EURO_WORD.test(word) ? 'eur' : OTHER_WORD.test(word) ? 'other' : null;
+
+const mentionsEuros = ({ text, tokens }: ReadMessage) =>
+  tokens.some((token) => kind(token.text) === 'eur') || /\d ?e\b/.test(text);
+
+/** The currency for an expense without an amount. Euros only if the message mentions them. */
+export function currencyWithoutAmount(currency: Currency | 'not_said', message: ReadMessage): Currency | 'not_said' {
+  if (currency !== 'eur' || mentionsEuros(message)) return currency;
+  return message.tokens.some((token) => kind(token.text) === 'other') ? 'other' : 'not_said';
+}
+
 /** The currency written next to an amount, or null when there is none. */
-function currencyAt(text: string, span: Span): Currency | null {
-  const tokens = toTokens(text);
-  const kind = (word: string): Currency | null =>
-    KM_WORD.test(word) ? 'km' : EURO_WORD.test(word) ? 'eur' : OTHER_WORD.test(word) ? 'other' : null;
+function currencyAt({ tokens, numbers }: ReadMessage, span: Span): Currency | null {
   const first = tokens.findIndex(({ start }) => start >= span.start);
   const after = tokens.findIndex(({ start }) => start >= span.end);
   const inside = tokens.slice(first, after < 0 ? undefined : after);
@@ -432,32 +467,36 @@ function currencyAt(text: string, span: Span): Currency | null {
   // "€2" and "KM 20", but not the unit of the amount before
   const before = tokens[first - 1];
   if (!before || !tokens[first]!.joined) return null;
-  const taken = findNumbers(text).some((number) => overlap(number, before));
+  const taken = numbers.some((number) => overlap(number, before));
   return taken ? null : kind(before.text);
 }
 
 /** The one currency written next to an amount, or null when there is none or it isn't certain. */
-export function writtenCurrency(message: string, amounts: Span[]): Currency | null {
-  const text = simplify(message);
-  const [first = null, ...others] = new Set(amounts.map((span) => currencyAt(text, span)));
+export function writtenCurrency(message: ReadMessage, amounts: Span[]): Currency | null {
+  const [first = null, ...others] = new Set(amounts.map((span) => currencyAt(message, span)));
   return others.length === 0 ? first : null;
 }
 
 /** Why the currency can't be right, or null. */
 export function currencyProblem(
   currency: Currency | 'not_said',
-  message: string,
+  message: ReadMessage,
   amounts: Span[],
 ): string | null {
-  const text = simplify(message);
-  const written = amounts.map((span) => currencyAt(text, span));
+  const written = amounts.map((span) => currencyAt(message, span));
   if (written.includes(currency === 'not_said' ? 'km' : currency)) return null; // no currency means KM
   if (!written.includes(null)) return 'currency is not the one written next to the amount';
-  const euros = toTokens(text).some(({ text: word }) => EURO_WORD.test(word)) || /\d ?e\b/.test(text);
-  return currency === 'eur' && !euros ? 'currency is "eur", but the message has no euros' : null;
+  return currency === 'eur' && !mentionsEuros(message) ? 'currency is "eur", but the message has no euros' : null;
 }
 
-/** "Kafa i sok po 3", "kafa 3, sok isto": here one price is really the price of several things. */
-export function sharesPrice(message: string): boolean {
-  return /(?<!\bi )\bpo\b|\bisto\b|\bsvak|\beach\b/.test(simplify(message));
+/** "Kafa i sok po 3", "kafa i sok 3 svaki", "kafa 3, sok isto": this one price is said for several things. */
+export function isPriceOfEach({ text, numbers }: ReadMessage, price: Span): boolean {
+  const before = text.slice(0, price.start);
+  const next = numbers.find(({ start }) => start >= price.end);
+  const after = text.slice(price.end, next?.start);
+  return (
+    (/\b(po|svak\w*|each) ?$/.test(before) && !/\bi po ?$/.test(before)) ||
+    /^ ?(svak|each|komad|po (kom|osob|glav))/.test(after) ||
+    /\b(isto|same)\b/.test(after)
+  );
 }

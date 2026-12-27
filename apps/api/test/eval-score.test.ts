@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { SuggestedExpense } from '@money-tracker/shared';
 import { expect, it } from 'vitest';
-import { EVAL_TODAY, score, sentencesSchema } from '../evals/score.js';
+import { accuracy, EVAL_TODAY, score, sentencesSchema } from '../evals/score.js';
 
 // A mistake in the scoring would make the AI look better or worse than it is.
 
@@ -37,6 +37,19 @@ it('notices an invented amount, a missing expense and an extra one', () => {
   expect(score(sentence!, [got()]).rows[1]).toEqual({ item: false, amount: false, currency: false, category: false, date: false });
   expect(score(sentence!, [got(), coffee, got()])).toMatchObject({ extra: 1, correct: false });
   expect(score({ ...sentence!, expect: [] }, [got()]).correct).toBe(false);
+});
+
+it('counts extra and missing expenses apart from the percentages', () => {
+  const extra = got({ item: 'poklon', amount: 100_000 });
+  expect(accuracy([{ sentence: sentence!, got: [got(), coffee, extra] }])).toMatchObject({
+    percent: { 'whole sentence': 0, amount: 100 }, expected: 2, missing: 0, extra: 1,
+  });
+  expect(accuracy([{ sentence: sentence!, got: [got()] }])).toMatchObject({
+    percent: { 'whole sentence': 0, amount: 50 }, missing: 1, extra: 0,
+  });
+  expect(accuracy([{ sentence: sentence!, got: null }])).toMatchObject({ missing: 2, extra: 0 });
+  // No usable answer is wrong, also when nothing was expected.
+  expect(accuracy([{ sentence: { ...sentence!, expect: [] }, got: null }]).percent['whole sentence']).toBe(0);
 });
 
 it('the sentence file is valid and has no sentence twice', () => {

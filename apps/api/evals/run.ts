@@ -16,7 +16,7 @@ import { costInMicroUsd } from '../src/ai/models.js';
 import { TEXT_PROMPT } from '../src/ai/text-prompt.js';
 import { env } from '../src/env.js';
 import { readTextAnswer } from '../src/ai/text-answer.js';
-import { EVAL_TODAY, FIELDS, score, sentencesSchema, type Field, type Sentence } from './score.js';
+import { accuracy, EVAL_TODAY, FIELDS, score, sentencesSchema, type Accuracy, type Field, type Sentence } from './score.js';
 
 /** One run stops here, whatever happens. Change it for one run with $env:EVAL_MAX_USD. */
 const MAX_COST_USD = Number(process.env.EVAL_MAX_USD ?? 0.1);
@@ -55,6 +55,7 @@ interface Outcome {
   got: SuggestedExpense[] | null; // null: no usable answer
   rows: Record<Field, boolean>[];
   extra: number;
+  missing: number;
   correct: boolean;
 }
 
@@ -64,9 +65,9 @@ interface Summary {
   /** Changes when the prompt changes. */
   prompt: string;
   sentences: number;
-  percent: Record<string, number>;
-  /** The same for real sentences only. */
-  real?: Record<string, number>;
+  /** All sentences that aren't real. */
+  main: Accuracy;
+  real?: Accuracy;
   costMicroUsd: number;
 }
 
@@ -164,7 +165,8 @@ async function run(addCost: (microUsd: number) => number): Promise<void> {
 
   showMistakes(outcomes);
   console.log(`\n${refused.length} answers our check refused${refused.map((one) => `\n  ${one}`).join('')}`);
-  const summary = summarize(outcomes, addCost(0));
+  const prompt = createHash('sha256').update(TEXT_PROMPT).digest('hex').slice(0, 8);
+  const summary = summarize(outcomes, { model, effort, prompt, costMicroUsd: addCost(0) });
   showSummary(summary, previous());
   showCalls(reports);
   const file = `${resultsFolder}${new Date().toISOString().replaceAll(':', '-')}.json`;
@@ -172,46 +174,48 @@ async function run(addCost: (microUsd: number) => number): Promise<void> {
   console.log(`Saved in ${file}`);
 }
 
-function summarize(outcomes: Outcome[], costMicroUsd: number): Summary {
-  const isReal = ({ sentence }: Outcome) => sentence.origin === 'real';
-  const real = outcomes.filter(isReal);
-  const percent = accuracy(outcomes.filter((outcome) => !isReal(outcome)));
-  const prompt = createHash('sha256').update(TEXT_PROMPT).digest('hex').slice(0, 8);
+type Answers = Pick<Outcome, 'sentence' | 'got'>[];
+
+function summarize(answers: Answers, about: Pick<Summary, 'model' | 'effort' | 'prompt' | 'costMicroUsd'>): Summary {
+  const { model, effort, prompt, costMicroUsd } = about;
+  const isReal = ({ sentence }: Answers[number]) => sentence.origin === 'real';
+  const real = answers.filter(isReal);
   return {
     model,
     effort,
     prompt,
-    sentences: outcomes.length,
-    percent,
+    sentences: answers.length,
+    main: accuracy(answers.filter((answer) => !isReal(answer))),
     real: real.length > 0 ? accuracy(real) : undefined,
     costMicroUsd,
   };
 }
 
-function accuracy(outcomes: Outcome[]): Record<string, number> {
-  const share = (list: boolean[]) => Math.round((1000 * list.filter(Boolean).length) / list.length) / 10;
-  const rows = outcomes.flatMap((outcome) => outcome.rows);
-  const percent: Record<string, number> = { 'whole sentence': share(outcomes.map(({ correct }) => correct)) };
-  for (const field of FIELDS) percent[field] = share(rows.map((row) => row[field]));
-  return percent;
-}
-
+/** The last run, counted again with the expected answers of today, so that both runs are measured the same way. */
 function previous(): Summary | null {
   const last = existsSync(resultsFolder) ? readdirSync(resultsFolder).sort().at(-1) : undefined;
-  return last ? (JSON.parse(readFileSync(resultsFolder + last, 'utf8')) as { summary: Summary }).summary : null;
+  if (!last) return null;
+  const saved = JSON.parse(readFileSync(resultsFolder + last, 'utf8')) as { summary: Summary; outcomes: Answers };
+  const today = new Map(sentences.map((sentence) => [sentence.text, sentence]));
+  const answers = saved.outcomes.flatMap(({ sentence, got }) => {
+    const current = today.get(sentence.text);
+    return current ? [{ sentence: current, got }] : [];
+  });
+  return summarize(answers, saved.summary);
 }
 
 function showMistakes(outcomes: Outcome[]): void {
   const wrong = outcomes.filter(({ correct }) => !correct);
   console.log(`\n${wrong.length} sentences with a mistake`);
-  for (const { sentence, got, rows, extra } of wrong) {
+  for (const { sentence, got, rows, extra, missing } of wrong) {
     console.log(`\n  "${sentence.text}" (${sentence.origin})`);
+    if (sentence.openProblem) console.log(`    known open problem: ${sentence.openProblem}`);
     if (!got) {
       console.log('    no usable answer');
       continue;
     }
     const fields = FIELDS.filter((field) => rows.some((row) => !row[field]));
-    console.log(`    wrong: ${[...fields, ...(extra ? [`${extra} extra`] : [])].join(', ')}`);
+    console.log(`    wrong: ${[...fields, ...(missing ? [`${missing} missing`] : []), ...(extra ? [`${extra} extra`] : [])].join(', ')}`);
     console.log(`    expected ${JSON.stringify(sentence.expect)}`);
     console.log(`    got      ${JSON.stringify(got)}`);
   }
@@ -222,19 +226,24 @@ function showSummary(now: Summary, before: Summary | null): void {
     `${model}, effort ${effort}, prompt ${prompt}, ${sentences} sentences`;
   console.log(`\nNow:    ${name(now)}`);
   if (before) console.log(`Before: ${name(before)}`);
-  showPercent(now.percent, before?.percent);
+  showAccuracy(now.main, before?.main);
   if (now.real) {
     console.log('Real sentences, only to check:');
-    showPercent(now.real, before?.real);
+    showAccuracy(now.real, before?.real);
   }
-  console.log(`  ${'cost'.padEnd(15)} ${before ? `${usd(before.costMicroUsd)} -> ` : ''}${usd(now.costMicroUsd)}`);
+  console.log(`  ${'cost'.padEnd(17)} ${before ? `${usd(before.costMicroUsd)} -> ` : ''}${usd(now.costMicroUsd)}`);
 }
 
-function showPercent(now: Record<string, number>, before?: Record<string, number>): void {
-  for (const [field, value] of Object.entries(now)) {
-    const old = before?.[field];
-    console.log(`  ${field.padEnd(15)} ${old === undefined ? '' : `${old}% -> `}${value}%`);
+function showAccuracy(now: Accuracy, before?: Accuracy): void {
+  const line = (name: string, value: string, old?: string) =>
+    console.log(`  ${name.padEnd(17)} ${old === undefined ? '' : `${old} -> `}${value}`);
+  for (const [field, value] of Object.entries(now.percent)) {
+    const old = before?.percent[field];
+    line(field, `${value}%`, old === undefined ? undefined : `${old}%`);
   }
+  // The percentages are about the expected expenses only, so these two are shown apart.
+  line('missing expenses', `${now.missing} of ${now.expected}`, before && `${before.missing} of ${before.expected}`);
+  line('extra expenses', `${now.extra}`, before && `${before.extra}`);
 }
 
 function showCalls(reports: CallReport[]): void {

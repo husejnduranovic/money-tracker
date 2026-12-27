@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { parseAmount } from '@money-tracker/shared';
 import { describe, expect, it } from 'vitest';
-import { findAmount, findNumbers, simplify } from '../src/ai/numbers.js';
+import { findAmount, readMessage } from '../src/ai/numbers.js';
 
-const amountProblem = (quote: string, amount: string, message: string) => findAmount(quote, amount, message).problem;
-const values = (text: string) => findNumbers(simplify(text)).map((number) => number.values);
+const amountProblem = (quote: string, amount: string, message: string) => findAmount(quote, amount, readMessage(message)).problem;
+const values = (text: string) => readMessage(text).numbers.map((number) => number.values);
 
 describe('reads amounts the way people write them', () => {
   it.each<[string, number]>([
@@ -20,6 +20,7 @@ describe('reads amounts the way people write them', () => {
     ['hiljadu i po', 150_000], ['hiljadu ipo', 150_000], ['hiljadu i po maraka', 150_000], ['dvije hiljade i po', 250_000],
     ['som i po', 150_000], ['2 soma i po', 250_000], ['stotinu i po', 15_000], ['dvije stotine i po', 25_000],
     ['hiljadu i dvjesto i po', 120_050], ['pola hiljade', 50_000], ['1000 i po', 100_050],
+    ['dvije i po hiljade', 250_000], ['2 i po hiljade KM', 250_000], ['pet i po soma', 550_000],
     ['stotinjak', 10_000], ['četristo', 40_000], ['iljadu', 100_000], ['2 hilj', 200_000], ['cetrespet', 4500],
     ['dvaipo', 250], ['petipo', 550], ['stotku', 10_000], ['pedeseticu', 5000],
   ])('%s', (text, value) => {
@@ -67,6 +68,7 @@ describe('an amount from the model', () => {
     ['gorivo dvadeset pet', 'pet', '5'],
     ['kafa 3, sok 4', '3', '4'],
     ['laptop hiljadu i po', 'hiljadu i po', '1000.50'],
+    ['laptop dvije i po hiljade', 'dvije i po', '2.50'],
     ['za 4 120 KM', '120', '20'],
     ['dvadeset i jedan', 'jedan', '20'],
   ])('in %j, quote %j as %s is refused', (message, quote, amount) => {

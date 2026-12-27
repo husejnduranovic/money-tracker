@@ -19,6 +19,8 @@ export const sentencesSchema = z.array(
     /** brief: from the project brief. rule: from the owner's rules. invented: by Claude. real: by a person. */
     origin: z.enum(['brief', 'rule', 'invented', 'real']),
     text: z.string().min(1),
+    /** A mistake we know about and haven't solved. It still counts as wrong. */
+    openProblem: z.string().optional(),
     expect: z.array(
       z.strictObject({
         item: oneOrMore(z.string()),
@@ -57,7 +59,7 @@ const countTrue = (fields: Record<Field, boolean>) => FIELDS.filter((field) => f
 
 /**
  * Compares an answer with the correct one. An expected expense that is missing counts as wrong in
- * every field. An extra one makes the sentence wrong. Order doesn't matter: each expected expense
+ * every field. An extra one makes the sentence wrong, but no field: it is counted apart. Order doesn't matter: each expected expense
  * is paired with the most similar one that is left.
  */
 export function score(sentence: Sentence, actual: SuggestedExpense[]) {
@@ -73,5 +75,28 @@ export function score(sentence: Sentence, actual: SuggestedExpense[]) {
     return found ?? { item: false, amount: false, currency: false, category: false, date: false };
   });
   const correct = left.length === 0 && rows.every((row) => countTrue(row) === FIELDS.length);
-  return { rows, extra: left.length, correct };
+  const missing = Math.max(0, sentence.expect.length - actual.length);
+  return { rows, extra: left.length, missing, correct };
+}
+
+export interface Accuracy {
+  /** Of the expected expenses. Extra ones aren't in here, so they have a number of their own. */
+  percent: Record<string, number>;
+  expected: number;
+  missing: number;
+  extra: number;
+}
+
+/** Counts the sentences again with the expected answers of today. "Got" is null without a usable answer. */
+export function accuracy(answers: { sentence: Sentence; got: SuggestedExpense[] | null }[]): Accuracy {
+  const share = (list: boolean[]) => Math.round((1000 * list.filter(Boolean).length) / list.length) / 10;
+  const scores = answers.map(({ sentence, got }) => {
+    const result = score(sentence, got ?? []);
+    return { ...result, correct: got !== null && result.correct };
+  });
+  const rows = scores.flatMap((one) => one.rows);
+  const percent: Record<string, number> = { 'whole sentence': share(scores.map(({ correct }) => correct)) };
+  for (const field of FIELDS) percent[field] = share(rows.map((row) => row[field]));
+  const sum = (count: (one: (typeof scores)[number]) => number) => scores.reduce((total, one) => total + count(one), 0);
+  return { percent, expected: rows.length, missing: sum((one) => one.missing), extra: sum((one) => one.extra) };
 }
