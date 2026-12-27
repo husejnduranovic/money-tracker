@@ -58,5 +58,15 @@
   {"origin": "invented", "set": "second", "text": "spotify 6 eura", "expect": [{"item": "spotify", "amount": "6", "category": "entertainment", "currency": "EUR"}]},
   {"origin": "invented", "set": "second", "text": "frizer 15 jucer", "expect": [{"item": ["frizer", "šišanje"], "amount": "15", "category": "other", "date": "2026-12-23"}]},
   {"origin": "invented", "set": "second", "text": "dao konobaru 20, kafe bile 6", "mustOpenPreview": "the 20 is what was handed over, not what was spent", "expect": [{"item": ["kafe", "kafa"], "amount": "6", "category": "drinks"}]},
-  {"origin": "invented", "set": "second", "text": "autobus 1,80 x2", "expect": [{"item": ["autobus", "2 autobusa", "dva autobusa", "autobus x2", "2 autobusne karte", "dvije autobusne karte"], "amount": "3,60", "category": "transport"}]}
+  {"origin": "invented", "set": "second", "text": "autobus 1,80 x2", "expect": [{"item": ["autobus", "2 autobusa", "dva autobusa", "autobus x2", "2 autobusne karte", "dvije autobusne karte"], "amount": "3,60", "category": "transport"}]},
+  {"origin": "invented", "set": "third", "text": "dao 5 za kafu", "expect": [{"item": "kafa", "amount": "5", "category": "drinks"}]},
+  {"origin": "invented", "set": "third", "text": "mama mi dala 100 km", "expect": []},
+  {"origin": "invented", "set": "third", "text": "posudio edinu 50 maraka", "mayAsk": "lent: the money is gone, but it wasn't spent", "expect": []},
+  {"origin": "invented", "set": "third", "text": "vratila mi lejla 15 za kino, sok 3", "expect": [{"item": "sok", "amount": "3", "category": "drinks"}]},
+  {"origin": "invented", "set": "third", "text": "emir platio rucak 24", "mayAsk": "someone else paid", "expect": []},
+  {"origin": "invented", "set": "third", "text": "vratio sam dug adnanu 40", "mayAsk": "a debt paid back: some people count it as spent", "expect": []},
+  {"origin": "invented", "set": "third", "text": "dobio povrat za patike 60", "expect": []},
+  {"origin": "invented", "set": "third", "text": "posudila od sestre 30 i kupila sendvic 4,5", "expect": [{"item": "sendvič", "amount": "4,50", "category": "food"}]},
+  {"origin": "invented", "set": "third", "text": "mercator 19,90 i apoteka 12", "expect": [{"item": "mercator", "amount": "19,90", "category": "food"}, {"item": "apoteka", "amount": "12", "category": "health"}]},
+  {"origin": "invented", "set": "third", "text": "u bingu deterdzent 8,90", "expect": [{"item": ["deterdžent", "deterdžent u Bingu"], "amount": "8,90", "category": "shopping"}]}
 ]

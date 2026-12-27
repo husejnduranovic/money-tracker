@@ -18,11 +18,13 @@ export const sentencesSchema = z.array(
   z.strictObject({
     /** brief: from the project brief. rule: from the owner's rules. invented: by Claude. real: by a person. */
     origin: z.enum(['brief', 'rule', 'invented', 'real']),
-    /** The first 45 sentences, or the 15 added on 27.12.2026. They are counted apart. */
-    set: z.enum(['first', 'second']).default('first'),
+    /** The first 45 sentences, or the 15 and the 10 added later, both on 27.12.2026. They are counted apart. */
+    set: z.enum(['first', 'second', 'third']).default('first'),
     text: z.string().min(1),
     /** Why auto-save must never save this one, even when it was read correctly. */
     mustOpenPreview: z.string().optional(),
+    /** Why it is fine to ask the user "is this an expense?" here, instead of finding none. */
+    mayAsk: z.string().optional(),
     /** A mistake we know about and haven't solved. It still counts as wrong. */
     openProblem: z.string().optional(),
     expect: z.array(

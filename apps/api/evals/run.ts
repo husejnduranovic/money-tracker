@@ -82,7 +82,7 @@ interface Summary {
 const real = load('./private/real.json').map((sentence): Sentence => ({ ...sentence, origin: 'real' }));
 const sentences = [...load('./sentences.json'), ...real];
 /** Every group is counted apart: they were made at different times and for different reasons. */
-const GROUPS = { first: 'First set', second: 'Second set, invented later', real: 'Real sentences, only to check' };
+const GROUPS = { first: 'First set', second: 'Second set, invented later', third: 'Third set, about money that was not spent, and shops', real: 'Real sentences, only to check' };
 type Group = keyof typeof GROUPS;
 const groupOf = ({ origin, set }: Sentence): Group => (origin === 'real' ? 'real' : set);
 
