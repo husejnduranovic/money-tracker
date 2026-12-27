@@ -29,12 +29,17 @@ const app = (
   </SessionProvider>
 );
 
-/** The user comes back to this tab after a minute. SWR asks again only after a few seconds. */
-async function comeBack() {
+/** SWR keeps the real clock, so its check after a focus needs a real moment. */
+const realTimeout = globalThis.setTimeout;
+const moment = () => new Promise((resolve) => realTimeout(resolve, 30));
+
+/** The user comes back to this tab, after a minute or after a moment, and the check is finished. */
+async function comeBack(after = 60_000) {
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(after);
     document.dispatchEvent(new Event('visibilitychange'));
     window.dispatchEvent(new Event('focus'));
+    await moment();
   });
 }
 
@@ -87,6 +92,45 @@ describe('a second tab, after a login in the first one', () => {
     await comeBack();
     await waitFor(() => expect(startOver).toHaveBeenCalled());
     expect(document.body.innerHTML).not.toContain('tajni poklon');
+  });
+
+  it('also after only a moment', async () => {
+    const api = await anaTypes();
+    await comeBack(1000); // still Ana
+    api.answers['GET /me'] = EMIR;
+    await comeBack(1000);
+    await waitFor(() => expect(startOver).toHaveBeenCalled());
+    expect(document.body.innerHTML).not.toContain('tajni poklon');
+  });
+
+  it('also when the first check fails', async () => {
+    const api = await anaTypes();
+    api.answers['GET /me'] = 'server_error';
+    await comeBack();
+    api.answers['GET /me'] = EMIR;
+    await act(() => vi.advanceTimersByTimeAsync(30_000)); // nobody touches the page
+    await waitFor(() => expect(startOver).toHaveBeenCalled());
+    expect(document.body.innerHTML).not.toContain('tajni poklon');
+  });
+
+  it('at once, when the other tab says that someone else is logged in', async () => {
+    await anaTypes();
+    const otherTab = new BroadcastChannel('who-is-logged-in');
+    otherTab.postMessage(ANA.id); // Ana in another tab changes nothing
+    await act(() => new Promise((resolve) => setImmediate(resolve)));
+    expect(startOver).not.toHaveBeenCalled();
+    otherTab.postMessage(EMIR.id);
+    await waitFor(() => expect(startOver).toHaveBeenCalled());
+    otherTab.close();
+  });
+
+  it('tells the other tabs who is logged in', async () => {
+    const otherTab = new BroadcastChannel('who-is-logged-in');
+    const heard: unknown[] = [];
+    otherTab.onmessage = ({ data }) => heard.push(data);
+    await anaTypes();
+    await waitFor(() => expect(heard).toEqual([ANA.id]));
+    otherTab.close();
   });
 
   it('keeps the text when the same person logs in again', async () => {

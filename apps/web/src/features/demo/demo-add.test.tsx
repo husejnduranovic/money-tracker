@@ -23,9 +23,13 @@ describe('the demo', () => {
       </DemoProvider>,
     );
     fireEvent.click(await screen.findByRole('button', { name: bs.common.save }));
-    expect(await screen.findByText(bs.add.monthNow(bs.spaces.private))).toBeTruthy();
+    const title = await screen.findByText(bs.add.monthNow(bs.spaces.private));
+    const total = () => title.parentElement?.querySelector('.sr-only')?.textContent;
+    const before = total();
+    expect(before).toMatch(/\d,\d\d KM$/);
     fireEvent.click(screen.getByText('otvori Kuću'));
     expect(screen.getByText(bs.add.monthNow(bs.spaces.private))).toBeTruthy();
+    expect(total()).toBe(before);
     expect(fetch).not.toHaveBeenCalled(); // the demo never calls the API
   });
 });

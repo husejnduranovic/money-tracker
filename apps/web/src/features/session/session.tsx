@@ -40,14 +40,34 @@ function SignedOut() {
   return usePathname() === '/' ? <PublicHome /> : <LoginScreen />;
 }
 
+/** Checked every time someone comes back to the page, also after a second, and again when the check fails. */
+const WHO_IS_THIS = { focusThrottleInterval: 0, dedupingInterval: 0, shouldRetryOnError: (error: unknown) => failureCode(error) !== 'not_logged_in' };
+
+/**
+ * Every open tab says who is logged in, so the others notice another person at once, before anyone looks at them.
+ * Only the id is sent, and only between tabs of this app in this browser.
+ */
+function useOtherTabs(myId: string | undefined): void {
+  useEffect(() => {
+    if (myId === undefined || typeof BroadcastChannel === 'undefined') return;
+    const channel = new BroadcastChannel('who-is-logged-in');
+    channel.onmessage = ({ data }) => {
+      if (data !== myId) startOver();
+    };
+    channel.postMessage(myId);
+    return () => channel.close();
+  }, [myId]);
+}
+
 function Session({ children }: { children: ReactNode }) {
-  const { data: me, error, mutate } = useApi(meSchema, '/me');
+  const { data: me, error, mutate } = useApi(meSchema, '/me', WHO_IS_THIS);
   const loggedOut = error !== undefined && failureCode(error) === 'not_logged_in';
 
   // Someone else has logged in, in another tab. A full reload forgets everything of the person before:
   // the typed text, an open preview and all loaded figures. The same person logging in again keeps them.
   const [openedBy, setOpenedBy] = useState(me?.id);
   if (me && openedBy === undefined) setOpenedBy(me.id);
+  useOtherTabs(openedBy);
   const someoneElse = me !== undefined && openedBy !== undefined && me.id !== openedBy;
   useEffect(() => {
     if (someoneElse) startOver();

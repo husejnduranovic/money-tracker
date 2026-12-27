@@ -191,7 +191,7 @@ function Result({
             <span className="block text-[17px] leading-6 font-medium wrap-anywhere">
               {draft.item} <span className="ml-0.5 text-[14px] font-normal text-muted-foreground">{category}</span>
             </span>
-            <span className="block text-[14px] leading-5 text-muted-foreground">{details.join(' · ')}</span>
+            <span className="block text-[14px] leading-5 text-muted-foreground wrap-anywhere">{details.join(' · ')}</span>
           </span>
           {amount && <Km text={amount} className="ml-auto text-right text-[17px] font-semibold" />}
         </span>
