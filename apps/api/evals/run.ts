@@ -107,7 +107,7 @@ async function run(): Promise<void> {
         // 0%, which says nothing about the AI.
         const { cause } = error;
         if (cause instanceof APIError && cause.status && cause.status < 500 && cause.status !== 429) {
-          throw new Error(`Claude refused the request, so nothing was measured: ${cause.message}`);
+          throw new Error(`Claude refused the request, so nothing was measured: ${cause.message}`, { cause });
         }
         if (cause) console.error(`"${sentence.text}": ${String(cause)}`);
       }
