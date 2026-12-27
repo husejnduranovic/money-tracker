@@ -163,7 +163,7 @@
     --track: rgb(2 7 5 / 62%); /* sunken, so darker than the card */
     --track-rim: rgb(241 245 236 / 13%);
     --ring-track: #050b09;
-    --cord-light: rgb(255 255 255 / 26%); /* on the upper side of the coloured part of a ring or a bar */
+    --cord-light: rgb(255 255 255 / 26%); /* on the upper side of the coloured part of a ring or a bar, and of an avatar */
     --cord-shade: rgb(0 0 0 / 55%); /* under it */
     --under-bar: rgb(4 9 7 / 90%); /* what scrolls away under the bar at the bottom gets this dark */
 

@@ -107,6 +107,7 @@ Found in the last review of phase 3. Nothing wrong is saved unseen today, becaus
 2. **One price for several things.** In "kafa i sok po 3, burek 3" a missing burek gives no notice. And in "kafa i kisela 3 svaki petak" the 3 can be counted twice. Auto-save has to open the preview whenever a price could belong to more than one expense.
 
 3. **Paid by someone else.** "Emir platio ručak 24" became the user's own expense: Claude was sure, and the sentence has none of the words that open the preview. It is the only one of the 70 sentences that auto-save would have saved with a money mistake. "Dao konobaru 20, kafe bile 6" still gets an extra 20 KM, but now the word "dao" opens the preview.
+4. **Words missing from the list for money that wasn't spent.** Found by the reviewer after the third run, and left as it is because nothing was to be changed after that run: "dužan", "duguju", "davao", "posudjujem" and "posudjen" without đ, "posudba", "primljeno", "uplaćeno", "prodavao", "častim". For these only Claude's own answer opens the preview.
 
 **Smaller:**
 

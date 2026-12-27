@@ -59,6 +59,8 @@ it('keeps an open row with its changes during a search', async () => {
   search('caj');
   await screen.findByRole('button', { name: /^Uredi: Čaj/ });
   expect(screen.getByLabelText<HTMLInputElement>(bs.expenses.amount).value).toBe('9,99');
+  search('nema');
+  expect(screen.getByText(bs.expenses.notFound('nema'))).toBeTruthy();
 });
 
 it('deletes only after a question', async () => {

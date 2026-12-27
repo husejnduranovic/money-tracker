@@ -107,7 +107,7 @@ function ExpenseList({ spaceId, isGroup, month, category, search }: { spaceId: s
       <p role="status" className="px-1 text-[0.9375rem] leading-6 text-foreground/85 empty:hidden">
         {isSearching && error === undefined && (hasMore ? bs.expenses.searching : found.length > 0 && bs.expenses.found(expenseCount(found.length), formatKm(sumOf(found))))}
       </p>
-      {shown.length === 0 && !(isSearching && hasMore) && (
+      {found.length === 0 && !(isSearching && hasMore) && (
         <p className="layer rounded-[1.5rem] px-5 py-10 text-center text-pretty text-muted-foreground">{isSearching ? bs.expenses.notFound(search.trim()) : bs.expenses.empty}</p>
       )}
       {days.map(([date, expenses], index) => (
