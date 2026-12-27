@@ -140,7 +140,7 @@ async function run(addCost: (microUsd: number) => number): Promise<void> {
       const [index, sentence] = next;
       let got: SuggestedExpense[] | null = null;
       try {
-        got = await extractText({ client: watch(sentence.text), model, effort, text: sentence.text, today: EVAL_TODAY, startCall });
+        ({ expenses: got } = await extractText({ client: watch(sentence.text), model, effort, text: sentence.text, today: EVAL_TODAY, startCall }));
       } catch (error) {
         if (!(error instanceof ExtractionFailed)) throw error;
         // A wrong key or an empty account fails for every sentence. Without this the result would be

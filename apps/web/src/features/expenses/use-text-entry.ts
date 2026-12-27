@@ -1,6 +1,6 @@
 'use client';
 
-import { suggestionsSchema, type SuggestedExpense } from '@money-tracker/shared';
+import { suggestionsSchema, type Suggestions } from '@money-tracker/shared';
 import { useState } from 'react';
 import { failureCode, request, type FailureCode } from '@/lib/api';
 import { useAction } from '@/lib/use-action';
@@ -13,7 +13,7 @@ const OPENS_MANUAL_FORM: FailureCode[] = ['ai_failed', 'ai_daily_limit', 'ai_una
 
 export type Step =
   | { name: 'text'; nothingFound?: boolean }
-  | { name: 'preview'; suggestions: SuggestedExpense[] }
+  | { name: 'preview'; suggestions: Suggestions }
   | { name: 'manual'; reason?: unknown };
 
 /** From the text to the preview, or to the manual form. The text stays until its expenses are saved. */
@@ -38,10 +38,10 @@ export function useTextEntry() {
     setStep({ name: 'text' });
     await run(async () => {
       try {
-        const { expenses } = await request(suggestionsSchema, '/extract/text', 'POST', { text }, TIMEOUT_MS);
+        const suggestions = await request(suggestionsSchema, '/extract/text', 'POST', { text }, TIMEOUT_MS);
         setStep(
-          expenses.length > 0
-            ? { name: 'preview', suggestions: expenses }
+          suggestions.expenses.length > 0
+            ? { name: 'preview', suggestions }
             : { name: 'text', nothingFound: true },
         );
       } catch (failure) {

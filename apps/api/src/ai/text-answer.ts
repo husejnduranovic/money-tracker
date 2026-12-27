@@ -5,11 +5,10 @@ import {
   currencyProblem,
   currencyWithoutAmount,
   findAmount,
-  hasUnusedNumber,
+  findUnusedNumbers,
   isPriceOfEach,
   readMessage,
   saysQuantity,
-  simplify,
   writtenCurrency,
   type Span,
 } from './numbers.js';
@@ -72,18 +71,27 @@ const LIST_FIELDS = new Set(['said', 'priceFor', 'currency', 'category']);
 /** An expense after our checks. When its amount couldn't be confirmed, the amount is empty. */
 export type CheckedExpense = AnsweredExpense & { unconfirmed?: true };
 
+export interface CheckedAnswer {
+  expenses: CheckedExpense[];
+  /** Written for the model, which gets one more try. */
+  problems: string[];
+  /** In hundredths, like amounts. */
+  unusedNumbers: number[];
+}
+
 /**
  * Rules the schema can't express. The most important one: an amount must really be in the message.
  * An expense that breaks a rule stays in the list without its amount, so that the others aren't lost.
  */
-function check(expenses: CheckedExpense[], original: string): { expenses: CheckedExpense[]; problems: string[] } {
+function check(expenses: AnsweredExpense[], original: string): CheckedAnswer {
   const message = readMessage(original);
   const problems: string[] = [];
   /** Where the message says the amount of each expense, as far as we could confirm it. */
   const places = new Map<number, Span[]>();
   /** The expenses that lose their amount, with the currency they keep. */
   const unconfirmed = new Map<number, AnsweredExpense['currency']>();
-  const amounts: Span[] = [];
+  /** Every place where the message says the amount, for each confirmed expense. */
+  const amounts = new Map<number, Span[]>();
 
   expenses.forEach(({ amountText, amount, priceFor, quantity, currency, day }, index) => {
     const add = (problem: string) => problems.push(`expenses[${index}].${problem}`);
@@ -105,7 +113,7 @@ function check(expenses: CheckedExpense[], original: string): { expenses: Checke
       } else if (priceFor === 'one' && pieces !== 1000 && !saysQuantity(pieces, message, spans)) {
         refuse('quantity is not in the message. Use "1" if no number of pieces was said');
       } else {
-        amounts.push(...spans);
+        amounts.set(index, spans);
         if (!spans.some((span) => isPriceOfEach(message, span))) places.set(index, spans);
       }
     }
@@ -116,31 +124,36 @@ function check(expenses: CheckedExpense[], original: string): { expenses: Checke
     if (day.said === 'date' && day.day === null) add('day.day is missing');
   });
 
-  // The model sometimes leaves out an amount that is there. It gets one chance to look again. If it
-  // still says there is none, that is accepted: the number can be something else, such as a time.
-  if (problems.length === 0 && expenses.some(({ amount }) => amount === null)) {
-    const known = expenses.flatMap(({ quantity, day }) => [
-      ...(toThousandths(quantity) === 1000 ? [] : [toThousandths(quantity)]),
-      ...[day.count, day.day, day.month, day.year].flatMap((value) => (value === null ? [] : [value * 1000])),
-    ]);
-    if (hasUnusedNumber(message, amounts, known, expenses.map(({ item }) => item))) {
-      problems.push(
-        'An expense has no amount, but the message has a number that is not used. If it is the price of that expense, add it. If not, keep null',
-      );
-    }
-  }
-
   // "Kafa i kisela 5,5" is one expense. As two, the same 5,50 would be counted twice.
   const sharing = findSharing(places);
   if (sharing.length > 0) {
     problems.push(
       'The same price is used for more than one expense. One price for several things is one expense',
     );
-    for (const index of sharing) unconfirmed.set(index, expenses[index]!.currency);
+    for (const index of sharing) {
+      unconfirmed.set(index, expenses[index]!.currency);
+      amounts.delete(index);
+    }
+  }
+
+  const known = expenses.flatMap(({ quantity, day }) => [
+    ...(toThousandths(quantity) === 1000 ? [] : [toThousandths(quantity)]),
+    ...[day.count, day.day, day.month, day.year].flatMap((value) => (value === null ? [] : [value * 1000])),
+  ]);
+  const items = expenses.map(({ item }) => item);
+  const unusedNumbers = findUnusedNumbers(message, takePlaces([...amounts.values()]), known, items);
+
+  // The model sometimes leaves out an amount that is there. It gets one chance to look again. If it
+  // still says there is none, that is accepted: the number can be something else, such as a time.
+  if (problems.length === 0 && unusedNumbers.length > 0 && expenses.some(({ amount }) => amount === null)) {
+    problems.push(
+      'An expense has no amount, but the message has a number that is not used. If it is the price of that expense, add it. If not, keep null',
+    );
   }
 
   return {
     problems,
+    unusedNumbers,
     expenses: expenses.map((expense, index): CheckedExpense => {
       const { said } = expense.day;
       const notCounted = (said === 'days_ago' || said === 'weeks_ago') && !countsBack(message);
@@ -164,6 +177,18 @@ function check(expenses: CheckedExpense[], original: string): { expenses: Checke
   };
 }
 
+/**
+ * One place in the message for each expense. In "kafa 3, sok 3" the 3 is in two places, so if only one
+ * expense uses it, the other is left over.
+ */
+function takePlaces(all: Span[][]): Span[] {
+  const taken: Span[] = [];
+  for (const spans of all.sort((a, b) => a.length - b.length)) {
+    taken.push(spans.findLast((span) => !taken.some(({ start }) => start === span.start)) ?? spans.at(-1)!);
+  }
+  return taken;
+}
+
 /** The expenses that use the same price, when there are more of them than places where it is written. */
 function findSharing(places: Map<number, Span[]>): number[] {
   const all = [...places].map(([index, spans]) => ({ index, starts: new Set(spans.map(({ start }) => start)) }));
@@ -181,7 +206,7 @@ function findSharing(places: Map<number, Span[]>): number[] {
 export function readTextAnswer(
   answer: string,
   message: string,
-): { expenses: CheckedExpense[] | null; problems: string[] } {
+): CheckedAnswer | { expenses: null; problems: string[] } {
   let json: unknown;
   try {
     json = JSON.parse(answer, (key, value: unknown) =>
@@ -199,41 +224,13 @@ export function readTextAnswer(
 }
 
 /**
- * Joins the corrected answer with the first one. The corrected one counts, but the model can send only
- * the part it corrected, or break what was right. So we bring back what is missing in it:
- * - a confirmed expense, if no expense in the corrected answer uses the same amount in the message
- * - an expense without an amount, if nothing in the corrected answer has a similar name
- * An amount that the model took back itself stays empty.
+ * One of the two answers as a whole: the one with fewer problems. Parts of both are never mixed.
+ * A number that belongs to no expense is a problem too, so an answer that lost expenses doesn't win.
  */
-export function joinAnswers(first: CheckedExpense[], second: CheckedExpense[], original: string): CheckedExpense[] {
-  if (second.length === 0) return first;
-  const message = readMessage(original);
-  const joined = [...second];
-  const placesOf = ({ amount, amountText }: CheckedExpense) =>
-    amount === null || amountText === null ? [] : findAmount(amountText, amount, message).spans;
-  // "Kafa 3, sok 3" has two places for the same amount, so it is taken only when both are used.
-  const isTaken = (places: Span[]) => {
-    const starts = new Set(places.map(({ start }) => start));
-    return joined.filter((one) => placesOf(one).some(({ start }) => starts.has(start))).length >= starts.size;
-  };
-
-  const unpaired = [...second];
-  first.forEach((expense, index) => {
-    const name = simplify(expense.item);
-    const pair = unpaired.findIndex(({ item, amount }) => simplify(item) === name && amount === expense.amount);
-    if (pair >= 0) {
-      unpaired.splice(pair, 1);
-      return; // the corrected answer has it too
-    }
-    if (expense.amount === null) {
-      const names = joined.map(({ item }) => simplify(item));
-      if (!names.some((other) => other.includes(name) || name.includes(other))) joined.splice(index, 0, expense);
-      return;
-    }
-    if (isTaken(placesOf(expense))) return;
-    const same = joined.findIndex((one) => one.amount === null && simplify(one.item) === name);
-    if (same < 0) joined.splice(index, 0, expense);
-    else if (joined[same]!.unconfirmed) joined[same] = expense;
-  });
-  return joined.slice(0, MAX_ROWS);
+export function betterAnswer(first: CheckedAnswer, second: CheckedAnswer): CheckedAnswer {
+  if (second.expenses.length === 0) return first;
+  const problems = (answer: CheckedAnswer) => answer.problems.length + answer.unusedNumbers.length;
+  const confirmed = (answer: CheckedAnswer) => answer.expenses.filter(({ amount }) => amount !== null).length;
+  const difference = problems(first) - problems(second) || confirmed(second) - confirmed(first);
+  return difference < 0 ? first : second;
 }

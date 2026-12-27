@@ -2,10 +2,10 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { APIConnectionError, APIConnectionTimeoutError, APIError } from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import type { SuggestedExpense } from '@money-tracker/shared';
+import type { Suggestions } from '@money-tracker/shared';
 import { costInMicroUsd, type Model } from './models.js';
 import { toSuggestion } from './suggest.js';
-import { joinAnswers, readTextAnswer, textAnswerSchema, type CheckedExpense } from './text-answer.js';
+import { betterAnswer, readTextAnswer, textAnswerSchema, type CheckedAnswer } from './text-answer.js';
 import { TEXT_PROMPT, wrapMessage } from './text-prompt.js';
 
 // The one place that asks the model to read a message. The API and the evals use the same code,
@@ -36,8 +36,8 @@ const TOTAL_TIMEOUT_MS = 25_000; // for all tries together; the web server gives
 const format = zodOutputFormat(textAnswerSchema);
 
 type Outcome =
-  | { result: 'ok'; expenses: CheckedExpense[] }
-  | { result: 'invalid'; expenses: CheckedExpense[] | null; problems: string[] }
+  | { result: 'ok' | 'invalid'; answer: CheckedAnswer }
+  | { result: 'invalid'; answer: null; problems: string[] }
   | { result: 'refusal' | 'max_tokens' | 'error' };
 
 /** Decides whether an answer can be used. "stop_reason" comes first: a cut-off answer is not an answer. */
@@ -48,8 +48,9 @@ function judge(answer: Anthropic.Message, text: string): Outcome {
   // The answer can start with "thinking" blocks, so the text is found by its type, not its position.
   const written = answer.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
   if (answer.stop_reason !== 'end_turn' || written === '') return { result: 'error' };
-  const { expenses, problems } = readTextAnswer(written, text);
-  return expenses && problems.length === 0 ? { result: 'ok', expenses } : { result: 'invalid', expenses, problems };
+  const read = readTextAnswer(written, text);
+  if (!read.expenses) return { result: 'invalid', answer: null, problems: read.problems };
+  return { result: read.problems.length === 0 ? 'ok' : 'invalid', answer: read };
 }
 
 /** Claude is busy or the connection broke, so the same call may work a moment later. */
@@ -66,16 +67,19 @@ export async function extractText(options: {
   /** Today in Sarajevo. Only our code uses it; the model isn't told the date. */
   today: string;
   startCall: StartCall;
-}): Promise<SuggestedExpense[]> {
+}): Promise<Suggestions> {
   const { client, model, effort, text, today, startCall } = options;
   const messages: Anthropic.MessageParam[] = [{ role: 'user', content: wrapMessage(text) }];
   const signal = AbortSignal.timeout(TOTAL_TIMEOUT_MS);
 
   let repeated = false; // the same call again, after a passing error
   let corrected = false; // asked to correct an answer
-  /** The last answer with the right shape. Amounts we couldn't confirm are already empty in it. */
-  let usable: CheckedExpense[] | null = null;
-  const suggestions = (expenses: CheckedExpense[]) => expenses.map((said) => toSuggestion(said, today));
+  /** The best answer with the right shape. Amounts we couldn't confirm are already empty in it. */
+  let usable: CheckedAnswer | null = null;
+  const suggestions = ({ expenses, unusedNumbers }: CheckedAnswer): Suggestions => ({
+    expenses: expenses.map((said) => toSuggestion(said, today)),
+    unusedNumbers,
+  });
 
   for (;;) {
     // No tools and nothing about the user: the model sees only our instructions and this message.
@@ -130,8 +134,8 @@ export async function extractText(options: {
       durationMs: durationMs(),
     });
 
-    if ((outcome.result === 'ok' || outcome.result === 'invalid') && outcome.expenses) {
-      usable = usable ? joinAnswers(usable, outcome.expenses, text) : outcome.expenses;
+    if ((outcome.result === 'ok' || outcome.result === 'invalid') && outcome.answer) {
+      usable = usable ? betterAnswer(usable, outcome.answer) : outcome.answer;
       if (outcome.result === 'ok') return suggestions(usable);
     }
     // After a refusal or a cut-off answer, asking again would give the same.
@@ -143,11 +147,12 @@ export async function extractText(options: {
 
     // One more try: the model gets its own answer back, unchanged, with what was wrong with it.
     corrected = true;
+    const problems = outcome.answer ? outcome.answer.problems : outcome.problems;
     messages.push(
       { role: 'assistant', content: answer.content },
       {
         role: 'user',
-        content: `Your answer has these problems:\n${outcome.problems.join('\n')}\nReturn the whole corrected list.`,
+        content: `Your answer has these problems:\n${problems.join('\n')}\nReturn the whole corrected list.`,
       },
     );
   }

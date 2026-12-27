@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { joinAnswers, readTextAnswer } from '../src/ai/text-answer.js';
+import { betterAnswer, readTextAnswer } from '../src/ai/text-answer.js';
 import { said } from './setup/claude.js';
 
 const read = (expenses: object[], message: string) =>
@@ -209,47 +209,64 @@ it.each([
   expect([expenses?.[0]?.day.said, problems]).toEqual([expected, []]);
 });
 
-describe('joining the first answer with the corrected one', () => {
-  type Row = [item: string, amountText: string | null, amount?: string, change?: object];
-  const rows = (list: Row[]) =>
-    list.map(([item, amountText, value = amountText, change = {}]) =>
-      said({ item, amountText, amount: value, currency: 'not_said', ...change }),
-    );
-  const join = (message: string, first: Row[], second: Row[]) =>
-    joinAnswers(read(rows(first), message).expenses!, read(rows(second), message).expenses!, message).map(
-      ({ item, amount: value, unconfirmed }) => [item, value, ...(unconfirmed ? ['unconfirmed'] : [])],
-    );
+type Row = [item: string, amountText: string | null, amount?: string | null, change?: object];
+const rows = (list: Row[]) =>
+  list.map(([item, amountText, value = amountText, change = {}]) =>
+    said({ item, amountText, amount: value, currency: 'not_said', ...change }),
+  );
+const readRows = (list: Row[], message: string) => {
+  const result = read(rows(list), message);
+  if (!result.expenses) throw new Error('wrong shape');
+  return result;
+};
+
+describe('of two answers, one is used as a whole', () => {
+  const choose = (message: string, first: Row[], second: Row[]) => {
+    const answers = [readRows(first, message), readRows(second, message)] as const;
+    const chosen = betterAnswer(...answers);
+    expect(answers).toContain(chosen); // never a mix
+    return [chosen === answers[0] ? 'first' : 'second', chosen.unusedNumbers.map((number) => number / 100)];
+  };
   const text = 'kafa 3, gorivo 60, sok 5';
   const wrong: Row[] = [['kafa', '3'], ['gorivo', '60', '600'], ['sok', '5']];
-  const right = [['kafa', '3'], ['gorivo', '60'], ['sok', '5']];
+  const threePivos: Row[] = [['pivo', '4', '4', { priceFor: 'one', quantity: '3' }], ['pivo', null]];
 
-  it.each<[string, string, Row[], Row[], unknown[]]>([
-    ['uses a whole corrected list', text, wrong, [['kafa', '3'], ['gorivo', '60'], ['sok', '5']], right],
-    ['keeps the others when only the corrected part comes back', text, wrong, [['gorivo', '60']], right],
-    ['keeps everything when nothing comes back', text, wrong, [], [['kafa', '3'], ['gorivo', null, 'unconfirmed'], ['sok', '5']]],
-    ['keeps a confirmed amount that the correction breaks', text, wrong, [['kafa', '3', '9'], ['gorivo', '60'], ['sok', '5']], right],
-    ['keeps an unconfirmed expense that is left out', text, wrong, [['kafa', '3'], ['sok', '5']],
-      [['kafa', '3'], ['gorivo', null, 'unconfirmed'], ['sok', '5']]],
-    ['knows two expenses with the same amount', 'kafa 3, sok 3', [['kafa', '3'], ['sok', '3']], [['kafa', '3']], [['kafa', '3'], ['sok', '3']]],
-    ['in any order', 'sok 3, kafa 3', [['sok', '3'], ['kafa', '3']], [['kafa', '3']], [['sok', '3'], ['kafa', '3']]],
-    ['accepts one expense for a shared price', 'kafa i kisela 3', [['kafa', '3'], ['kisela', '3']], [['kafa i kisela', '3']], [['kafa i kisela', '3']]],
-    ['and keeps the others then', 'kafa i kisela 3, gorivo 60', [['kafa', '3'], ['kisela', '3'], ['gorivo', '60']], [['kafa i kisela', '3']],
-      [['kafa i kisela', '3'], ['gorivo', '60']]],
-    ['also when the lists are equally long', 'kafa 3, cipele i torba 80', [['kafa', '3'], ['cipele i torba', '80', '800']], [['cipele', '80'], ['torba', null]],
-      [['kafa', '3'], ['cipele', '80'], ['torba', null]]],
-    ['does not count one price twice under another name', '3 piva po 4', [['pivo', '4', '4']], [['3 piva', '4', '4']], [['3 piva', '4']]],
-    // From the review: the first version brought back amounts that must stay empty
-    ['keeps an empty amount next to the same item', 'jučer kafa 3, danas kafa u 10 sati', [['kafa', '3'], ['kafa', null]], [['kafa', '3'], ['kafa', null]],
-      [['kafa', '3'], ['kafa', null]]],
-    ['also for the price of one', 'jučer 3 piva po 4, danas pivo u 10 sati',
-      [['pivo', '4', '4', { priceFor: 'one', quantity: '3' }], ['pivo', null]], [['pivo', '4', '4', { priceFor: 'one', quantity: '3' }], ['pivo', null]],
-      [['pivo', '4'], ['pivo', null]]],
-    ['does not bring back an amount that the model took back', 'kafa, prije 3 dana gorivo šezdeset', [['kafa', '3'], ['gorivo', 'dana', '60']], [['kafa', null], ['gorivo', 'šezdeset', '60']],
-      [['kafa', null], ['gorivo', '60']]],
-    ['nor one that moved to another expense', 'kafa, burek 5, sok 3', [['kafa', '5'], ['burek', '5', '50'], ['sok', '3']], [['kafa', null], ['burek', '5'], ['sok', '3']],
-      [['kafa', null], ['burek', '5'], ['sok', '3']]],
-  ])('%s', (_name, message, first, second, expected) => {
-    expect(join(message, first, second)).toEqual(expected);
+  it.each<[string, string, Row[], Row[], string, number[]]>([
+    ['the corrected list', text, wrong, [['kafa', '3'], ['gorivo', '60'], ['sok', '5']], 'second', []],
+    ['the first when only the corrected part comes back', text, wrong, [['gorivo', '60']], 'first', [60]],
+    ['the first when nothing comes back', text, wrong, [], 'first', [60]],
+    ['the second when it is as good', text, wrong, [['kafa', '3', '9'], ['gorivo', '60'], ['sok', '5']], 'second', [3]],
+    ['one that lost the wrong expense, and the number is left over', text, wrong, [['kafa', '3'], ['sok', '5']], 'second', [60]],
+    ['the one that uses both 3s', 'kafa 3, sok 3', [['kafa', '3'], ['sok', '3']], [['kafa', '3']], 'first', []],
+    ['one expense for a shared price', 'kafa i kisela 3', [['kafa', '3'], ['kisela', '3']], [['kafa i kisela', '3']], 'second', []],
+    ['the same, and a lost expense is left over', 'kafa i kisela 3, gorivo 60', [['kafa', '3'], ['kisela', '3'], ['gorivo', '60']], [['kafa i kisela', '3']], 'second', [60]],
+    ['an empty amount next to the same item', 'jučer kafa 3, danas kafa u 10 sati', [['kafa', '3'], ['kafa', null]], [['kafa', '3'], ['kafa', null]], 'second', [10]],
+    ['the same for the price of one', 'jučer 3 piva po 4, danas pivo u 10 sati', threePivos, threePivos, 'second', [10]],
+    ['the one without an amount that was taken back', 'kafa, prije 3 dana gorivo šezdeset', [['kafa', '3'], ['gorivo', 'dana', '60']],
+      [['kafa', null], ['gorivo', 'šezdeset', '60', { day: { ...said().day, said: 'days_ago', count: 3 } }]], 'second', []],
+    ['the one where an amount moved to another expense', 'kafa, burek 5, sok 3', [['kafa', '5'], ['burek', '5', '50'], ['sok', '3']], [['kafa', null], ['burek', '5'], ['sok', '3']], 'second', []],
+  ])('%s', (_name, message, first, second, expected, unused) => {
+    expect(choose(message, first, second)).toEqual([expected, unused]);
+  });
+});
+
+describe('a number that belongs to no expense', () => {
+  it.each<[string, Row[], number[]]>([
+    ['kafa 3, gorivo 60', [['kafa', '3']], [60]],
+    ['kafa 3, sok 3', [['kafa', '3']], [3]],
+    ['kafa 3 KM, sok 3', [['sok', '3'], ['kafa', '3 KM', '3']], []],
+    ['kafa 3 u 10 sati', [['kafa', '3']], [10]],
+    ['ručak dvadeset i pet', [['ručak', 'dvadeset', '20']], [5]],
+    // Explained in another way
+    ['dvije kafe 4', [['dvije kafe', '4']], []],
+    ['dvije kafe 4', [['kafe', '4', '4', { quantity: '2' }]], []],
+    ['jednu kafu 3', [['kafa', '3']], []],
+    ['iPhone 15 1200', [['iPhone 15', '1200']], []],
+    ['15.12. kafa 3', [['kafa', '3']], []],
+    ['prije 3 dana kafa 2', [['kafa', '2', '2', { day: { ...said().day, said: 'days_ago', count: 3 } }]], []],
+    ['kafa i sok po 3', [['kafa', '3'], ['sok', '3']], []],
+  ])('in %j', (message, list, expected) => {
+    expect(readRows(list, message).unusedNumbers.map((number) => number / 100)).toEqual(expected);
   });
 });
 

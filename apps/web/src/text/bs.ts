@@ -112,6 +112,8 @@ export const bs = {
     yourText: 'Tvoj tekst',
     preview: 'Pregled',
     previewText: 'Još ništa nije sačuvano. Provjeri i po potrebi ispravi.',
+    unusedNumbers: (numbers: string) =>
+      `Broj iz teksta koji nije ni u jednom trošku: ${numbers}. Provjeri da li nešto nedostaje.`,
     row: (number: number) => `Trošak ${number}`,
     remove: 'Ukloni',
     removeLabel: (number: number) => `Ukloni trošak ${number}`,

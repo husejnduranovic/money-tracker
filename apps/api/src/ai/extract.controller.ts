@@ -10,10 +10,10 @@ export class ExtractController {
 
   @Post('text')
   @HttpCode(200)
-  async text(
+  text(
     @UserId() userId: string,
     @Body({ schema: extractTextSchema }) { text }: ExtractText,
   ): Promise<Suggestions> {
-    return { expenses: await this.extract.fromText(userId, text) };
+    return this.extract.fromText(userId, text);
   }
 }

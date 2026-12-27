@@ -1,10 +1,11 @@
 'use client';
 
-import type { Expense, SuggestedExpense } from '@money-tracker/shared';
+import type { Expense, Suggestions } from '@money-tracker/shared';
 import { useEffect, useRef } from 'react';
 import { ErrorMessage } from '@/components/message';
 import { Button } from '@/components/ui/button';
 import { bs } from '@/text/bs';
+import { writtenNumbers } from './expense-draft';
 import { ExpenseFields } from './expense-fields';
 import { SpaceField, type SpaceChoice } from './space-choice';
 import { usePreview } from './use-preview';
@@ -16,12 +17,12 @@ export function Preview({
   onSaved,
   onCancel,
 }: {
-  suggestions: SuggestedExpense[];
+  suggestions: Suggestions;
   spaceChoice: SpaceChoice;
   onSaved: (expenses: Expense[]) => void;
   onCancel: () => void;
 }) {
-  const preview = usePreview(suggestions, spaceChoice.space);
+  const preview = usePreview(suggestions.expenses, spaceChoice.space);
   const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -52,6 +53,11 @@ export function Preview({
         </h2>
         <p className="text-sm text-muted-foreground">{bs.add.previewText}</p>
       </div>
+      {suggestions.unusedNumbers.length > 0 && (
+        <p className="rounded-lg border p-3 text-sm wrap-anywhere">
+          {bs.add.unusedNumbers(writtenNumbers(suggestions.unusedNumbers))}
+        </p>
+      )}
       <SpaceField choice={spaceChoice} />
       <ul className="flex flex-col gap-4">
         {preview.rows.map(({ id, draft, problems, amountNote }, index) => (

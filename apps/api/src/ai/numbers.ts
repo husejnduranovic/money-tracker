@@ -417,25 +417,36 @@ export function saysQuantity(thousandths: number, { text, numbers }: ReadMessage
   return elsewhere(thousandths) || (half && elsewhere(thousandths - 500));
 }
 
-/** True when the message has a number that isn't an amount, a known other number, or part of an item. */
-export function hasUnusedNumber(
+/** Numbers in the message that aren't an amount, a known other number, a date or part of an item. */
+export function findUnusedNumbers(
   { text, numbers }: ReadMessage,
   amounts: Span[],
   known: number[],
   items: string[],
-): boolean {
-  const names = items.map(simplify);
+): number[] {
+  const names = items.map((item) => ` ${simplify(item)} `);
   const dates = [...text.matchAll(/(?<!\d)\d{1,2}\. ?\d{1,2}\./g)].map(({ 0: match, index }) => ({
     start: index,
     end: index + match.length,
   }));
-  return numbers.some(
-    (number) =>
-      number.values.length > 0 &&
-      ![...amounts, ...dates].some((place) => overlap(number, place)) &&
-      !number.values.some((value) => known.includes(value * 10)) &&
-      !names.some((name) => name.includes(text.slice(number.start, number.end))),
-  );
+  const explained = (place: Span, values: number[]) => {
+    const written = text.slice(place.start, place.end);
+    return (
+      [...amounts, ...dates].some((other) => overlap(place, other)) ||
+      values.some((value) => known.includes(value * 10)) ||
+      names.some((name) => name.includes(` ${written} `)) ||
+      /^(jedan|jedna|jedno|jednu|one)$/.test(written) // "jednu kafu" says nothing more than "kafu"
+    );
+  };
+  return numbers.flatMap((number) => {
+    const [value] = number.values;
+    if (value === undefined) return [];
+    if (!explained(number, number.values)) return [value];
+    // "Dvadeset i jedan" can be two numbers. When one of them is used, the other can be left over.
+    const used = number.parts.filter((part) => amounts.some(({ start, end }) => start === part.start && end === part.end));
+    if (used.length === 0) return [];
+    return number.parts.filter((part) => !explained(part, [part.value])).map((part) => part.value);
+  });
 }
 
 /** "Prije dvije sedmice", "3 dana nazad". Without such a word, "prošle sedmice" isn't a number of weeks ago. */

@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { APIError } from '@anthropic-ai/sdk';
-import { todayInSarajevo, type SuggestedExpense } from '@money-tracker/shared';
+import { todayInSarajevo, type Suggestions } from '@money-tracker/shared';
 import { env } from '../env.js';
 import { ApiError } from '../http/api-error.js';
 import { describeSafely } from '../http/error.filter.js';
@@ -18,7 +18,7 @@ export class ExtractService {
   ) {}
 
   /** Suggests expenses for a message. Saves nothing except one line per call in the log of AI calls. */
-  async fromText(userId: string, text: string): Promise<SuggestedExpense[]> {
+  async fromText(userId: string, text: string): Promise<Suggestions> {
     if (!this.client) throw new ApiError('ai_unavailable');
     if (text.length > env.AI_MAX_TEXT_LENGTH) throw new ApiError('text_too_long');
     const model = env.AI_TEXT_MODEL;
