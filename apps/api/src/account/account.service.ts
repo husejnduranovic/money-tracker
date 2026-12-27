@@ -3,6 +3,7 @@ import { amountToInput, formatDate, type deleteMeSchema, type Me } from '@money-
 import type { z } from 'zod';
 import { fromDbDate } from '../database/dates.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { env } from '../env.js';
 import { ApiError } from '../http/api-error.js';
 import {
   deleteGroup,
@@ -35,6 +36,7 @@ export class AccountService {
       id: user.id,
       name: user.name,
       email: user.email,
+      canMarkWrong: env.OWNER_EMAIL !== '' && user.email.toLowerCase() === env.OWNER_EMAIL.toLowerCase(),
       currentSpaceId: current.id,
       spaces: [own, ...groups].map((space) => toSpaceSummary(space, userId)),
     };

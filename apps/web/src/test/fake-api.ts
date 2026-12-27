@@ -6,8 +6,8 @@ const privateSpace = (last: string) => ({ id: id(last), type: 'private' as const
 
 export const HOUSE = { id: id('c1'), type: 'group' as const, name: 'Kuća', isOwner: false };
 export const TRIP = { id: id('c2'), type: 'group' as const, name: 'Put', isOwner: false };
-export const ANA: Me = { id: id('a1'), name: 'Ana', email: 'ana@example.com', currentSpaceId: id('b1'), spaces: [privateSpace('b1'), HOUSE, TRIP] };
-export const EMIR: Me = { id: id('a2'), name: 'Emir', email: 'emir@example.com', currentSpaceId: id('b2'), spaces: [privateSpace('b2')] };
+export const ANA: Me = { id: id('a1'), name: 'Ana', email: 'ana@example.com', canMarkWrong: false, currentSpaceId: id('b1'), spaces: [privateSpace('b1'), HOUSE, TRIP] };
+export const EMIR: Me = { id: id('a2'), name: 'Emir', email: 'emir@example.com', canMarkWrong: false, currentSpaceId: id('b2'), spaces: [privateSpace('b2')] };
 
 export const COFFEE: Suggestions = {
   expenses: [{ item: 'Kafa', category: 'drinks', date: '2026-12-01', amount: 200, currency: 'BAM', otherCurrency: false, unconfirmed: false, maybeNotSpent: false, calculation: null }],

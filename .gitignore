@@ -5,6 +5,8 @@ TALLY_PROMPT.md
 !.env.example
 evals/private
 **/evals/private/
+# The file with marked sentences from Profil, wherever it is saved
+pogresno-procitano-*.json
 # The file Google offers to download together with the login keys
 client_secret*.json
 

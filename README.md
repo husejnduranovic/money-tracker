@@ -50,6 +50,9 @@ These lines in `.env` are optional:
 | `AI_MAX_TEXT_LENGTH` | `1000` | The longest text, in characters |
 | `AI_DAILY_TEXT_LIMIT` | `50` | Calls per user per day |
 | `AI_MONTHLY_LIMIT_USD` | `5` | Whole dollars per month for the whole app. After that AI is off until the next month |
+| `OWNER_EMAIL` | nobody | The Google address of the owner, who gets the button **Pogrešno pročitano** |
+
+**Marking wrongly read sentences:** the owner taps **Pogrešno pročitano** after saving a corrected sentence, or when nothing was found. The sentence stays only in that browser. On Profil, **Preuzmi datoteku** gives a file. Put it in `apps/api/evals/private`, which git ignores, and `npm run eval:cost` shows which sentences need a look first. They only check the AI: never change the prompt because of them.
 
 ## Commands
 

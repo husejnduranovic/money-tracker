@@ -1,7 +1,7 @@
 // Tests the AI on sentences with known correct answers. It calls the real API and costs money.
 //   npm run eval:cost   shows what a run costs, without calling anything
 //   npm run eval        runs it, and compares the result with the run before
-// Your own sentences go in evals/private/real.json, in the same format as sentences.json. That
+// Your own sentences go in evals/private, as real.json or as the file downloaded from Profil, in the same format as sentences.json. That
 // folder is ignored by git. The results are saved there too, because they contain the sentences.
 // Real sentences are counted apart and only check the result. Never change the prompt because of them:
 // then they would no longer show how the AI does on sentences it wasn't prepared for.
@@ -83,7 +83,10 @@ interface Summary {
 }
 
 // Whatever the file says, private sentences count as real, so they never mix with the others.
-const real = load('./private/real.json').map((sentence): Sentence => ({ ...sentence, origin: 'real' }));
+// A file downloaded from Profil can simply be put there next to real.json.
+const privateFiles = existsSync(folder('./private/')) ? readdirSync(folder('./private/')).filter((name) => name.endsWith('.json')) : [];
+const everyReal = new Map(privateFiles.flatMap((name) => load(`./private/${name}`)).map((sentence) => [`${sentence.today} ${sentence.text}`, sentence]));
+const real = [...everyReal.values()].map((sentence): Sentence => ({ ...sentence, origin: 'real' }));
 const sentences = [...load('./sentences.json'), ...real];
 /** Every group is counted apart: they were made at different times and for different reasons. */
 const GROUPS = { first: 'First set', second: 'Second set, invented later', third: 'Third set, about money that was not spent, and shops', real: 'Real sentences, only to check' };

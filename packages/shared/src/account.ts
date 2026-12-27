@@ -6,6 +6,8 @@ export const meSchema = z.object({
   id: idSchema,
   name: z.string(),
   email: z.string(),
+  /** Only the owner of the app: shows the button "Pogrešno pročitano". It opens no data. */
+  canMarkWrong: z.boolean(),
   currentSpaceId: idSchema,
   spaces: z.array(spaceSummarySchema), // the private space first, then groups by name
 });

@@ -10,6 +10,7 @@ import { leave } from '@/lib/other-tabs';
 import { useAction } from '@/lib/use-action';
 import { bs } from '@/text/bs';
 import { DeleteAccount } from './delete-account';
+import { WrongList } from './wrong-list';
 
 export function ProfileScreen() {
   const me = useMe();
@@ -40,6 +41,12 @@ export function ProfileScreen() {
         <p className="text-sm text-muted-foreground">{bs.profile.exportText}</p>
         <ExportLink />
       </section>
+      {me.canMarkWrong && (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-semibold">{bs.wrong.title}</h2>
+          <WrongList />
+        </section>
+      )}
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">{bs.profile.delete}</h2>
         <p className="text-sm text-muted-foreground">{bs.profile.deleteText}</p>

@@ -9,6 +9,7 @@ import { LoadError, Loading } from '@/components/message';
 import { Picker } from '@/components/picker';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { forgetWrongReadings } from '@/features/expenses/wrong-readings';
 import { useMe } from '@/features/session/session';
 import { command, request } from '@/lib/api';
 import { leave } from '@/lib/other-tabs';
@@ -24,8 +25,9 @@ export function DeleteAccount({
   onClose: () => void;
   children: ReactNode; // the export link
 }) {
-  const ownedIds = useMe()
-    .spaces.filter(({ type, isOwner }) => type === 'group' && isOwner)
+  const me = useMe();
+  const ownedIds = me.spaces
+    .filter(({ type, isOwner }) => type === 'group' && isOwner)
     .map(({ id }) => id);
   // Each group I own needs a new owner, so its members are loaded first.
   const { data: groups, error, mutate } = useSWR(open ? ['owned groups', ...ownedIds] : null, () =>
@@ -75,6 +77,7 @@ export function DeleteAccount({
           reload(); // a group may have changed: show its members as they are now
           throw failure;
         }
+        forgetWrongReadings(me.id);
         leave();
       }}
     >

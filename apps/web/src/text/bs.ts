@@ -278,6 +278,19 @@ export const bs = {
     home: 'Idi na početnu',
   },
 
+  /** Only the owner of the app sees these. */
+  wrong: {
+    mark: 'Pogrešno pročitano',
+    kept: 'Zapamćeno u ovom pregledniku. Datoteka je na profilu.',
+    failed: 'Preglednik ovo nije sačuvao. Možda je privatni prozor ili nema mjesta.',
+    title: 'Pogrešno pročitane rečenice',
+    text: 'Rečenice koje označiš ostaju samo u ovom pregledniku, dok ih ne preuzmeš. Ako obrišeš podatke preglednika, nestaju.',
+    count: (count: number) => (count === 0 ? 'Još nema označenih.' : `Označeno: ${count}`),
+    download: 'Preuzmi datoteku',
+    delete: 'Obriši označene',
+    deleteTitle: 'Obrisati označene rečenice?',
+    deleteWarning: 'Ovo se ne može vratiti. Prvo ih preuzmi, ako ih još trebaš.',
+  },
   profile: {
     title: 'Profil',
     export: 'Izvoz podataka',

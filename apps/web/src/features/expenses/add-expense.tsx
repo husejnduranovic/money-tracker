@@ -1,6 +1,5 @@
 'use client';
 
-import type { Expense } from '@money-tracker/shared';
 import { ArrowLeft, PencilLine } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { ScreenHeader } from '@/components/app/app-frame';
@@ -9,22 +8,25 @@ import { LinkButton } from '@/components/link-button';
 import { ErrorMessage } from '@/components/message';
 import { Button } from '@/components/ui/button';
 import { bs } from '@/text/bs';
+import { MarkWrong } from './mark-wrong';
 import { ManualExpense } from './manual-expense';
 import { Preview, receivedText } from './preview';
 import { SavedExpenses } from './saved-expenses';
 import { useSpaceChoice } from './space-choice';
 import { useManualExpense } from './use-manual-expense';
+import type { Saved } from './use-preview';
 import { useTextEntry } from './use-text-entry';
+import type { Reading } from './wrong-readings';
 
 /** Text -> preview -> save, with the manual form next to it. What was typed survives every switch. */
 export function AddExpense() {
   const spaceChoice = useSpaceChoice();
   const entry = useTextEntry();
   const manual = useManualExpense(spaceChoice.space);
-  const [savedFromText, setSavedFromText] = useState<Expense[] | null>(null);
+  const [savedFromText, setSavedFromText] = useState<(Saved & { reading: Reading | null }) | null>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const { step, text } = entry;
-  const saved = step.name === 'text' ? savedFromText : step.name === 'manual' && manual.saved ? [manual.saved] : null;
+  const saved = step.name === 'text' ? (savedFromText?.expenses ?? null) : step.name === 'manual' && manual.saved ? [manual.saved] : null;
 
   function addAnother() {
     setSavedFromText(null);
@@ -47,6 +49,7 @@ export function AddExpense() {
           </LinkButton>
         </SavedExpenses>
       )}
+      {saved && step.name === 'text' && savedFromText?.reading && <MarkWrong key={saved[0]?.id} reading={savedFromText.reading} rows={savedFromText.rows} />}
 
       {!saved && step.name === 'text' && (
         <>
@@ -78,6 +81,8 @@ export function AddExpense() {
               </p>
             )}
           </div>
+          {/* Nothing was found, or every expense was removed. */}
+          {entry.reading && !entry.busy && <MarkWrong reading={entry.reading} rows={null} />}
         </>
       )}
 
@@ -88,8 +93,8 @@ export function AddExpense() {
             suggestions={step.suggestions}
             spaceChoice={spaceChoice}
             onCancel={() => entry.open({ name: 'text' })}
-            onSaved={(expenses) => {
-              setSavedFromText(expenses);
+            onSaved={(result) => {
+              setSavedFromText({ ...result, reading: entry.reading });
               entry.finish(text);
             }}
           />

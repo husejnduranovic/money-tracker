@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { failureCode, request, type FailureCode } from '@/lib/api';
 import { useAction } from '@/lib/use-action';
 import { useEntryText } from './entry-text';
+import { readingOf, type Reading } from './wrong-readings';
 
 /** The API answers within 25 seconds, also when it has to ask the AI twice. */
 const TIMEOUT_MS = 30_000;
@@ -22,10 +23,13 @@ export type Step =
 export function useTextEntry() {
   const { text, setText, takeRequest } = useEntryText();
   const [step, setStep] = useState<Step>({ name: 'text' });
+  /** The last sentence and its answer, until the text changes. The owner can mark it as wrongly read. */
+  const [reading, setReading] = useState<Reading | null>(null);
   const { busy, error, run, clearError } = useAction();
 
   function changeText(value: string) {
     setText(value);
+    setReading(null);
     clearError();
     setStep({ name: 'text' });
   }
@@ -38,15 +42,18 @@ export function useTextEntry() {
   /** After saving. A slow save can finish when a new sentence is already in the field, and that one stays. */
   function finish(savedText: string) {
     setText((now) => (now === savedText ? '' : now));
+    setReading(null);
     open({ name: 'text' });
   }
 
   async function read() {
     if (text.trim() === '') return;
     setStep({ name: 'text' });
+    setReading(null);
     await run(async () => {
       try {
         const suggestions = await request(suggestionsSchema, '/extract/text', 'POST', { text }, TIMEOUT_MS);
+        setReading(readingOf(text, suggestions));
         setStep(
           suggestions.expenses.length > 0
             ? { name: 'preview', suggestions }
@@ -65,5 +72,5 @@ export function useTextEntry() {
     if (takeRequest()) void readRef.current();
   }, [takeRequest]);
 
-  return { text, changeText, step, open, finish, read, busy, error };
+  return { text, changeText, step, reading, open, finish, read, busy, error };
 }

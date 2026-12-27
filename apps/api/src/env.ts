@@ -24,6 +24,8 @@ const envSchema = z.object({
   // Without these two the app still starts, but nobody can log in.
   GOOGLE_CLIENT_ID: z.string().default(''),
   GOOGLE_CLIENT_SECRET: z.string().default(''),
+  // The Google address of the owner of the app, who can mark wrongly read sentences. Without it nobody can.
+  OWNER_EMAIL: z.email().or(z.literal('')).default(''),
   // Without the key AI is off, and expenses can still be entered by hand.
   ANTHROPIC_API_KEY: z.string().default(''),
   AI_TEXT_MODEL: z.enum(models).default('claude-haiku-5-5'),

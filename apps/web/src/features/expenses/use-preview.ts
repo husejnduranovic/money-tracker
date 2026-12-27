@@ -7,6 +7,12 @@ import { useAction } from '@/lib/use-action';
 import { useMe } from '@/features/session/session';
 import { refreshMe, refreshSpace } from '@/lib/use-api';
 import { useRows } from './use-rows';
+import type { SavedRow } from './wrong-readings';
+
+export interface Saved {
+  expenses: Expense[];
+  rows: SavedRow[];
+}
 
 /** The suggested expenses, which the user corrects and confirms. Only then are they saved. */
 export function usePreview(suggestions: SuggestedExpense[], space: SpaceSummary | undefined) {
@@ -16,8 +22,8 @@ export function usePreview(suggestions: SuggestedExpense[], space: SpaceSummary 
   const { id: openedBy } = useMe();
   const { busy, error, run } = useAction();
 
-  /** Returns what was saved, or null. On an error everything stays in the preview. */
-  async function save(): Promise<Expense[] | null> {
+  /** Returns what was saved, and what each row was before, or null. On an error everything stays in the preview. */
+  async function save(): Promise<Saved | null> {
     const inputs = rows.check();
     if (!inputs || !space) return null;
 
@@ -39,7 +45,8 @@ export function usePreview(suggestions: SuggestedExpense[], space: SpaceSummary 
       void refreshSpace(space.id);
       void refreshMe(); // this is now the current space
     });
-    return saved;
+    const of = (index: number) => suggestions[rows.rows[index]!.id]!; // a row keeps the number of its suggestion
+    return saved && { expenses: saved, rows: inputs.map((input, index) => ({ suggested: of(index), saved: input })) };
   }
 
   return { rows, busy, error, save };

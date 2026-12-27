@@ -1,13 +1,13 @@
 'use client';
 
-import type { Expense, Suggestions } from '@money-tracker/shared';
+import type { Suggestions } from '@money-tracker/shared';
 import { Info, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ErrorMessage } from '@/components/message';
 import { bs } from '@/text/bs';
 import { ResultCard } from './result-card';
 import { SpaceField, type SpaceChoice } from './space-choice';
-import { usePreview } from './use-preview';
+import { usePreview, type Saved } from './use-preview';
 import { amountIn } from './use-rows';
 
 /** Says calmly that received money isn't an expense, with the amounts if there are any. */
@@ -23,7 +23,7 @@ export function Preview({
 }: {
   suggestions: Suggestions;
   spaceChoice: SpaceChoice;
-  onSaved: (expenses: Expense[]) => void;
+  onSaved: (saved: Saved) => void;
   onCancel: () => void;
 }) {
   const { rows, busy, error, save } = usePreview(suggestions.expenses, spaceChoice.space);

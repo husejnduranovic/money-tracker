@@ -28,6 +28,13 @@ describe('GET /me', () => {
     expect(body).toMatchObject({ id: ana.id, name: 'Ana', currentSpaceId: ana.privateSpaceId });
     expect(body.spaces.map(({ name }: { name: string | null }) => name)).toEqual([null, 'Čuvanje', 'Škola']);
   });
+
+  it('only the owner of the app can mark wrongly read sentences', async () => {
+    expect((await ana.get('/me')).body.canMarkWrong).toBe(false);
+    await test.prisma.user.update({ where: { id: ana.id }, data: { email: 'vlasnik@example.com' } }); // OWNER_EMAIL in vitest.config.ts
+    expect((await ana.get('/me')).body.canMarkWrong).toBe(true);
+    expect((await emir.get('/me')).body.canMarkWrong).toBe(false);
+  });
 });
 
 describe('the export', () => {
