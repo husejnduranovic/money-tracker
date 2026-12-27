@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EntryTextProvider, useEntryText } from '@/features/expenses/entry-text';
+import { tellOtherTabs } from '@/lib/other-tabs';
 import { startOver } from '@/lib/start-over';
 import { ANA, EMIR, fakeApi, later } from '@/test/fake-api';
 import { SessionProvider, useMe } from './session';
@@ -121,6 +122,28 @@ describe('a second tab, after a login in the first one', () => {
     expect(startOver).not.toHaveBeenCalled();
     otherTab.postMessage(EMIR.id);
     await waitFor(() => expect(startOver).toHaveBeenCalled());
+    expect(document.body.innerHTML).not.toContain('tajni poklon'); // also before the new page arrives
+    otherTab.close();
+  });
+
+  it('at once, when the same person logs out in another tab', async () => {
+    await anaTypes();
+    const otherTab = new BroadcastChannel('who-is-logged-in');
+    otherTab.postMessage('logged_out');
+    await waitFor(() => expect(startOver).toHaveBeenCalled());
+    expect(document.body.innerHTML).not.toContain('tajni poklon');
+    expect(screen.queryByText(/Račun/)).toBeNull();
+    otherTab.close();
+  });
+
+  it('a tab that logs out tells the others and not itself', async () => {
+    await anaTypes();
+    const otherTab = new BroadcastChannel('who-is-logged-in');
+    const heard: unknown[] = [];
+    otherTab.onmessage = ({ data }) => heard.push(data);
+    tellOtherTabs();
+    await waitFor(() => expect(heard).toEqual(['logged_out']));
+    expect(startOver).not.toHaveBeenCalled();
     otherTab.close();
   });
 

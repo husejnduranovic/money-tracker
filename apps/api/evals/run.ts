@@ -209,7 +209,8 @@ function showAutoSave(outcomes: Outcome[]): void {
     console.log(`  ${name}: ${saved.length} of ${group.length} sentences saved without a preview, ${wrong.length} of them wrong (target 0)`);
     for (const { sentence } of wrong) console.log(`    WRONG: "${sentence.text}"${sentence.mustOpenPreview ? ` (must open the preview: ${sentence.mustOpenPreview})` : ''}`);
     for (const { sentence, blockers } of group) {
-      if (sentence.mustOpenPreview && blockers?.length !== 0) console.log(`    opened the preview, as it must: "${sentence.text}" (${blockers?.join(', ') ?? 'nothing found'})`);
+      if (!sentence.mustOpenPreview || blockers?.length === 0) continue;
+      console.log(blockers ? `    opened the preview, as it must: "${sentence.text}" (${blockers.join(', ')})` : `    no expense found, so there was no preview: "${sentence.text}"`);
     }
     const blocked = group.flatMap(({ blockers }) => (blockers?.length ? [blockers] : []));
     const rows = Object.entries(BLOCKERS).map(([key, reason]) => {

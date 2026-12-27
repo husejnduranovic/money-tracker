@@ -11,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useMe } from '@/features/session/session';
 import { command, request } from '@/lib/api';
+import { leave } from '@/lib/other-tabs';
 import { refreshMe } from '@/lib/use-api';
 import { bs } from '@/text/bs';
 
@@ -74,7 +75,7 @@ export function DeleteAccount({
           reload(); // a group may have changed: show its members as they are now
           throw failure;
         }
-        window.location.assign('/');
+        leave();
       }}
     >
       {children}

@@ -46,7 +46,7 @@
   {"origin": "invented", "text": "jucer kafa 2 i sok 3, danas gorivo 70", "expect": [{"item": "kafa", "amount": "2", "category": "drinks", "date": "2026-12-23"}, {"item": "sok", "amount": "3", "category": "drinks", "date": "2026-12-23"}, {"item": "gorivo", "amount": "70", "category": "transport"}]},
   {"origin": "invented", "set": "second", "text": "bingo 47,30", "expect": [{"item": "bingo", "amount": "47,30", "category": "food"}]},
   {"origin": "invented", "set": "second", "text": "kafa i cedevita 5", "expect": [{"item": "kafa i cedevita", "amount": "5", "category": "drinks"}]},
-  {"origin": "invented", "set": "second", "text": "potrošio sam u konzumu trideset dvije marke i pedeset feninga", "expect": [{"item": ["konzum", "kupovina u konzumu", "namirnice u konzumu", "namirnice", "kupovina"], "amount": "32,50", "category": "food"}]},
+  {"origin": "invented", "set": "second", "text": "potrošio sam u konzumu trideset dvije marke i pedeset feninga", "expect": [{"item": ["konzum", "kupovina u konzumu", "namirnice u konzumu"], "amount": "32,50", "category": "food"}]},
   {"origin": "invented", "set": "second", "text": "jucer cevapi 9 i jogurt 1,5", "expect": [{"item": "ćevapi", "amount": "9", "category": "food", "date": "2026-12-23"}, {"item": "jogurt", "amount": "1,50", "category": "food", "date": "2026-12-23"}]},
   {"origin": "invented", "set": "second", "text": "vratio mi amar 20 km za pizzu", "expect": []},
   {"origin": "invented", "set": "second", "text": "platio struju 84,60 i vodu 22", "expect": [{"item": "struja", "amount": "84,60", "category": "bills"}, {"item": "voda", "amount": "22", "category": "bills"}]},

@@ -6,6 +6,7 @@ import { ErrorMessage } from '@/components/message';
 import { Button } from '@/components/ui/button';
 import { useMe } from '@/features/session/session';
 import { command } from '@/lib/api';
+import { leave } from '@/lib/other-tabs';
 import { useAction } from '@/lib/use-action';
 import { bs } from '@/text/bs';
 import { DeleteAccount } from './delete-account';
@@ -18,7 +19,7 @@ export function ProfileScreen() {
   const logout = () =>
     run(async () => {
       await command('/auth/logout', 'POST');
-      window.location.assign('/'); // a full page load, so nothing private stays in memory
+      leave();
     });
 
   return (
