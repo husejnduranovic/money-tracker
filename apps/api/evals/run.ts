@@ -70,8 +70,10 @@ interface Summary {
   /** Changes when the prompt changes. */
   prompt: string;
   sentences: number;
-  /** All sentences that aren't real. */
+  /** The first set of sentences that aren't real. */
   main: Accuracy;
+  /** The second set. */
+  second?: Accuracy;
   real?: Accuracy;
   costMicroUsd: number;
 }
@@ -79,6 +81,11 @@ interface Summary {
 // Whatever the file says, private sentences count as real, so they never mix with the others.
 const real = load('./private/real.json').map((sentence): Sentence => ({ ...sentence, origin: 'real' }));
 const sentences = [...load('./sentences.json'), ...real];
+/** Every group is counted apart: they were made at different times and for different reasons. */
+const GROUPS = { first: 'First set', second: 'Second set, invented later', real: 'Real sentences, only to check' };
+type Group = keyof typeof GROUPS;
+const groupOf = ({ origin, set }: Sentence): Group => (origin === 'real' ? 'real' : set);
+
 const model = env.AI_TEXT_MODEL;
 const effort = env.AI_TEXT_EFFORT;
 
@@ -194,14 +201,16 @@ function blockersFor(text: string, answers: string[]): Blocker[] | null {
 
 function showAutoSave(outcomes: Outcome[]): void {
   console.log('\nAuto-save (off in the app, this is what it would do)');
-  const groups = { 'invented and brief': false, real: true };
-  for (const [name, isReal] of Object.entries(groups)) {
-    const group = outcomes.filter(({ sentence }) => (sentence.origin === 'real') === isReal);
+  for (const [key, name] of Object.entries(GROUPS)) {
+    const group = outcomes.filter(({ sentence }) => groupOf(sentence) === key);
     if (group.length === 0) continue;
     const saved = group.filter(({ blockers }) => blockers?.length === 0);
-    const wrong = saved.filter(({ correct }) => !correct);
+    const wrong = saved.filter(({ correct, sentence }) => !correct || sentence.mustOpenPreview);
     console.log(`  ${name}: ${saved.length} of ${group.length} sentences saved without a preview, ${wrong.length} of them wrong (target 0)`);
-    for (const { sentence } of wrong) console.log(`    WRONG: "${sentence.text}"`);
+    for (const { sentence } of wrong) console.log(`    WRONG: "${sentence.text}"${sentence.mustOpenPreview ? ` (must open the preview: ${sentence.mustOpenPreview})` : ''}`);
+    for (const { sentence, blockers } of group) {
+      if (sentence.mustOpenPreview && blockers?.length !== 0) console.log(`    opened the preview, as it must: "${sentence.text}" (${blockers?.join(', ') ?? 'nothing found'})`);
+    }
     const blocked = group.flatMap(({ blockers }) => (blockers?.length ? [blockers] : []));
     const rows = Object.entries(BLOCKERS).map(([key, reason]) => {
       const having = blocked.filter((list) => list.includes(key as Blocker));
@@ -225,15 +234,18 @@ type Answers = Pick<Outcome, 'sentence' | 'got'>[];
 
 function summarize(answers: Answers, about: Pick<Summary, 'model' | 'effort' | 'prompt' | 'costMicroUsd'>): Summary {
   const { model, effort, prompt, costMicroUsd } = about;
-  const isReal = ({ sentence }: Answers[number]) => sentence.origin === 'real';
-  const real = answers.filter(isReal);
+  const count = (group: Group) => {
+    const some = answers.filter(({ sentence }) => groupOf(sentence) === group);
+    return some.length > 0 ? accuracy(some) : undefined;
+  };
   return {
     model,
     effort,
     prompt,
     sentences: answers.length,
-    main: accuracy(answers.filter((answer) => !isReal(answer))),
-    real: real.length > 0 ? accuracy(real) : undefined,
+    main: count('first') ?? accuracy([]),
+    second: count('second'),
+    real: count('real'),
     costMicroUsd,
   };
 }
@@ -253,9 +265,10 @@ function previous(): Summary | null {
 
 function showMistakes(outcomes: Outcome[]): void {
   const wrong = outcomes.filter(({ correct }) => !correct);
-  console.log(`\n${wrong.length} sentences with a mistake`);
+  const perGroup = countEach(wrong.map(({ sentence }) => groupOf(sentence)));
+  console.log(`\n${wrong.length} sentences with a mistake (${perGroup})`);
   for (const { sentence, got, rows, extra, missing } of wrong) {
-    console.log(`\n  "${sentence.text}" (${sentence.origin})`);
+    console.log(`\n  "${sentence.text}" (${groupOf(sentence)}, ${sentence.origin})`);
     if (sentence.openProblem) console.log(`    known open problem: ${sentence.openProblem}`);
     if (!got) {
       console.log('    no usable answer');
@@ -273,9 +286,14 @@ function showSummary(now: Summary, before: Summary | null): void {
     `${model}, effort ${effort}, prompt ${prompt}, ${sentences} sentences`;
   console.log(`\nNow:    ${name(now)}`);
   if (before) console.log(`Before: ${name(before)}`);
+  console.log(`${GROUPS.first}:`);
   showAccuracy(now.main, before?.main);
+  if (now.second) {
+    console.log(`${GROUPS.second}:`);
+    showAccuracy(now.second, before?.second);
+  }
   if (now.real) {
-    console.log('Real sentences, only to check:');
+    console.log(`${GROUPS.real}:`);
     showAccuracy(now.real, before?.real);
   }
   console.log(`  ${'cost'.padEnd(17)} ${before ? `${usd(before.costMicroUsd)} -> ` : ''}${usd(now.costMicroUsd)}`);
