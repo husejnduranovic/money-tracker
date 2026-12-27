@@ -59,7 +59,17 @@ Money Tracker is a web app for tracking spending, made for people in Bosnia and 
 23. Auto-save is only for text the user typed or dictated. Receipt photos always open the preview, and anything from an email always waits for confirmation, whatever the amount.
 24. **Dictation instead of our own voice button.** Until phase 5, people dictate with their phone's keyboard into the normal text field. No speech service and no voice button before that.
     - Checked on 27 December 2026 with 52 dictated amounts, without the AI: 46 were read correctly, such as "tri marke", "šezdeset", "tri i pedeset" and "četrdeset osam i dvadeset", also without commas.
-    - Missing, to be added: "tri zarez pet", "3:50" when it is a price, and words in Cyrillic.
+    - Not read yet, and **not built**. The owner first dictates real sentences on a phone, and only the gaps they show get built:
+
+      | Said or dictated | Would be read as | Note |
+      |---|---|---|
+      | "tri zarez pet", "3 zarez 5" | 3,50 KM | |
+      | "tri zarez pedeset" | 3,50 KM | |
+      | "tri zarez nula pet" | 3,05 KM | |
+      | "3:50", when Claude says it is a price | 3,50 KM | Always opens the preview, because it can also be a time |
+      | "три марке", "шездесет" | 3 KM, 60 KM | "3 КМ" already works |
+
+      "Dva i pet" stays out, because it can mean 2,05 or 2,50.
     - On an iPhone people will probably dictate in Croatian: Apple's list seems to have no Bosnian. To be checked on real phones in phase 2.
 25. **Savings plan.** The user picks a goal, such as 150 KM a month. The app doesn't know the user's income, so "saving" means spending less than they usually do.
     - Code calculates the usual spending, a list of possible cuts with an amount for each, and their sum.
