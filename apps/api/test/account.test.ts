@@ -31,6 +31,7 @@ describe('GET /me', () => {
 
   it('only the owner of the app can mark wrongly read sentences', async () => {
     expect((await ana.get('/me')).body.canMarkWrong).toBe(false);
+    test.allowed.add('vlasnik@example.com');
     await test.prisma.user.update({ where: { id: ana.id }, data: { email: 'vlasnik@example.com' } }); // OWNER_EMAIL in vitest.config.ts
     expect((await ana.get('/me')).body.canMarkWrong).toBe(true);
     expect((await emir.get('/me')).body.canMarkWrong).toBe(false);

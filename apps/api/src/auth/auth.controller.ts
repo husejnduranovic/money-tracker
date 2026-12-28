@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { env } from '../env.js';
 import { cookieOptions, readCookie } from '../http/cookies.js';
 import { describeSafely } from '../http/error.filter.js';
+import { AllowedEmails } from './allowed-emails.js';
 import { GoogleLoginService } from './google-login.service.js';
 import { Public, SESSION_COOKIE } from './session.guard.js';
 import { SESSION_MAX_AGE, SessionsService } from './sessions.service.js';
@@ -44,6 +45,7 @@ export class AuthController {
   private readonly logger = new Logger(AuthController.name);
 
   constructor(
+    private readonly allowed: AllowedEmails,
     private readonly google: GoogleLoginService,
     private readonly users: UsersService,
     private readonly sessions: SessionsService,
@@ -78,7 +80,10 @@ export class AuthController {
     if (!login) return this.fail(response, 'greska');
     try {
       const query = new URL(request.originalUrl, env.APP_URL).search;
-      const userId = await this.users.findOrCreate(await this.google.finish(query, login));
+      const profile = await this.google.finish(query, login);
+      // Before anything is written, so nothing about a stranger is stored or logged.
+      if (!this.allowed.has(profile.email)) return this.fail(response, 'nije-na-spisku');
+      const userId = await this.users.findOrCreate(profile);
       const oldToken = readCookie(request, SESSION_COOKIE);
       if (oldToken) await this.sessions.delete(oldToken);
       response.cookie(SESSION_COOKIE, await this.sessions.create(userId), {
@@ -107,7 +112,7 @@ export class AuthController {
   }
 
   /** Back to the landing page, which explains the reason in Bosnian. */
-  private fail(response: Response, reason: 'greska' | 'otkazana' | 'nije-podesena'): void {
+  private fail(response: Response, reason: 'greska' | 'otkazana' | 'nije-podesena' | 'nije-na-spisku'): void {
     response.redirect(`${env.APP_URL}/?prijava=${reason}`);
   }
 }

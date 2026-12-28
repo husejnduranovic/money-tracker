@@ -65,6 +65,7 @@ export const bs = {
       greska: 'Prijava nije uspjela. Pokušaj ponovo.',
       otkazana: 'Prijava je otkazana.',
       'nije-podesena': 'Prijava još nije podešena na ovom serveru.',
+      'nije-na-spisku': 'Ovaj Google račun nema pristup. Aplikaciju za sada koriste samo osobe koje smo pozvali. Ako imaš drugi račun, prijavi se njime.',
     } as Record<string, string | undefined>,
     inApp: {
       title: 'Otvori stranicu u pregledniku',

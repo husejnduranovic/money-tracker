@@ -9,8 +9,7 @@ export function configureApp(app: NestExpressApplication): NestExpressApplicatio
   app.setGlobalPrefix('api');
   app.enableShutdownHooks();
   app.disable('x-powered-by');
-  // The web app runs on this computer and passes on the visitor's address.
-  // To check in phase 2: the host in front must set X-Forwarded-For itself, or it can be faked.
+  // Locally the web app runs on this computer and passes on the visitor's address. Online see http/address.guard.ts.
   app.set('trust proxy', 'loopback');
   app.use((_request: Request, response: Response, next: NextFunction) => {
     response.setHeader('Cache-Control', 'no-store'); // private data stays out of every cache

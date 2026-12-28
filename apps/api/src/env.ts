@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { models } from './ai/models.js';
+import { onlineProblems } from './online.js';
 
 // Locally the values come from the .env file in the repo root. On a server they are already set.
 const envFile = fileURLToPath(new URL('../../../.env', import.meta.url));
@@ -24,6 +25,12 @@ const envSchema = z.object({
   // Without these two the app still starts, but nobody can log in.
   GOOGLE_CLIENT_ID: z.string().default(''),
   GOOGLE_CLIENT_SECRET: z.string().default(''),
+  // Who may log in, separated by commas. Empty lets in nobody. See auth/allowed-emails.ts.
+  ALLOWED_EMAILS: z
+    .string()
+    .default('')
+    .transform((text) => text.split(/[\s,;]+/).filter(Boolean).map((email) => email.toLowerCase()))
+    .pipe(z.array(z.email())),
   // The Google address of the owner of the app, who can mark wrongly read sentences. Without it nobody can.
   OWNER_EMAIL: z.email().or(z.literal('')).default(''),
   // Without the key AI is off, and expenses can still be entered by hand.
@@ -41,8 +48,11 @@ const filled = Object.entries(process.env).filter(([, value]) => value !== '');
 const result = envSchema.safeParse(Object.fromEntries(filled));
 if (!result.success) {
   // Names only, never values: this text can end up in logs.
-  const names = result.error.issues.map((issue) => issue.path.join('.')).join(', ');
+  const names = [...new Set(result.error.issues.map((issue) => String(issue.path[0])))].join(', ');
   throw new Error(`Missing or invalid environment variables: ${names}. See .env.example.`);
 }
+
+const problems = onlineProblems(process.env);
+if (problems.length > 0) throw new Error(`The API doesn't start online: ${problems.join('; ')}. See docs/hosting.md.`);
 
 export const env = result.data;

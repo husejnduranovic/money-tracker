@@ -19,6 +19,7 @@ export default defineConfig({
       // Not real. Tests never contact Google.
       GOOGLE_CLIENT_ID: 'test-client-id',
       GOOGLE_CLIENT_SECRET: 'test-client-secret',
+      ALLOWED_EMAILS: '', // each test fills its own list, see test/setup/app.ts
       OWNER_EMAIL: 'Vlasnik@example.com',
       // Not real either. Tests use a stand-in for Claude, see test/setup/app.ts.
       ANTHROPIC_API_KEY: 'test-key',

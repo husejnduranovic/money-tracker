@@ -8,6 +8,7 @@ import request from 'supertest';
 import { expect, vi } from 'vitest';
 import { ANTHROPIC, type AnthropicClient } from '../../src/ai/anthropic.js';
 import { AppModule } from '../../src/app.module.js';
+import { AllowedEmails } from '../../src/auth/allowed-emails.js';
 import { SessionsService } from '../../src/auth/sessions.service.js';
 import { UsersService } from '../../src/auth/users.service.js';
 import { configureApp } from '../../src/configure-app.js';
@@ -34,10 +35,14 @@ export async function startApp({
   logger = false,
   rateLimits = false,
   anthropic = noAnthropic,
-}: { logger?: LoggerService | false; rateLimits?: boolean; anthropic?: AnthropicClient } = {}) {
+  listFromEnv = false,
+}: { /** The list of allowed emails as on a server, from ALLOWED_EMAILS. */ listFromEnv?: boolean; logger?: LoggerService | false; rateLimits?: boolean; anthropic?: AnthropicClient } = {}) {
   const builder = Test.createTestingModule({ imports: [AppModule] });
   builder.overrideProvider(ANTHROPIC).useValue(anthropic);
   if (!rateLimits) builder.overrideProvider(ThrottlerStorage).useValue(noLimits);
+  // The real check, with a list that this test can change.
+  const allowed = new Set<string>();
+  if (!listFromEnv) builder.overrideProvider(AllowedEmails).useValue(new AllowedEmails(allowed));
   const module = await builder.compile();
   const app = configureApp(module.createNestApplication<NestExpressApplication>({ logger }));
   await app.init();
@@ -48,9 +53,9 @@ export async function startApp({
    * The returned object sends requests as that user's browser.
    */
   async function createUser(name: string) {
-    const id = await app
-      .get(UsersService)
-      .findOrCreate({ sub: randomUUID(), email: `${randomUUID()}@example.com`, name });
+    const email = `${randomUUID()}@example.com`;
+    allowed.add(email);
+    const id = await app.get(UsersService).findOrCreate({ sub: randomUUID(), email, name });
     const token = await app.get(SessionsService).create(id);
     const space = await prisma.space.findFirstOrThrow({ where: { ownerId: id, type: 'private' } });
 
@@ -64,6 +69,7 @@ export async function startApp({
     return {
       id,
       name,
+      email,
       token,
       privateSpaceId: space.id,
       send,
@@ -135,7 +141,7 @@ export async function startApp({
     return result;
   }
 
-  return { app, prisma, createUser, createGroupWith, whileWaiting };
+  return { app, prisma, allowed, createUser, createGroupWith, whileWaiting };
 }
 
 export type TestApp = Awaited<ReturnType<typeof startApp>>;

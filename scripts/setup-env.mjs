@@ -20,9 +20,10 @@ if (existsSync(envFile)) {
       'APP_URL=http://localhost:3000',
       'GOOGLE_CLIENT_ID=',
       'GOOGLE_CLIENT_SECRET=',
+      'ALLOWED_EMAILS=',
       'ANTHROPIC_API_KEY=',
       '',
     ].join('\n'),
   );
-  console.log('.env created.');
+  console.log('.env created. Write your Google address in ALLOWED_EMAILS, otherwise nobody can log in.');
 }

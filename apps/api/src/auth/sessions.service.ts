@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service.js';
 import { createToken, hashToken } from '../http/secret-token.js';
+import { AllowedEmails } from './allowed-emails.js';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -9,7 +10,10 @@ export const SESSION_MAX_AGE = 180 * DAY;
 
 @Injectable()
 export class SessionsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly allowed: AllowedEmails,
+  ) {}
 
   /** Starts a session and returns the token for the cookie. */
   async create(userId: string): Promise<string> {
@@ -22,11 +26,14 @@ export class SessionsService {
     return token;
   }
 
-  /** The user this token belongs to, or null. Using a session extends it, up to the maximum age. */
+  /**
+   * The user this token belongs to, or null, also when they are no longer on the list of allowed emails.
+   * Using a session extends it, up to the maximum age.
+   */
   async findUserId(token: string): Promise<string | null> {
-    const session = await this.prisma.session.findUnique({ where: { tokenHash: hashToken(token) } });
+    const session = await this.prisma.session.findUnique({ where: { tokenHash: hashToken(token) }, include: { user: { select: { email: true } } } });
     const now = Date.now();
-    if (!session || session.expiresAt.getTime() <= now) return null;
+    if (!session || session.expiresAt.getTime() <= now || !this.allowed.has(session.user.email)) return null;
     // Once an hour is enough, so that not every request writes to the database.
     if (now - session.lastUsedAt.getTime() > HOUR) {
       const latest = session.createdAt.getTime() + SESSION_MAX_AGE;

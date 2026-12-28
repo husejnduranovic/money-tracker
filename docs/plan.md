@@ -460,7 +460,7 @@ Two programs that never sleep (web and API), one PostgreSQL database, a server i
 | **Render** | about $20: $7 + $7 + $6 for the database, plus $0.30 for each GB it stores | Going back to any moment of the last 3 days | Fixed prices |
 | **Neon** for the database, with one of the above for the programs | Pay for what is used, no minimum. The free plan is not enough: it keeps 6 hours | Up to 7 days, plus scheduled snapshots | One more company that holds the data |
 
-The full comparison, the recommendation and the steps for the owner are in `docs/hosting.md`. **Recommended: Render.** The owner decides at step 2.
+The full comparison, the recommendation and the steps for the owner are in `docs/hosting.md`. **The owner chose Railway, Hobby** (28 December 2026). Nothing is created yet. Who may log in stands in `ALLOWED_EMAILS`, checked at login and on every request. An empty list lets in nobody.
 
 Whichever is chosen: one more copy every night, **encrypted, kept with a different company** for 30 days. If the hosting account is lost, its own backups are lost with it. That is a new service, so it needs its own OK. A web address costs extra, once a year.
 
@@ -600,4 +600,4 @@ model Feedback {
 6. The amount per day as described in step 3.
 7. What a good result of the test is, with corrected amounts and corrected categories counted separately.
 
-**Still open:** the hosting and the second place for the encrypted backup, decided at step 2.
+**Still open:** the second place for the encrypted backup, decided at step 2.

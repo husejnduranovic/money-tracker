@@ -65,6 +65,7 @@ describe('login with Google', () => {
       iss: 'https://accounts.google.com', aud: 'test-client-id', sub: randomUUID(),
       email: `${randomUUID()}@example.com`, email_verified: true, name: 'Ana Anić', iat: now, exp: now + 3600,
     };
+    test.allowed.add(claims.email as string);
   });
 
   async function start(query = '') {
@@ -111,6 +112,7 @@ describe('login with Google', () => {
   it('finds the same user by Google id when their email changes', async () => {
     await login();
     claims.email = 'nova@example.com';
+    test.allowed.add('nova@example.com');
     await login();
     const users = await test.prisma.user.findMany({ where: { googleSub: claims.sub as string } });
     expect(users).toMatchObject([{ email: 'nova@example.com' }]);
@@ -166,6 +168,20 @@ describe('login with Google', () => {
     expect(response.headers.location).toBe(`${ORIGIN}/?prijava=otkazana`);
   });
 
+  it('refuses a real Google account that is not on our list, and stores nothing about it', async () => {
+    test.allowed.delete(claims.email as string);
+    const response = await login();
+    expect(response.headers.location).toBe(`${ORIGIN}/?prijava=nije-na-spisku`);
+    expect(cookie(response, 'session')).toBeUndefined();
+    expect(await test.prisma.user.count({ where: { OR: [{ googleSub: claims.sub as string }, { email: claims.email as string }] } })).toBe(0);
+  });
+
+  it('refuses somebody who changed their Google email to one that is not on the list', async () => {
+    await login();
+    claims.email = 'druga@example.com';
+    expect((await login()).headers.location).toBe(`${ORIGIN}/?prijava=nije-na-spisku`);
+  });
+
   it('two first logins at once create one user with one private space', async () => {
     const profile = { sub: randomUUID(), email: 'a@example.com', name: 'A' };
     const users = test.app.get(UsersService);
@@ -200,6 +216,22 @@ describe('sessions', () => {
     await change({ createdAt: new Date(Date.now() - 178 * DAY), lastUsedAt: new Date(Date.now() - DAY) });
     await user.get('/me');
     expect(await daysLeft()).toBeCloseTo(2, 1);
+  });
+
+  it('stop at the next request when the person is taken off the list, and work again when they are back', async () => {
+    expect((await user.get('/me')).status).toBe(200);
+    test.allowed.delete(user.email);
+    const refused = [
+      await user.get('/me'),
+      await user.get(`/spaces/${user.privateSpaceId}/expenses`),
+      await user.get('/me/export.csv'),
+      await user.post(`/spaces/${user.privateSpaceId}/expenses`, { saveKey: randomUUID(), openedBy: user.id, rows: [expenseInput()] }),
+      await user.patch('/me', { currentSpaceId: user.privateSpaceId }),
+    ];
+    for (const response of refused) expect(response.body).toEqual({ error: 'not_logged_in' });
+    expect(await test.prisma.expense.count({ where: { createdById: user.id } })).toBe(0);
+    test.allowed.add(user.email);
+    expect((await user.get('/me')).status).toBe(200);
   });
 
   it('end at once on logout, only on this device', async () => {

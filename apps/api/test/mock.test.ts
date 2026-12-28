@@ -20,6 +20,7 @@ describe('invented data stays in its own database', () => {
     ['another host in the settings', { DATABASE_URL: `${MOCK}?host=db.example.com` }],
     ['no address', {}],
     ['a production build', { DATABASE_URL: MOCK, NODE_ENV: 'production' }],
+    ['a program on Railway', { DATABASE_URL: MOCK, RAILWAY_PROJECT_ID: 'x' }],
     ['an app on the internet', { DATABASE_URL: MOCK, APP_URL: 'https://example.com' }],
   ])('is refused with %s, without showing the password', (_name, env) => {
     expect(() => requireMockDatabase(env)).toThrow(/Refusing/);

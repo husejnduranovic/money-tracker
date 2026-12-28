@@ -29,7 +29,8 @@ Open http://localhost:3000. You should see the start page with a login button. T
 2. In [Google Auth Platform](https://console.cloud.google.com/auth/overview), click **Get started** and register the app with the audience **External**. Leave it in testing and add no scopes.
 3. Under [Clients](https://console.cloud.google.com/auth/clients), create a client of type **Web application** with this redirect URI: `http://localhost:3000/api/auth/google/callback`
 4. Copy the client ID and secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`. Google shows the secret only once.
-5. Restart `npm run dev`.
+5. Write your Google address in `ALLOWED_EMAILS` in `.env`. If the line isn't there, add it: `ALLOWED_EMAILS=ime@gmail.com`. More addresses are separated by commas. **When it is empty or missing, nobody can log in**, and people who are logged in are out at the next click.
+6. Restart `npm run dev`.
 
 Always open the app at `localhost`, not `127.0.0.1`, because Google accepts only the exact address.
 

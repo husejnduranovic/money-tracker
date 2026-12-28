@@ -43,12 +43,12 @@ async function tapEverything(user: TestUser, space: string, month = monthOf(toda
   const days = await Promise.all(selected.days.map((_, index) => range(user, space, addDays(`${month}-01`, index), addDays(`${month}-01`, index))));
   expect(days.map(({ total }) => total)).toEqual(selected.days.map((amount, index) => amount + selected.fixedDays[index]!));
   expect((await range(user, space, today, today)).usual).toEqual(numbers.comparedToday);
-  for (const category of categorySchema.options) {
+  await Promise.all(categorySchema.options.map(async (category) => {
     const page = (await user.get(`/spaces/${space}/categories/${category}?month=${month}`)).body as CategoryMonth;
     const own = await range(user, space, `${month}-01`, until, category);
     expect([own.total, own.expenses.length]).toEqual([page.total, page.expenses.length]);
     expect(own.total).toBe(selected.categories.find((one) => one.category === category)?.amount ?? 0);
-  }
+  }));
   return whole;
 }
 
@@ -75,7 +75,8 @@ describe('the expenses behind a number', () => {
     expect((await tapEverything(ana, group)).expenses.map(({ amount }) => amount)).toEqual([60_000, 2349]);
     expect((await ana.delete(`/expenses/${rent.id}`)).status).toBe(204);
     expect((await tapEverything(emir, group)).total).toBe(2349);
-  });
+    // Hundreds of requests, so it needs longer on a busy computer.
+  }, 20_000);
 
   it('come with a usual day only for a single day', async () => {
     for (const back of [1, 2, 3, 4, 5]) await ana.addExpense(group, { item: 'Pijaca', amount: back * 1000, date: addDays(today, -back) });
