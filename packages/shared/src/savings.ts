@@ -130,8 +130,30 @@ const isRideOrOther = ({ category, item }: SavingsExpense) => category !== 'tran
 /** "expenses" are those of the last DAYS_BACK days. "first" is the day of the very first expense in the space. */
 export const savingsFacts = (input: Input<SavingsExpense>): SavingsFacts => countSavings(input).facts;
 
-/** Exactly the expenses that a cut was counted from, so they add up to its amount. Undefined when there is no such cut. */
-export const expensesOfCut = <One extends SavingsExpense>(input: Input<One>, id: string): One[] | undefined => countSavings(input).basis.get(id);
+/**
+ * Exactly the expenses that a cut was counted from, so they add up to its amount. "code" is the cutCode of its id.
+ * Undefined when there is no such cut.
+ */
+export const expensesOfCut = <One extends SavingsExpense>(input: Input<One>, code: string): One[] | undefined =>
+  [...countSavings(input).basis].find(([id]) => cutCode(id) === code)?.[1];
+
+/**
+ * A short code for the id of a cut. The id holds words that the person typed, and those must never stand in an address,
+ * because addresses end up in logs and in the history of the browser. It only finds the same cut again, inside a space
+ * that was already checked. It protects nothing, so a simple hash (cyrb53) is enough.
+ */
+export function cutCode(id: string): string {
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (let index = 0; index < id.length; index++) {
+    const code = id.charCodeAt(index);
+    a = Math.imul(a ^ code, 2654435761);
+    b = Math.imul(b ^ code, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
 
 interface Input<One> {
   expenses: readonly One[];

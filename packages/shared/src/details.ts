@@ -20,13 +20,15 @@ export const detailsSchema = z.object({
   total: z.int(),
   /**
    * Only for a single day: what it cost and what a usual day costs, both without rent, loans and bills. Empty when
-   * there is too little to compare with, or nothing else was bought that day.
+   * there is too little to compare with, or nothing else was bought that day. "without" says if something was
+   * really left out.
    */
-  usual: z.object({ day: z.int(), usual: z.int() }).nullable(),
+  usual: z.object({ day: z.int(), usual: z.int(), without: z.boolean() }).nullable(),
 });
 export type Details = z.infer<typeof detailsSchema>;
 
-export const cutFiltersSchema = z.strictObject({ id: z.string().min(1).max(200) });
+/** The code of a cut (see cutCode), never its name: this stands in an address. */
+export const cutFiltersSchema = z.strictObject({ id: z.string().regex(/^[0-9a-z]{1,20}$/) });
 
 export const USUAL_DAYS_BACK = 90;
 const ENOUGH_TO_COMPARE = 5; // days with expenses
@@ -51,7 +53,7 @@ export function usualDay(day: readonly Omit<Counted, 'id'>[], earlier: readonly 
   const days = new Map<string, number>();
   for (const one of earlier) if (!isRentOrBill(one)) days.set(one.date, (days.get(one.date) ?? 0) + one.amount);
   if (own === 0 || days.size < ENOUGH_TO_COMPARE) return null;
-  return { day: own, usual: median([...days.values()]) };
+  return { day: own, usual: median([...days.values()]), without: [...day, ...earlier].some(isRentOrBill) };
 }
 
 const sum = (list: readonly { amount: number }[]) => list.reduce((total, { amount }) => total + amount, 0);

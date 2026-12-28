@@ -4,11 +4,16 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { demoExpenses, inMonth, inSpace, sum, summaryOf, TODAY } from '@/features/demo/data';
 import { DemoCategory, DemoExpenses } from '@/features/demo/demo-expenses';
+import { DemoDetails } from '@/features/demo/demo-details';
 import { DemoHome } from '@/features/demo/demo-home';
 import { DemoProvider } from '@/features/demo/demo-provider';
 import { DemoSavings } from '@/features/demo/demo-savings';
 import { DemoHomeView } from '@/features/demo/home-picture';
+import { fakeApi } from '@/test/fake-api';
 import { bs } from '@/text/bs';
+import { DetailsSlot, Opens } from './details';
+import { dayDetails } from './month-details';
+import { RealDetails } from './real-details';
 
 vi.mock('next/navigation', () => import('@/test/fake-navigation'));
 
@@ -164,6 +169,64 @@ describe('open and closed', () => {
     fireEvent.click(within(panel).getByRole('button', { name: bs.common.close }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(window.location.search).toBe('');
+  });
+
+  it('Escape goes back only once when a page has two places for details', async () => {
+    window.history.replaceState(null, '', '/before');
+    window.history.pushState(null, '', '/dodaj');
+    const part = (id: string) => (
+      <DemoDetails>
+        <Opens id={id} label={id} />
+        <DetailsSlot>{(open) => open === id && <p>otvoreno {id}</p>}</DetailsSlot>
+      </DemoDetails>
+    );
+    render(<DemoProvider>{part('jedan')}{part('dva')}</DemoProvider>);
+    fireEvent.click(screen.getByRole('button', { name: 'jedan' }));
+    expect(screen.getByText('otvoreno jedan')).toBeTruthy();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await waitFor(() => expect(place()).toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, 60)); // a second step back would come now
+    expect(window.location.pathname).toBe('/dodaj');
+  });
+
+  it('on a phone a tap beside the panel never throws away an open form', async () => {
+    isWide = false;
+    open('/demo/troskovi', <DemoExpenses />);
+    fireEvent.click(day(21));
+    const panel = await screen.findByRole('dialog');
+    fireEvent.click(panel.querySelector('li button[aria-label^="Uredi"]')!);
+    fireEvent.change(within(panel).getByLabelText(bs.expenses.item), { target: { value: 'nešto novo' } });
+    fireEvent.keyDown(panel, { key: 'Escape' });
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(within(panel).getByLabelText<HTMLInputElement>(bs.expenses.item).value).toBe('nešto novo');
+  });
+
+  it('after a change of the space they show only the expenses of the new one', async () => {
+    const today = '2026-12-21';
+    const answer = (item: string) => ({ expenses: [{ ...own[0]!, id: '00000000-0000-7000-8000-0000000000e1', spaceId: '00000000-0000-7000-8000-0000000000b1', item }], total: own[0]!.amount, usual: null });
+    const api = fakeApi({ [`GET /spaces/prvi/details?from=${today}&until=${today}`]: answer('Tajna'), [`GET /spaces/drugi/details?from=${today}&until=${today}`]: answer('Zajednička') });
+    window.history.replaceState(null, '', `/troskovi?detalji=dan-${today}`);
+    const page = (id: string) => (
+      <RealDetails space={{ id, type: 'group' }}>
+        <DetailsSlot>{(open) => dayDetails(open, { prefix: 'dan', today, onDate: () => undefined })}</DetailsSlot>
+      </RealDetails>
+    );
+    const { rerender } = render(page('prvi'));
+    fireEvent.click(await screen.findByRole('button', { name: /^Uredi: Tajna/ }));
+    fireEvent.change(screen.getByLabelText(bs.expenses.item), { target: { value: 'pola upisano' } });
+    rerender(page('drugi'));
+    expect(screen.queryByDisplayValue('pola upisano')).toBeNull();
+    expect(await screen.findByRole('button', { name: /^Uredi: Zajednička/ })).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Tajna');
+    expect(api.calls).toHaveLength(2);
+  });
+
+  it('no name of an expense ever stands in the address', () => {
+    open('/demo/ustedi', <DemoSavings />);
+    fireEvent.click(screen.getByRole('button', { name: `${text.show}: Kafa` }));
+    expect(place()).toBeTruthy();
+    expect(window.location.search).toMatch(/^\?detalji=prijedlog-[0-9a-z]+$/);
+    expect(window.location.search).not.toContain('kaf');
   });
 
   it('nothing can be tapped in a picture, and nothing looks like it', () => {

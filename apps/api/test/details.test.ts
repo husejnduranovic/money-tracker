@@ -1,4 +1,4 @@
-import { addDays, addMonths, categorySchema, detailsSchema, monthOf, startOfWeek, todayInSarajevo, type CategoryMonth, type Details, type ReadySavings, type Savings, type Summary } from '@money-tracker/shared';
+import { addDays, addMonths, categorySchema, cutCode, daysInMonth, detailsSchema, monthOf, startOfWeek, todayInSarajevo, type CategoryMonth, type Details, type ReadySavings, type Savings, type Summary } from '@money-tracker/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { expenseInput, startApp, type TestApp, type TestUser } from './setup/app.js';
 import { addCoffees } from './setup/coffees.js';
@@ -30,21 +30,21 @@ async function details(user: TestUser, space: string, query: string): Promise<De
 const range = (user: TestUser, space: string, from: string, until: string, category?: string) => details(user, space, `details?from=${from}&until=${until}${category ? `&category=${category}` : ''}`);
 
 /** Taps every number of Početna, Troškovi and every category, and adds up what opens. */
-async function tapEverything(user: TestUser, space: string) {
-  const month = monthOf(today);
-  const { body } = await user.get(`/spaces/${space}/summary`);
+async function tapEverything(user: TestUser, space: string, month = monthOf(today)) {
+  const until = month === monthOf(today) ? today : `${month}-${daysInMonth(month)}`;
+  const { body } = await user.get(`/spaces/${space}/summary?month=${month}`);
   const { selected, ...numbers } = body as Summary;
   expect((await range(user, space, today, today)).total).toBe(numbers.today);
   expect((await range(user, space, startOfWeek(today), today)).total).toBe(numbers.week);
-  const whole = await range(user, space, `${month}-01`, today);
+  const whole = await range(user, space, `${month}-01`, until);
   expect([whole.total, whole.expenses.length]).toEqual([selected.total, selected.count]);
   expect(whole.expenses.slice(0, 3)).toEqual(selected.largest);
   if (selected.before) expect((await range(user, space, `${addMonths(month, -1)}-01`, selected.before.until)).total).toBe(selected.before.amount);
   const days = await Promise.all(selected.days.map((_, index) => range(user, space, addDays(`${month}-01`, index), addDays(`${month}-01`, index))));
   expect(days.map(({ total }) => total)).toEqual(selected.days);
   for (const category of categorySchema.options) {
-    const page = (await user.get(`/spaces/${space}/categories/${category}`)).body as CategoryMonth;
-    const own = await range(user, space, `${month}-01`, today, category);
+    const page = (await user.get(`/spaces/${space}/categories/${category}?month=${month}`)).body as CategoryMonth;
+    const own = await range(user, space, `${month}-01`, until, category);
     expect([own.total, own.expenses.length]).toEqual([page.total, page.expenses.length]);
     expect(own.total).toBe(selected.categories.find((one) => one.category === category)?.amount ?? 0);
   }
@@ -63,6 +63,11 @@ describe('the expenses behind a number', () => {
     expect((await tapEverything(emir, group)).expenses.map(({ item, amount, canEdit }) => [item, amount, canEdit])).toEqual([['Kirija', 60_000, false], ['Knjiga', 1954, false], ['Kafa', 250, true]]);
     expect((await tapEverything(ana, ana.privateSpaceId)).expenses.map(({ item }) => item)).toEqual(['Tajna']);
 
+    // An earlier month, whole.
+    const earlier = monthOf(addDays(first, -1));
+    await ana.addExpense(group, { item: 'Prvi dan', amount: 1201, currency: 'EUR', category: 'food', date: `${earlier}-01` });
+    expect((await tapEverything(emir, group, earlier)).expenses.map(({ amount }) => amount)).toEqual([2349, 777]);
+
     // From euros to KM, to another category, and one is gone.
     expect((await ana.patch(`/expenses/${euros.id}`, expenseInput({ item: 'Knjiga', amount: 1201, currency: 'EUR', category: 'entertainment', date: first }))).status).toBe(200);
     expect((await emir.delete(`/expenses/${coffee.id}`)).status).toBe(204);
@@ -75,7 +80,7 @@ describe('the expenses behind a number', () => {
     for (const back of [1, 2, 3, 4, 5]) await ana.addExpense(group, { item: 'Pijaca', amount: back * 1000, date: addDays(today, -back) });
     await ana.addExpense(group, { item: 'Stanarina', amount: 50_000, category: 'other', date: today });
     await emir.addExpense(group, { item: 'Pijaca', amount: 5800, date: today });
-    expect(await range(ana, group, today, today)).toMatchObject({ total: 55_800, usual: { day: 5800, usual: 3000 } });
+    expect(await range(ana, group, today, today)).toMatchObject({ total: 55_800, usual: { day: 5800, usual: 3000, without: true } });
     expect((await range(ana, group, addDays(today, -1), today)).usual).toBeNull();
   });
 
@@ -91,20 +96,24 @@ describe('the expenses behind a suggested cut', () => {
     await addCoffees(test.prisma, ana.privateSpaceId, ana.id);
     const { facts } = (await emir.get(`/spaces/${group}/savings`)).body as Savings & { facts: ReadySavings };
     expect(facts.cuts.length).toBeGreaterThan(1);
-    for (const cut of facts.cuts) expect((await details(emir, group, `savings/cut?id=${encodeURIComponent(cut.id)}`)).total).toBe(cut.amount);
+    for (const cut of facts.cuts) expect((await details(emir, group, `savings/cut?id=${cutCode(cut.id)}`)).total).toBe(cut.amount);
 
     // One coffee less changes both in the same way.
-    const [coffee] = (await details(ana, group, 'savings/cut?id=kaf%20sa%20emirom')).expenses;
+    const COFFEE = `savings/cut?id=${cutCode('kaf sa emirom')}`;
+    const [coffee] = (await details(ana, group, COFFEE)).expenses;
     await ana.delete(`/expenses/${coffee!.id}`);
     const after = (await ana.get(`/spaces/${group}/savings`)).body as Savings & { facts: ReadySavings };
-    expect((await details(ana, group, 'savings/cut?id=kaf%20sa%20emirom')).total).toBe(after.facts.cuts.find(({ id }) => id === 'kaf sa emirom')!.amount);
+    expect((await details(ana, group, COFFEE)).total).toBe(after.facts.cuts.find(({ id }) => id === 'kaf sa emirom')!.amount);
   });
 
   it('are not found for a cut that does not exist, or when someone is not a member', async () => {
     await addCoffees(test.prisma, ana.privateSpaceId, ana.id);
-    expect((await ana.get(`/spaces/${ana.privateSpaceId}/savings/cut?id=netflix`)).status).toBe(200);
+    const netflix = `/spaces/${ana.privateSpaceId}/savings/cut?id=${cutCode('netflix')}`;
+    expect((await ana.get(netflix)).status).toBe(200);
+    // Never by its name: words that someone typed don't belong into an address.
+    expect((await ana.get(`/spaces/${ana.privateSpaceId}/savings/cut?id=kaf%20sa%20emirom`)).status).toBe(400);
     expect((await ana.get(`/spaces/${ana.privateSpaceId}/savings/cut?id=x`)).body).toEqual({ error: 'not_found' });
-    expect((await emir.get(`/spaces/${ana.privateSpaceId}/savings/cut?id=netflix`)).body).toEqual({ error: 'not_found' });
+    expect((await emir.get(netflix)).body).toEqual({ error: 'not_found' });
     expect((await emir.get(`/spaces/${ana.privateSpaceId}/details?from=${today}&until=${today}`)).body).toEqual({ error: 'not_found' });
     expect((await ana.get(`/spaces/${ana.privateSpaceId}/savings/cut`)).status).toBe(400);
   });

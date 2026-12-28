@@ -381,7 +381,7 @@ A CSV export is offered before an account is deleted.
 - `GET /spaces/:id/summary` (totals, categories and the budget)
 - `GET /spaces/:id/details` (`from`, `until` and maybe `category`: the expenses behind a number that was tapped, with their sum, and for one day also what a usual day costs)
 - `GET /spaces/:id/savings` (the facts and possible cuts for Uštedi)
-- `GET /spaces/:id/savings/cut` (`id`: the expenses that one suggested cut was counted from)
+- `GET /spaces/:id/savings/cut` (`id`, a short code without words: the expenses that one suggested cut was counted from)
 
 **AI and email**
 - Phase 3: `POST /extract/text`

@@ -196,7 +196,7 @@ Every number and every part of a chart can be tapped, and shows exactly which ex
 - A sum shows its expenses, the largest first. They always add up to the number. After eight comes one row, "Još 12 troškova", with the sum of the rest.
 - A calculated number, such as the expected total or "Danas možeš još", is explained in one or two sentences with the real numbers.
 - **On a phone** the details come in the panel from the bottom (`.sheet`). **On a computer** they open in their place, under or beside what was tapped. Nothing above them moves.
-- What is open stands in the address (`?detalji=dan-2026-12-21`). So the back button closes it and returns to the same place. Going to another day is not another step back.
+- What is open stands in the address (`?detalji=dan-2026-12-21`), but never the name of an expense: a cut on Uštedi has a short code there. So the back button closes it and returns to the same place. Going to another day is not another step back.
 - **What can be tapped looks like it:** a small arrow to the right (`OpensMark`), a pencil for an expense, lighter under the mouse, and a line around what is open. What can't be tapped has none of these. In the pictures on the public pages nothing can be tapped, so nothing shows an arrow.
 - The whole area can be tapped, not only the number (`.can-open` with `.opens`).
 - **One day:** the day and date, the total, the comparison with a usual day, the expenses, arrows to the days beside it, and "Dodaj trošak za ovaj dan". A usual day is the middle one of the days with expenses in the 90 days before, without rent, loans and bills. An empty day says "Ništa nije upisano", and nothing more.

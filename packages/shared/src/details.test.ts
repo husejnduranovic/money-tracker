@@ -4,7 +4,7 @@ import { detailsFiltersSchema, detailsOf, usualRange } from './details.js';
 import { categorySchema, type Category } from './expenses.js';
 import { mockExpenses } from './mock/index.js';
 import { eurCentsToFeninga } from './money.js';
-import { DAYS_BACK, expensesOfCut, savingsFacts } from './savings.js';
+import { cutCode, DAYS_BACK, expensesOfCut, savingsFacts } from './savings.js';
 import { summarize } from './summary.js';
 
 const all = mockExpenses.map(({ space, date, item, category, amount, currency }, index) => ({ id: String(index), space, date, item, category, amount: currency === 'EUR' ? eurCentsToFeninga(amount) : amount }));
@@ -48,7 +48,7 @@ describe('the expenses behind a number', () => {
         if (facts.status !== 'ready') continue;
         const used = new Set<string>();
         for (const cut of facts.cuts) {
-          const expenses = expensesOfCut(input, cut.id)!;
+          const expenses = expensesOfCut(input, cutCode(cut.id))!;
           expect(detailsOf(expenses, null).total).toBe(cut.amount);
           for (const { id, date } of expenses) {
             expect(used.has(id)).toBe(false); // no expense is in two cuts
@@ -57,7 +57,7 @@ describe('the expenses behind a number', () => {
           }
           seen += 1;
         }
-        expect(expensesOfCut(input, 'nema toga')).toBeUndefined();
+        expect(expensesOfCut(input, cutCode('nema toga'))).toBeUndefined();
         for (const { category, amount } of facts.above) expect(detailsOf(between(input.expenses, facts.from, facts.until, category), null).total).toBe(amount);
         for (const { date, amount } of facts.expensiveDays) expect(detailsOf(between(input.expenses, date, date).filter(({ category }) => category !== 'bills'), null).total).toBe(amount);
         if (facts.week) {
@@ -75,16 +75,16 @@ describe('a usual day', () => {
   const week = [1000, 2000, 3000, 4000, 90_000].map((amount, index) => one(addDays(DAY, -1 - index), 'pijaca', amount));
 
   it('is the middle one of the days with expenses, so one large day changes nothing', () => {
-    expect(dayIn([...week, one(DAY, 'pijaca', 5800)], DAY).usual).toEqual({ day: 5800, usual: 3000 });
+    expect(dayIn([...week, one(DAY, 'pijaca', 5800)], DAY).usual).toEqual({ day: 5800, usual: 3000, without: false });
     // Two expenses on one day are one day.
-    expect(dayIn([...week, one(addDays(DAY, -3), 'sok', 500), one(DAY, 'pijaca', 5800)], DAY).usual).toEqual({ day: 5800, usual: 3500 });
+    expect(dayIn([...week, one(addDays(DAY, -3), 'sok', 500), one(DAY, 'pijaca', 5800)], DAY).usual).toEqual({ day: 5800, usual: 3500, without: false });
   });
 
   it('leaves out bills, rent and loans on both sides, whatever their category is', () => {
     const rent = [one(DAY, 'Kirija', 60_000, 'other'), one(DAY, 'struja', 9000, 'bills'), one(DAY, 'rata kredita', 30_000, 'other')];
     const earlier = [one(addDays(DAY, -8), 'stanarina', 60_000, 'other'), one(addDays(DAY, -9), 'internet', 5000, 'bills')];
     const details = dayIn([...week, ...rent, ...earlier, one(DAY, 'pijaca', 2000)], DAY);
-    expect(details.usual).toEqual({ day: 2000, usual: 3000 });
+    expect(details.usual).toEqual({ day: 2000, usual: 3000, without: true });
     expect(details.total).toBe(101_000); // the total still has everything
     expect(dayIn([...week, ...rent], DAY).usual).toBeNull(); // only bills: nothing to compare
   });
@@ -96,7 +96,7 @@ describe('a usual day', () => {
 
   it('counts only one category when it is about one', () => {
     const coffees = [1, 2, 3, 4, 5].map((back) => one(addDays(DAY, -back), 'kafa', 200, 'drinks'));
-    expect(dayIn([...week, ...coffees, one(DAY, 'kafa', 500, 'drinks')], DAY, 'drinks').usual).toEqual({ day: 500, usual: 200 });
+    expect(dayIn([...week, ...coffees, one(DAY, 'kafa', 500, 'drinks')], DAY, 'drinks').usual).toEqual({ day: 500, usual: 200, without: false });
   });
 });
 

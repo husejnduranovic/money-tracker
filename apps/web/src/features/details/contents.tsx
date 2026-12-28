@@ -62,7 +62,7 @@ export function DayDetails({ date, category, onDate }: { date: string; category?
             {usual && (
               <>
                 <p className="pt-3 text-[1.0625rem] leading-6 font-semibold text-pretty">{usual}</p>
-                <p className="max-w-[46ch] pt-0.5 text-[0.875rem] leading-5 text-pretty text-muted-foreground">{text.usualNote(formatKm(data.usual!.usual))} {(!category || category === 'other') && text.usualWithout}</p>
+                <p className="max-w-[46ch] pt-0.5 text-[0.875rem] leading-5 text-pretty text-muted-foreground">{text.usualNote(formatKm(data.usual!.usual))} {(!category || data.usual!.without) && text.usualWithout}</p>
               </>
             )}
           </>
@@ -131,8 +131,8 @@ export function ListDetails({ title, detail, amount, words = [], parts }: { titl
 }
 
 /** The expenses behind one suggested cut. */
-export function CutDetails({ id, name, words }: { id: string; name: string; words: string[] }) {
-  const loaded = useDetails()!.useCut(id);
+export function CutDetails({ code, name, words }: { code: string; name: string; words: string[] }) {
+  const loaded = useDetails()!.useCut(code);
   return (
     <DetailsFrame title={name} detail={text.last30}>
       <Beside about={<>{total(loaded.data?.total)}{words.map((sentence) => <Words key={sentence}>{sentence}</Words>)}</>}>

@@ -22,8 +22,8 @@ export function DemoDetails({ canAdd = true, children }: { canAdd?: boolean; chi
         data: detailsOf(between(expenses, query), query.from === query.until ? between(expenses, { ...usualRange(query.from), category: query.category }) : null),
         retry: none,
       }),
-      useCut: (id) => ({
-        data: detailsOf(expensesOfCut({ expenses, first: firstOf(expenses), today: TODAY }, id) ?? [], null),
+      useCut: (code) => ({
+        data: detailsOf(expensesOfCut({ expenses, first: firstOf(expenses), today: TODAY }, code) ?? [], null),
         retry: none,
       }),
       actions: { save: async (id, input) => change(id, input), remove: async ({ id }) => remove(id), onChanged: none },

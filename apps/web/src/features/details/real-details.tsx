@@ -22,7 +22,7 @@ export function RealDetails({ space, canAdd = true, children }: { space: Pick<Sp
       first: EARLIEST_DATE,
       showAuthor: type === 'group',
       useExpenses: ({ from, until, category }) => useLoaded(`/spaces/${id}/details?${new URLSearchParams({ from, until, ...(category && { category }) })}`),
-      useCut: (cut) => useLoaded(`/spaces/${id}/savings/cut?${new URLSearchParams({ id: cut })}`),
+      useCut: (code) => useLoaded(`/spaces/${id}/savings/cut?id=${code}`),
       actions: realActions(() => void refreshSpace(id)),
       addHref: canAdd ? (date) => `/dodaj?datum=${date}` : undefined,
       dayHref: (date) => dayAddress('/troskovi', date, today),

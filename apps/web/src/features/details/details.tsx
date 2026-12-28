@@ -39,8 +39,8 @@ export interface DetailsSource {
   /** In a group each expense says who added it. */
   showAuthor: boolean;
   useExpenses: (query: Query) => Loaded;
-  /** The expenses behind one suggested cut on Uštedi. */
-  useCut: (id: string) => Loaded;
+  /** The expenses behind one suggested cut on Uštedi, by its cutCode. */
+  useCut: (code: string) => Loaded;
   actions: ExpenseActions;
   /** The form with this day filled in. Left out where that form is already open. */
   addHref?: (date: string) => string;
@@ -69,7 +69,6 @@ export function DetailsProvider({ source, children }: { source: DetailsSource; c
   const [open, setOpen] = useState<string | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const isClosing = useRef(false);
-  const isWide = useWide();
 
   const show = useCallback((id: string, address: Record<string, string | null> = {}) => {
     const url = new URL(window.location.href);
@@ -107,17 +106,6 @@ export function DetailsProvider({ source, children }: { source: DetailsSource; c
     }
     wasOpen.current = open !== null;
   }, [open]);
-
-  // The panel on a phone does this itself.
-  useEffect(() => {
-    if (open === null || !isWide) return;
-    const onKey = (event: KeyboardEvent) => {
-      const isBusy = event.defaultPrevented || document.querySelector('.sheet, [role="alertdialog"], [role="dialog"]') !== null;
-      if (event.key === 'Escape' && !isBusy && !(event.target instanceof Element && event.target.closest('form'))) close();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, isWide, close]);
 
   const state = useMemo(() => ({ ...source, open, show, close, opener }), [source, open, show, close]);
   return (
@@ -171,6 +159,19 @@ export function DetailsSlot({ className, children }: { /** How it looks on the p
     if (hidden > 0) window.scrollBy?.({ top: Math.min(hidden, Math.max(0, top - 300)), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [isOpen, isWide]);
 
+  // Escape closes, only in the place where the details are: a page can have two providers, and both would go back.
+  // The panel on a phone does this itself.
+  const close = details?.close;
+  useEffect(() => {
+    if (!isOpen || !isWide || !close) return;
+    const onKey = (event: KeyboardEvent) => {
+      const isBusy = event.defaultPrevented || document.querySelector('[role="alertdialog"], [role="dialog"]') !== null;
+      if (event.key === 'Escape' && !isBusy && !(event.target instanceof Element && event.target.closest('form'))) close();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen, isWide, close]);
+
   if (!details) return null;
   if (isWide) {
     return isOpen ? (
@@ -179,8 +180,10 @@ export function DetailsSlot({ className, children }: { /** How it looks on the p
       </section>
     ) : null;
   }
+  // A tap beside the panel or Escape never throws away an open form. Its own buttons and the X still close it.
+  const isEditing = () => document.querySelector('.sheet-place.sheet form') !== null;
   return (
-    <Dialog.Root open={isOpen} onOpenChange={(next) => !next && details.close()}>
+    <Dialog.Root open={isOpen} onOpenChange={(next) => !next && !isEditing() && details.close()}>
       <Dialog.Portal>
         <Dialog.Backdrop className="sheet-backdrop" />
         <Dialog.Popup className="sheet-place sheet" finalFocus={details.opener}>
