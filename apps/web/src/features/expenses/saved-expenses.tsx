@@ -7,6 +7,7 @@ import { spaceName } from '@/features/session/session';
 import { request } from '@/lib/api';
 import { useToday } from '@/lib/use-today';
 import { BudgetSentence } from '@/features/budget/budget-why';
+import { TodaySentence } from '@/features/home/today-notes';
 import { RealDetails } from '@/features/details/real-details';
 import { SavedCard } from './saved-card';
 
@@ -28,6 +29,7 @@ export function SavedExpenses({ expenses, space, children }: { expenses: Expense
       space={space ? spaceName(space) : ''}
       month={data ? { from: Math.max(0, data.month - added), to: data.month } : error || !space ? 'failed' : undefined}
       monthHref="/troskovi?prikaz=dani"
+      today={data?.comparedToday && <TodaySentence compared={data.comparedToday} />}
       budget={data?.budget && <BudgetSentence id="budzet-sacuvano" budget={data.budget} today={today} className="inset rounded-[1.125rem] px-4 py-3" />}
     >
       {children}

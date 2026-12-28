@@ -24,7 +24,7 @@ const SHOWN = 4;
  * Uštedi, in the real app and in the demo: one piece of advice, then three steps from top to bottom: the goal, what to
  * do, and what it adds up to. Give it a key with the space, so that choices from one never show up in another.
  */
-export function SavingsView({ savings, spaceName, today, storageKey, isWriting = false, isExample = false, onGoal }: { savings: Savings; spaceName: string; today: string; /** Where this browser keeps the choices. Null in the demo. */ storageKey: string | null; /** "Naš savjet" is being written. */ isWriting?: boolean; isExample?: boolean; /** Only for the owner of the space. */ onGoal?: (goal: number | null) => Promise<void> }) {
+export function SavingsView({ savings, spaceName, storageKey, isWriting = false, isExample = false, onGoal }: { savings: Savings; spaceName: string; /** Where this browser keeps the choices. Null in the demo. */ storageKey: string | null; /** "Naš savjet" is being written. */ isWriting?: boolean; isExample?: boolean; /** Only for the owner of the space. */ onGoal?: (goal: number | null) => Promise<void> }) {
   const { goal, facts } = savings;
   const choices = useChoices(savings, storageKey);
   if (facts.status === 'not_enough') return <NotEnough days={facts.days} expenses={facts.expenses} goal={goal} spaceName={spaceName} onGoal={onGoal} />;
@@ -38,7 +38,7 @@ export function SavingsView({ savings, spaceName, today, storageKey, isWriting =
         </div>
         {facts.cuts.length > 0 && <ResultStep goal={goal} choices={choices} canSetGoal={onGoal !== undefined} />}
       </div>
-      <SavingsFactCards facts={facts} today={today} />
+      <SavingsFactCards facts={facts} />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { ResultCard } from '@/features/expenses/result-card';
 import { SavedCard } from '@/features/expenses/saved-card';
 import { useRows } from '@/features/expenses/use-rows';
 import { BudgetSentence } from '@/features/budget/budget-why';
+import { TodaySentence } from '@/features/home/today-notes';
 import { bs, site } from '@/text/bs';
 import { answers, type Answer } from './answers';
 import { demoSpaces, newestFirst, sum, summaryOf, TODAY, type DemoExpense, type DemoSpaceId } from './data';
@@ -40,18 +41,21 @@ export function DemoAdd() {
     setRound(round + 1);
   }
 
+  const after = saved && summaryOf(all, saved.spaceId, undefined, goals);
+
   return (
     <DemoFrame current="add" title={day ? bs.expenses.addTitle : text.addTitle}>
       <Address name="datum" onValue={onDay} />
       <div className="grid grid-cols-1 items-start gap-6 pt-3 lg:grid-cols-[minmax(0,1fr)_23rem] xl:grid-cols-[minmax(0,1fr)_27rem]">
-        {saved ? (
+        {saved && after ? (
           <SavedCard
             items={saved.expenses.map(({ item }) => cleanName(item)).join(', ')}
             total={formatKm(sum(saved.expenses))}
             space={demoSpaces.find(({ id }) => id === saved.spaceId)?.name ?? ''}
             monthHref="/demo/troskovi?prikaz=dani"
-            budget={<BudgetSentence id="budzet-sacuvano" budget={summaryOf(all, saved.spaceId, undefined, goals).budget!} today={TODAY} className="inset rounded-[1.125rem] px-4 py-3" />}
-            month={{ from: saved.before, to: monthOfSpace(saved.spaceId) }}
+            budget={<BudgetSentence id="budzet-sacuvano" budget={after.budget!} today={TODAY} className="inset rounded-[1.125rem] px-4 py-3" />}
+            month={{ from: saved.before, to: after.month }}
+            today={after.comparedToday && <TodaySentence compared={after.comparedToday} />}
           >
             <LinkButton href={DEMO_LINKS.home} className="h-13! flex-1 rounded-full text-base">
               {text.seeHome}

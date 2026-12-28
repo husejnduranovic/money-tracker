@@ -8,6 +8,7 @@ import { ExpenseRow } from '@/features/expenses/expense-row';
 import { ExpenseRows } from '@/features/expenses/expense-rows';
 import { HomeDays, TileDetails } from '@/features/home/home-details';
 import { HomeSection, HomeView } from '@/features/home/home-view';
+import { TodayNotes } from '@/features/home/today-notes';
 import { bs } from '@/text/bs';
 import { demoSpaces, inSpace, newestFirst, summaryOf, TODAY, type DemoExpense, type DemoSpaceId } from './data';
 
@@ -32,6 +33,7 @@ export function DemoHomeView({ all, goals, spaceId = 'privatno', onChange, entry
           <SpaceCard space={demoSpaces.find(({ id }) => id === spaceId)!} month={bs.months[11]!} spent={totals.month} categories={totals.selected.categories} links={hrefOf && { total: '/demo/troskovi?prikaz=dani', hrefOf }} budget={<BudgetPart budget={totals.budget!} today={TODAY} />} />
         </SpaceCards>
       }
+      notes={hrefOf && <TodayNotes summary={totals} today={TODAY} />}
       entry={entry}
       tiles={<Tiles summary={totals} today={TODAY} />}
       details={<TileDetails summary={totals} today={TODAY} />}

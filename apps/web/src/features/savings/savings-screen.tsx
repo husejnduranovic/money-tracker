@@ -10,7 +10,6 @@ import { useSwitchSpace } from '@/features/session/use-switch-space';
 import { RealDetails } from '@/features/details/real-details';
 import { request } from '@/lib/api';
 import { refreshSpace, useApi } from '@/lib/use-api';
-import { useToday } from '@/lib/use-today';
 import { bs } from '@/text/bs';
 import { SavingsView } from './savings-view';
 
@@ -20,7 +19,6 @@ const WRITE_TIMEOUT_MS = 32_000; // the API has 25 seconds for it
 export function SavingsScreen() {
   const { id: userId, spaces } = useMe();
   const space = useCurrentSpace();
-  const today = useToday();
   const { change: changeSpace, error: switchError } = useSwitchSpace();
   const { data, error, mutate } = useApi(savingsSchema, `/spaces/${space.id}/savings`);
   const { written, isWriting } = useWeeklyAdvice(space.id, data?.canWrite === true);
@@ -48,7 +46,6 @@ export function SavingsScreen() {
           storageKey={`savings-choices:${userId}:${space.id}`}
           isWriting={isWriting}
           spaceName={spaceName(space)}
-          today={today}
           onGoal={
             space.isOwner
               ? async (savingsGoal) => {

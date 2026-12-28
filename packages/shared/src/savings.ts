@@ -1,8 +1,10 @@
 import { z } from 'zod';
-import { addDays, countDays, weekday } from './dates.js';
-import { calendarDateSchema, categorySchema, type Category } from './expenses.js';
+import { addDays, calendarDateSchema, countDays, weekday } from './dates.js';
+import { categorySchema } from './expenses.js';
 import { divideAmount } from './money.js';
-import { groupByName, nameKey, simplify } from './names.js';
+import { groupByName, nameKey } from './names.js';
+import { busiestPart, busiestWeekday, busyPartSchema, busyWeekdaySchema, dearAndCheapDays, type DailyExpense } from './patterns.js';
+import { hasWord, isProtected, isRentOrBill } from './protected.js';
 
 // "Uštedi": what someone could spend less on. Everything here is counted by code from their own expenses, and only in
 // whole feninga. The AI later gets the finished numbers and only puts them into words.
@@ -24,8 +26,6 @@ const ABOVE_PERCENT = 15;
 const ENOUGH_DAYS_PER_SIDE = 6;
 const DIFFERENT_AMOUNT = 200;
 const DIFFERENT_PERCENT = 10;
-/** On fewer days than this "the three most expensive" are simply all of them. */
-const ENOUGH_FOR_TOP = 6;
 
 export const cutSchema = z.object({
   id: z.string().min(1).max(200),
@@ -54,6 +54,9 @@ export interface Choice {
   less: number;
 }
 
+/** "item" is what cost the most on that day. */
+const dayFactSchema = z.object({ date: calendarDateSchema, amount: z.int(), item: z.string(), itemAmount: z.int(), category: categorySchema });
+
 const readySchema = z.object({
   status: z.literal('ready'),
   from: calendarDateSchema,
@@ -64,10 +67,14 @@ const readySchema = z.object({
   /** The most that our suggestions add up to. */
   possible: z.int(),
   above: z.array(z.object({ category: categorySchema, amount: z.int(), usual: z.int() })),
-  /** The average per day, without bills. Empty when there is too little for a fair comparison, or no real difference. */
+  /** The average per day, without rent and bills. Empty when there is too little for a fair comparison, or no real difference. */
   week: z.object({ weekend: z.int(), workday: z.int(), weeks: z.int() }).nullable(),
-  /** The most expensive days, without bills, and what cost the most on each. */
-  expensiveDays: z.array(z.object({ date: calendarDateSchema, amount: z.int(), item: z.string(), category: categorySchema })),
+  /** When the most is spent. Empty without 8 weeks of expenses or without a clear difference. */
+  busyWeekday: busyWeekdaySchema.nullable(),
+  busyPart: busyPartSchema.nullable(),
+  /** Up to three of each. The most expensive first, and the cheapest first. */
+  dearDays: z.array(dayFactSchema),
+  cheapDays: z.array(dayFactSchema),
   /** Names of bills that are higher than usual. Never with an amount, and never as something to cut. */
   billsToCheck: z.array(z.string()),
 });
@@ -100,49 +107,20 @@ export type Savings = z.infer<typeof savingsSchema>;
 export const writtenAdviceSchema = z.object({ advice: adviceSchema.nullable() });
 export type WrittenAdvice = z.infer<typeof writtenAdviceSchema>;
 
-/**
- * Never on the list, in any category: a home, loans, bills, health, children and what the law asks for. A list of words
- * always has gaps, so an unknown expense that comes every month is also never suggested (see findMonthly).
- */
-const RENT = 'kirij|stanarin|najam|najm(?!anj)|zakup|stan(a|u)?$|rent$|hipotek|kredit|rat[aeu]$|lizing|leasing';
-const PROTECTED = new RegExp(
-  `^(${[
-    `${RENT}|dug$|duga$|dugov|pozajmic`,
-    'struj|elektro(priv|distrib)|vod[aeu]$|vodovod|plin|gas$|sarajevogas|grijanj|toplan|ogrjev|drva$|pelet|ugalj|rezij|komunal|odvoz|smec|racun',
-    'internet|wifi|telefon|mobitel|mobiteln|telemach|telekom|telecom|mtel|eronet',
-    'lijek|lijec|apotek|tablet[aeiu]$|inzulin|insulin|antibiotik|injekcij|inhalator|terapij|fizioterap|ljekar|doktor|zubar|stomatolog|psiholog|psihijat|ortoped|bolnic|klinik|ambulant|ordinacij|operacij|laborator|nalaz|vakcin|pregled|naocal|trudnic',
-    'vrtic|obdanist|jaslic|dadilj|skol|fakultet|udzbeni|pelen|alimentacij|njegovatelj',
-    'osiguranj|polic[ae]$|porez|doprinos|taks[ae]$|registracij|kazn',
-  ].join('|')})`,
-);
 /** Everyday food. Eating less bread is not advice. */
 const BASICS = /^(hljeb|kruh|mlijek|jaj[aei]$|namirnic|pijac|povrc|voc[aeu]$|market|prodavnic|kupovina$)/;
 /** Fuel, a ticket or parking are how someone gets to work. A taxi can be a choice. */
 const RIDES = /^(taksi|taxi|bolt|uber)/;
 const SUBSCRIPTIONS = /^(netflix|spotify|hbo|max$|disney|youtube|icloud|deezer|prime|audible|patreon|canva|chatgpt|claude|dropbox|playstation|xbox|teretan|clanarin|pretplat)/;
 
-const words = (item: string) => simplify(item).split(/[^a-z0-9]+/);
-const has = (item: string, pattern: RegExp) => words(item).some((word) => pattern.test(word));
-/** Also for the text that Claude writes: it may not mention these either. */
-export const isProtected = (item: string) => has(item, PROTECTED);
-
-const RENT_ONLY = new RegExp(`^(${RENT})`);
-/** What comes once a month and says nothing about how someone spends on a day: every bill, and rent or a loan in any category. */
-export const isRentOrBill = ({ category, item }: { category: Category; item: string }) => category === 'bills' || has(item, RENT_ONLY);
-
-export interface SavingsExpense {
-  date: string;
-  category: Category;
-  item: string;
-  amount: number;
-}
+export type SavingsExpense = DailyExpense;
 
 const sum = (list: readonly { amount: number }[]) => list.reduce((total, { amount }) => total + amount, 0);
 
 /** Bills and health are never cut, whatever they are called. */
 const canCut = ({ category, item }: SavingsExpense) => category !== 'bills' && category !== 'health' && !isProtected(item);
 /** A choice, unlike fuel, a ticket or a lease. */
-const isRideOrOther = ({ category, item }: SavingsExpense) => category !== 'transport' || has(item, RIDES);
+const isRideOrOther = ({ category, item }: SavingsExpense) => category !== 'transport' || hasWord(item, RIDES);
 
 /** "expenses" are those of the last DAYS_BACK days. "first" is the day of the very first expense in the space. */
 export const savingsFacts = (input: Input<SavingsExpense>): SavingsFacts => countSavings(input).facts;
@@ -225,6 +203,7 @@ function countSavings<One extends SavingsExpense>({ expenses, first, today }: In
   const all = [...habits, ...categories, ...subscriptions];
   const cuts = all.map(({ cut }) => cut).sort((a, b) => savingOf(b, b.suggested) - savingOf(a, a.suggested) || a.id.localeCompare(b.id));
 
+  const { dear, cheap } = dearAndCheapDays(latest, from, today);
   const facts: SavingsFacts = {
     status: 'ready',
     from,
@@ -234,14 +213,17 @@ function countSavings<One extends SavingsExpense>({ expenses, first, today }: In
     possible: cuts.reduce((total, cut) => total + savingOf(cut, cut.suggested), 0),
     above,
     week: weekendsAndWorkdays(expenses, first!, today),
-    expensiveDays: mostExpensiveDays(latest),
+    busyWeekday: busiestWeekday(expenses, first, today),
+    busyPart: busiestPart(expenses, first, today),
+    dearDays: dear,
+    cheapDays: cheap,
     billsToCheck: findBillsToCheck(expenses, today),
   };
   return { facts, basis: new Map(all.map(({ cut, basis }) => [cut.id, basis])) };
 }
 
 function findHabits<One extends SavingsExpense>(latest: readonly One[], taken: ReadonlySet<string>): Counted<One>[] {
-  const list = latest.filter((expense) => canCut(expense) && !has(expense.item, BASICS) && isRideOrOther(expense));
+  const list = latest.filter((expense) => canCut(expense) && !hasWord(expense.item, BASICS) && isRideOrOther(expense));
   return groupByName(list)
     .filter(({ key, count, amount }) => !taken.has(key) && count >= OFTEN && amount <= SMALL * count)
     .map(({ key, name, count, amount, expenses }) => {
@@ -256,12 +238,12 @@ function findHabits<One extends SavingsExpense>(latest: readonly One[], taken: R
  * don't know, so it is never suggested, and no other cut counts it either.
  */
 function findMonthly<One extends SavingsExpense>(expenses: readonly One[], today: string, from: string): (Counted<One> & { isChoice: boolean })[] {
-  return groupByName(expenses.filter((expense) => canCut(expense) && !has(expense.item, BASICS))).flatMap(({ key, name, expenses: list }): (Counted<One> & { isChoice: boolean })[] => {
+  return groupByName(expenses.filter((expense) => canCut(expense) && !hasWord(expense.item, BASICS))).flatMap(({ key, name, expenses: list }): (Counted<One> & { isChoice: boolean })[] => {
     const newest = list.toSorted((a, b) => b.date.localeCompare(a.date));
     const [last, ...earlier] = newest;
     if (last!.date < from || last!.date > today) return [];
     const inMonth = newest.filter(({ date }) => date >= from);
-    const isKnown = has(last!.item, SUBSCRIPTIONS);
+    const isKnown = hasWord(last!.item, SUBSCRIPTIONS);
     const isMonthly =
       earlier.length >= 2 &&
       newest.slice(0, -1).every(({ date }, index) => {
@@ -292,7 +274,7 @@ function weekendsAndWorkdays(expenses: readonly SavingsExpense[], first: string,
   const weeks = Math.min(12, Math.floor(countDays(first, today) / 7));
   if (weeks < 4) return null;
   const from = addDays(today, 1 - weeks * 7);
-  const list = expenses.filter(({ date, category }) => date >= from && date <= today && category !== 'bills');
+  const list = expenses.filter((one) => one.date >= from && one.date <= today && !isRentOrBill(one));
   const isWeekend = ({ date }: SavingsExpense) => weekday(date) >= 5;
   const [weekends, workdays] = [list.filter(isWeekend), list.filter((one) => !isWeekend(one))];
   const daysOf = (side: SavingsExpense[]) => new Set(side.map(({ date }) => date)).size;
@@ -304,22 +286,9 @@ function weekendsAndWorkdays(expenses: readonly SavingsExpense[], first: string,
   return { weekend, workday, weeks };
 }
 
-function mostExpensiveDays(latest: readonly SavingsExpense[]) {
-  const days = new Map<string, SavingsExpense[]>();
-  for (const expense of latest) if (expense.category !== 'bills') days.set(expense.date, [...(days.get(expense.date) ?? []), expense]);
-  if (days.size < ENOUGH_FOR_TOP) return [];
-  return [...days]
-    .map(([date, list]) => {
-      const largest = list.reduce((best, one) => (one.amount > best.amount ? one : best));
-      return { date, amount: sum(list), item: largest.item, category: largest.category };
-    })
-    .sort((a, b) => b.amount - a.amount || b.date.localeCompare(a.date))
-    .slice(0, 3);
-}
-
 /** A bill whose last amount is at least 10 % and 3 KM above its own average. Rent and loans can't be checked away. */
 function findBillsToCheck(expenses: readonly SavingsExpense[], today: string): string[] {
-  const bills = expenses.filter(({ category, item }) => category === 'bills' && !has(item, /^(kirij|stanarin|najam|najm|kredit|rat[aeu]$|rent$|hipotek|alimentacij)/));
+  const bills = expenses.filter(({ category, item }) => category === 'bills' && !hasWord(item, /^(kirij|stanarin|najam|najm|kredit|rat[aeu]$|rent$|hipotek|alimentacij)/));
   return groupByName(bills)
     .filter(({ expenses: list }) => {
       const [last, ...earlier] = list.toSorted((a, b) => b.date.localeCompare(a.date));

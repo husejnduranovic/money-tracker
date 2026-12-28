@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, monthOf, startOfWeek, weekday } from './dates.js';
-import { detailsFiltersSchema, detailsOf, usualRange } from './details.js';
+import { addDays, countDays, monthOf, startOfWeek, weekday } from './dates.js';
+import { detailsFiltersSchema, detailsOf, MAX_DETAIL_DAYS } from './details.js';
 import { categorySchema, type Category } from './expenses.js';
 import { mockExpenses } from './mock/index.js';
-import { eurCentsToFeninga } from './money.js';
+import { divideAmount, eurCentsToFeninga } from './money.js';
+import { isInPart, usualRange } from './patterns.js';
+import { isRentOrBill } from './protected.js';
 import { cutCode, DAYS_BACK, expensesOfCut, savingsFacts } from './savings.js';
 import { summarize } from './summary.js';
 
@@ -19,13 +21,14 @@ describe('the expenses behind a number', () => {
       for (let today = '2026-07-05'; today <= '2026-12-31'; today = addDays(today, 6)) {
         const list = all.filter((expense) => expense.space === space && expense.date <= today);
         const month = monthOf(today);
-        const { selected, ...numbers } = summarize({ rows: list.map((expense) => ({ ...expense, count: 1 })), largest: [], first: '2026-07-01', today, month });
+        const { selected, ...numbers } = summarize({ rows: list.map((expense) => ({ ...expense, count: 1 })), daily: list, largest: [], first: '2026-07-01', today, month });
         const sum = (from: string, until: string, category?: Category) => detailsOf(between(list, from, until, category), null).total;
         expect(sum(today, today)).toBe(numbers.today);
         expect(sum(startOfWeek(today), today)).toBe(numbers.week);
         expect(sum(`${month}-01`, today)).toBe(selected.total);
         if (selected.before) expect(sum(`${monthOf(selected.before.until)}-01`, selected.before.until)).toBe(selected.before.amount);
-        selected.days.forEach((amount, index) => expect(dayIn(list, addDays(`${month}-01`, index)).total).toBe(amount));
+        selected.days.forEach((amount, index) => expect(dayIn(list, addDays(`${month}-01`, index)).total).toBe(amount + selected.fixedDays[index]!));
+        expect(numbers.comparedToday).toEqual(dayIn(list, today).usual);
         for (const { category, amount } of selected.categories) expect(sum(`${month}-01`, today, category)).toBe(amount);
       }
     }
@@ -59,10 +62,20 @@ describe('the expenses behind a number', () => {
         }
         expect(expensesOfCut(input, cutCode('nema toga'))).toBeUndefined();
         for (const { category, amount } of facts.above) expect(detailsOf(between(input.expenses, facts.from, facts.until, category), null).total).toBe(amount);
-        for (const { date, amount } of facts.expensiveDays) expect(detailsOf(between(input.expenses, date, date).filter(({ category }) => category !== 'bills'), null).total).toBe(amount);
+        for (const { date, amount } of [...facts.dearDays, ...facts.cheapDays]) expect(detailsOf(between(input.expenses, date, date).filter((expense) => !isRentOrBill(expense)), null).total).toBe(amount);
         if (facts.week) {
-          const days = between(input.expenses, addDays(today, 1 - facts.week.weeks * 7), today).filter(({ category }) => category !== 'bills');
+          const days = between(input.expenses, addDays(today, 1 - facts.week.weeks * 7), today).filter((expense) => !isRentOrBill(expense));
           expect(Math.round(detailsOf(days.filter(({ date }) => weekday(date) >= 5), null).total / (facts.week.weeks * 2))).toBe(facts.week.weekend);
+        }
+        // What opens after a tap on "Najviše trošiš petkom" and on the part of the month.
+        for (const [fact, belongs] of [
+          [facts.busyWeekday, (date: string) => weekday(date) === facts.busyWeekday!.weekday],
+          [facts.busyPart, (date: string) => isInPart(date, facts.busyPart!.part)],
+        ] as const) {
+          if (!fact) continue;
+          expect(countDays(fact.from, fact.until)).toBeLessThanOrEqual(MAX_DETAIL_DAYS);
+          const days = between(input.expenses, fact.from, fact.until).filter((expense) => !isRentOrBill(expense) && belongs(expense.date));
+          expect(divideAmount(detailsOf(days, null).total, fact.days)).toBe(fact.average);
         }
       }
     }

@@ -237,6 +237,28 @@ describe('totals', () => {
     }
   });
 
+  it('leave rent and bills out of the days, and say when a day costs more than usual, only from this space', async () => {
+    const group = await user.createGroup();
+    // Thursdays cost 50 KM and other days 10 KM, for ten weeks before Thursday 1 January.
+    const rows = Array.from({ length: 70 }, (_, index) => expenseInput({ amount: index % 7 === 6 ? 5000 : 1000, date: addDays('2026-01-01', -1 - index) }));
+    await save(rows.slice(0, 35), randomUUID(), group);
+    await save(rows.slice(35), randomUUID(), group);
+    await save([
+      expenseInput({ item: 'kirija', category: 'other', amount: 60_000, date: '2026-01-01' }),
+      expenseInput({ item: 'struja', category: 'bills', amount: 5000, date: '2026-01-01' }),
+      expenseInput({ item: 'ručak', category: 'food', amount: 1000, currency: 'EUR', date: '2026-01-01' }),
+    ], randomUUID(), group);
+    const { body } = await user.get(`/spaces/${group}/summary`);
+    expect(body).toMatchObject({
+      today: 66_956,
+      selected: { total: 66_956, days: [1956], fixedDays: [65_000] },
+      comparedToday: { day: 1956, usual: 1000, without: true },
+      busyToday: { weekday: 3, average: 5000, days: 10, weeks: 10 },
+    });
+    // The private space of the same person knows nothing about it.
+    expect((await user.get(`/spaces/${space}/summary`)).body).toMatchObject({ comparedToday: null, busyToday: null, selected: { days: [0], fixedDays: [0] } });
+  });
+
   it('show the five largest expenses of the month', async () => {
     await save([100, 900, 300, 800, 200, 400].map((amount) => expenseInput({ amount, date: '2026-01-01' })));
     await save([expenseInput({ amount: 5000, date: '2025-12-31' })]);

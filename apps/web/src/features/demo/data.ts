@@ -53,7 +53,7 @@ export const firstOf = (list: DemoExpense[]) => list.reduce<string | null>((firs
 export function summaryOf(all: DemoExpense[], space: DemoSpaceId, month = THIS_MONTH, goals = demoGoals): Summary {
   const list = inSpace(all, space);
   const own = inMonth(list, month);
-  return summarize({ rows: rowsOf(list), largest: own, largestOf: own.toSorted((a, b) => b.amount - a.amount || b.date.localeCompare(a.date)), first: firstOf(list), today: TODAY, month, budget: space === 'dvoje' ? MOCK_BUDGETS.group : BUDGET, goal: goals[space] ?? 0 });
+  return summarize({ rows: rowsOf(list), daily: list, largest: own, largestOf: own.toSorted((a, b) => b.amount - a.amount || b.date.localeCompare(a.date)), first: firstOf(list), today: TODAY, month, budget: space === 'dvoje' ? MOCK_BUDGETS.group : BUDGET, goal: goals[space] ?? 0 });
 }
 
 /** What "Uštedi" shows, from the same calculation as in the real app. */

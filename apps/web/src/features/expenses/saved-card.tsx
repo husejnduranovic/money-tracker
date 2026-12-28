@@ -41,6 +41,7 @@ export function SavedCard({
   space,
   month,
   monthHref,
+  today,
   budget,
   children,
 }: {
@@ -51,6 +52,8 @@ export function SavedCard({
   month?: { from: number; to: number } | 'failed';
   /** The expenses of this month. */
   monthHref?: string;
+  /** Today beside a usual day. */
+  today?: ReactNode;
   /** What is left of the budget after this. */
   budget?: ReactNode;
   children?: ReactNode;
@@ -74,6 +77,7 @@ export function SavedCard({
           {month && monthHref && <OpensPage href={monthHref} label={`${bs.add.monthNow(space)}: ${formatKm(month.to)}. ${bs.home.allLabel}`} />}
         </div>
       )}
+      {today && <div className="fade-in mt-3">{today}</div>}
       {budget && <div className="fade-in mt-4 text-[1.0625rem] leading-6 font-semibold">{budget}</div>}
       {children && <div className="grid gap-2 pt-6 sm:grid-cols-2">{children}</div>}
     </div>

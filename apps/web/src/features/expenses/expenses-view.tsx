@@ -5,6 +5,7 @@ import { SectionCard } from '@/components/app/section-card';
 import { ENOUGH_FOR_LINE } from '@/components/app/small-line';
 import { Skeleton } from '@/components/message';
 import { DetailsSlot, useDetails } from '@/features/details/details';
+import { FixedLine, fixedDetails } from '@/features/details/fixed-line';
 import { dayDetails, monthDetails } from '@/features/details/month-details';
 import { cn } from '@/lib/utils';
 import { bs, comparedWith } from '@/text/bs';
@@ -81,7 +82,7 @@ export function ExpensesView({ choice, view, onView, today, summary, failed, sea
               <MonthBars months={months} selected={choice.month} onSelect={choice.onChange} />
               <BackToNow {...choice} />
             </SectionCard>
-            <DaysCard choice={choice} today={today} days={selected?.days} />
+            <DaysCard choice={choice} today={today} days={selected?.days} fixedDays={selected?.fixedDays} />
             {place === 'charts' ? largest : <div className="lg:hidden">{largest}</div>}
           </aside>
         )}
@@ -103,15 +104,16 @@ export function useLast<Value>(value: Value | undefined): Value | undefined {
  * "Dan po dan" of one month, with the details of the chosen day under it. Going past the end of a month also changes
  * the month of the page. "hidden": there is too little for a chart, but a day can still be open.
  */
-export function DaysCard({ choice: { month, last }, today, days, category, hidden = false }: { choice: MonthChoice; today: string; /** Empty while it loads. */ days?: number[]; category?: Category; hidden?: boolean }) {
+export function DaysCard({ choice: { month, last }, today, days, fixedDays = [], category, hidden = false }: { /** Rent and bills, when the bars leave them out. */ fixedDays?: number[]; choice: MonthChoice; today: string; /** Empty while it loads. */ days?: number[]; category?: Category; hidden?: boolean }) {
   const details = useDetails();
   const isDayOpen = details?.open?.startsWith('dan-') === true;
   if (hidden && !isDayOpen) return null;
   const goTo = (date: string) => details?.show(`dan-${date}`, { mjesec: monthOf(date) === last ? null : monthOf(date) });
   return (
     <SectionCard title={text.daysIn(bs.months[Number(month.slice(5)) - 1]!)} className={hidden ? 'max-sm:hidden' : undefined}>
-      {!hidden && (days ? <DayBars key={month} month={month} days={days} daysInMonth={daysInMonth(month)} /> : <span className="pulse block h-52 rounded-xl bg-muted" />)}
-      <DetailsSlot className="inset rounded-[1.25rem] p-4 pt-2.5">{(id) => dayDetails(id, { prefix: 'dan', today, category, onDate: goTo })}</DetailsSlot>
+      {!hidden && (days ? <DayBars key={month} month={month} days={days} fixed={fixedDays} daysInMonth={daysInMonth(month)} /> : <span className="pulse block h-52 rounded-xl bg-muted" />)}
+      <FixedLine fixedDays={fixedDays} />
+      <DetailsSlot className="inset rounded-[1.25rem] p-4 pt-2.5">{(id) => (fixedDays.length > 0 && fixedDetails(id, { month }, today)) || dayDetails(id, { prefix: 'dan', today, category, onDate: goTo })}</DetailsSlot>
     </SectionCard>
   );
 }

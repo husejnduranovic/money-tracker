@@ -1,4 +1,4 @@
-import { addDays, CATEGORY_STEP, divideAmount, formatDate, formatKm, monthOf, type Budget, type Category, type CategoryMonth, type Cut, type Details, type ErrorCode, type PlannedCut, type Summary } from '@money-tracker/shared';
+import { differenceOf, addDays, CATEGORY_STEP, divideAmount, formatDate, formatKm, monthOf, type Budget, type Category, type CategoryMonth, type Cut, type BusyWeekday, type ComparedDay, type ErrorCode, type PlannedCut, type Summary } from '@money-tracker/shared';
 
 /** All text shown to users. Bosnian, Latin script, ijekavica, informal "ti". */
 export const bs = {
@@ -87,7 +87,7 @@ export const bs = {
     title: 'Početna',
     today: 'Danas',
     week: 'Ova sedmica',
-    average: (amount: string) => `prosjek na dan ${amount}`,
+    soFar: 'sve što je danas upisano',
     sinceMonday: 'od ponedjeljka',
     comparedMore: 'Više nego prošli mjesec',
     comparedLess: 'Manje nego prošli mjesec',
@@ -102,6 +102,15 @@ export const bs = {
     spentIn: (month: string) => `Potrošeno, ${month}`,
     mostly: (category: string, percent: string) => `Najviše: ${category}, ${percent}`,
     ringLabel: (parts: string) => `Po kategorijama: ${parts}`,
+    /** Today beside a usual day. */
+    compared: {
+      more: (spent: string, by: string) => `Danas je potrošeno ${spent}, ${by} više nego obično.`,
+      less: (spent: string, by: string) => `Danas je do sada potrošeno ${spent}, ${by} manje nego obično.`,
+      same: (spent: string) => `Danas je potrošeno ${spent}, otprilike kao i obično.`,
+    },
+    comparedNote: 'Bez stanarine, kredita i računa.',
+    busy: (on: string, rest: string) => `${on} obično potrošiš više. ${rest}`,
+    busyAverage: (amount: string) => `U prosjeku to bude ${amount}.`,
     nothingYet: 'Ovaj mjesec još nema troškova.',
     more: (count: number, amount: string) => `Još ${count} ${count === 1 ? 'kategorija' : 'kategorije'}, ${amount}`,
     latest: 'Posljednji troškovi',
@@ -156,8 +165,11 @@ export const bs = {
     asUsual: 'Kao i obično',
     aboveUsual: (amount: string) => `${amount} više nego obično`,
     belowUsual: (amount: string) => `${amount} manje nego obično`,
+    belowSoFar: (amount: string) => `Do sada ${amount} manje nego obično`,
     usualNote: (usual: string) => `Obično je to ${usual} na dan.`,
-    usualWithout: 'Kirija, krediti i računi nisu u ovom poređenju.',
+    usualWithout: 'Stanarina, krediti i računi nisu u ovom poređenju.',
+    fixed: 'Stanarina i računi',
+    andFixed: (amount: string) => `i stanarina i računi ${amount}`,
     wholeMonth: 'Ukupno u mjesecu',
     since: (date: string) => `od ponedjeljka, ${date}`,
     comparedMore: 'Više nego mjesec prije',
@@ -165,7 +177,7 @@ export const bs = {
     comparedSame: 'Isto kao mjesec prije',
     share: (category: string, own: string, all: string, percent: string) => `${category}: ${own} od ukupno ${all}, a to je ${percent}.`,
     last30: 'zadnjih 30 dana',
-    noBills: 'bez računa',
+    noBills: 'bez stanarine, kredita i računa',
     why: (label: string) => `${label} Kako je izračunato?`,
     backTo: (month: string) => `Nazad na ${month}`,
     habit: (one: string) => `Jednom sedmično manje je oko ${one} mjesečno.`,
@@ -250,15 +262,26 @@ export const bs = {
     above: 'Više nego obično',
     aboveText: 'Zadnjih 30 dana prema ranijim mjesecima.',
     usually: (amount: string) => `obično ${amount} mjesečno`,
-    week: 'Vikend i radni dan',
-    weekText: (weeks: number) => `Prosjek na dan bez računa, ${weeks < 5 ? `zadnje ${weeks} sedmice` : `zadnjih ${weeks} sedmica`}.`,
+    when: 'Kad najviše trošiš',
+    whenText: 'Bez stanarine, kredita i računa.',
+    busyWeekday: (on: string, amount: string) => `Najviše trošiš ${on}, u prosjeku ${amount}.`,
+    busyPart: {
+      start: (amount: string) => `U mjesecu najviše trošiš na početku, od 1. do 10. U prosjeku ${amount} na dan.`,
+      middle: (amount: string) => `U mjesecu najviše trošiš u sredini, od 11. do 20. U prosjeku ${amount} na dan.`,
+      end: (amount: string) => `U mjesecu najviše trošiš na kraju, od 21. nadalje. U prosjeku ${amount} na dan.`,
+    },
+    busyPartTitle: { start: 'Početak mjeseca', middle: 'Sredina mjeseca', end: 'Kraj mjeseca' },
+    lastWeeks: (weeks: number) => (weeks < 5 ? `zadnje ${weeks} sedmice` : `zadnjih ${weeks} sedmica`),
+    weekText: (weeks: string) => `Prosjek za jedan dan, ${weeks}:`,
     weekend: 'Dan vikenda',
     workday: 'Radni dan',
-    weekendMore: (amount: string) => `Dan vikenda košta ${amount} više.`,
-    weekendLess: (amount: string) => `Dan vikenda košta ${amount} manje.`,
-    days: 'Najskuplji dani',
-    daysText: 'Zadnjih 30 dana, bez računa.',
-    mostly: (item: string) => `najviše: ${item}`,
+    weekendMore: (amount: string) => `Dan vikenda košta ${amount} više od radnog dana.`,
+    weekendLess: (amount: string) => `Dan vikenda košta ${amount} manje od radnog dana.`,
+    days: 'Najskuplji i najjeftiniji dani',
+    daysText: 'Zadnjih 30 dana, bez stanarine, kredita i računa. Dani kad ništa nije upisano nisu uračunati.',
+    dearDays: 'Najskuplji',
+    cheapDays: 'Najjeftiniji',
+    mostly: (item: string, amount: string) => `najviše: ${item}, ${amount}`,
     bills: 'Vrijedi provjeriti',
     billsText: 'Ovi računi su zadnji put bili viši nego obično. Dodirni račun da vidiš kako se mijenjao.',
     billsRange: 'zadnja 3 mjeseca',
@@ -443,6 +466,8 @@ export const bs = {
   monthsIn: ['januaru', 'februaru', 'martu', 'aprilu', 'maju', 'junu', 'julu', 'augustu', 'septembru', 'oktobru', 'novembru', 'decembru'],
 
   weekdays: ['ponedjeljak', 'utorak', 'srijeda', 'četvrtak', 'petak', 'subota', 'nedjelja'],
+  /** "petkom": every Friday. */
+  onWeekdays: ['ponedjeljkom', 'utorkom', 'srijedom', 'četvrtkom', 'petkom', 'subotom', 'nedjeljom'],
 
   groups: {
     title: 'Grupe',
@@ -606,12 +631,32 @@ export function dayCount(count: number): string {
   return count % 10 === 1 && count % 100 !== 11 ? `${count} dan` : `${count} dana`;
 }
 
-/** "28 KM više nego obično". Empty while today can still catch up. */
-export function usualSentence({ day, usual }: NonNullable<Details['usual']>, isToday: boolean): string | null {
-  const whole = divideAmount(Math.abs(day - usual), 100);
-  if (whole === 0) return bs.details.asUsual;
-  if (day < usual && isToday) return null;
-  return (day > usual ? bs.details.aboveUsual : bs.details.belowUsual)(formatKm(whole * 100).replace(',00', ''));
+/** "9 KM", in whole KM: a usual day is itself only a middle one. */
+const wholeKm = (amount: number) => shortKm(divideAmount(amount, 100) * 100);
+
+/** Above the expenses of one day: "9 KM više nego obično". A day that isn't over is only "do sada" cheaper. */
+export function usualSentence(compared: ComparedDay, isToday: boolean): string {
+  const { kind, by } = differenceOf(compared);
+  if (kind === 'same') return bs.details.asUsual;
+  return (kind === 'more' ? bs.details.aboveUsual : isToday ? bs.details.belowSoFar : bs.details.belowUsual)(wholeKm(by));
+}
+
+/** On Početna and after saving: "Danas je potrošeno 23 KM, 9 KM više nego obično." */
+export function todaySentence(compared: ComparedDay): string {
+  const { kind, by } = differenceOf(compared);
+  return bs.home.compared[kind](shortKm(compared.day), wholeKm(by));
+}
+
+export const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/**
+ * On a weekday that usually costs the most: "Petkom obično potrošiš više. Danas možeš još 40 KM." Null when the budget
+ * has nothing left for today, because the budget itself already says that.
+ */
+export function busySentence({ weekday, average }: Pick<BusyWeekday, 'weekday' | 'average'>, budget: Budget | null): string | null {
+  const on = capitalized(bs.onWeekdays[weekday]!);
+  if (budget === null) return bs.home.busy(on, bs.home.busyAverage(shortKm(average)));
+  return budget.state.kind === 'left' && budget.state.today > 0 ? bs.home.busy(on, bs.budget.left(shortKm(budget.state.today))) : null;
 }
 
 /** "2.698,40 KM za 27 dana, to je 99,94 KM na dan." */

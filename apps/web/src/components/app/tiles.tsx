@@ -46,7 +46,7 @@ export function Tiles({ summary, today, className }: { summary?: Pick<Summary, '
   const compared = more > 0 ? bs.home.comparedMore : more < 0 ? bs.home.comparedLess : bs.home.comparedSame;
   return (
     <dl className={cn('pairs gap-3 @5xl:gap-4', className)}>
-      <Tile tone="var(--light-transport)" icon={Sun} label={bs.home.today} note={before && bs.home.average(formatKm(perDay!))} opens={summary && opens(`danas-${today}`, bs.home.today, summary.today)}>
+      <Tile tone="var(--light-transport)" icon={Sun} label={bs.home.today} note={bs.home.soFar} opens={summary && opens(`danas-${today}`, bs.home.today, summary.today)}>
         {summary ? amount(summary.today) : waiting}
       </Tile>
       <Tile tone="var(--light-bills)" icon={CalendarRange} label={bs.home.week} note={bs.home.sinceMonday} opens={summary && opens('sedmica', bs.home.week, summary.week)}>

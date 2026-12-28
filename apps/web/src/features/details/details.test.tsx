@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { formatKm, monthOf } from '@money-tracker/shared';
+import { formatKm, isRentOrBill, monthOf } from '@money-tracker/shared';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { demoExpenses, inMonth, inSpace, sum, summaryOf, TODAY } from '@/features/demo/data';
@@ -80,10 +80,14 @@ describe('every number shows what it is made of', () => {
       open(address, page);
       for (let number = 1; number <= Number(TODAY.slice(8)); number++) {
         fireEvent.click(day(number));
-        const expected = list.filter(({ date }) => date === `2026-12-${String(number).padStart(2, '0')}`).map(({ amount }) => amount);
+        const ofDay = list.filter(({ date }) => date === `2026-12-${String(number).padStart(2, '0')}`);
+        const expected = ofDay.map(({ amount }) => amount);
         expect(rowsOf(details())).toEqual(expected.toSorted((a, b) => b - a));
         expect(bigAmount()).toBe(added(expected));
-        expect(amountIn(day(number).getAttribute('aria-label'))).toBe(added(expected));
+        // On Troškovi the bar leaves out rent and bills, and its name says them apart.
+        const [bar, fixed] = day(number).getAttribute('aria-label')!.split(', i stanarina i računi ');
+        expect(amountIn(bar!)).toBe(added(ofDay.filter((one) => address.endsWith('kafa-i-pice') || !isRentOrBill(one)).map(({ amount }) => amount)));
+        expect(amountIn(bar!) + (fixed ? amountIn(fixed) : 0)).toBe(added(expected));
         if (expected.length === 0) expect(within(details()).getByText(text.emptyDay)).toBeTruthy();
       }
       cleanup();

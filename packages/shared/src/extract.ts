@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { calendarDateSchema, categorySchema, currencySchema } from './expenses.js';
+import { calendarDateSchema } from './dates.js';
+import { categorySchema, currencySchema } from './expenses.js';
 
 // Turning text into expenses. The API only suggests; nothing is saved until the user confirms.
 

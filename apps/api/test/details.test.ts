@@ -41,7 +41,8 @@ async function tapEverything(user: TestUser, space: string, month = monthOf(toda
   expect(whole.expenses.slice(0, 3)).toEqual(selected.largest);
   if (selected.before) expect((await range(user, space, `${addMonths(month, -1)}-01`, selected.before.until)).total).toBe(selected.before.amount);
   const days = await Promise.all(selected.days.map((_, index) => range(user, space, addDays(`${month}-01`, index), addDays(`${month}-01`, index))));
-  expect(days.map(({ total }) => total)).toEqual(selected.days);
+  expect(days.map(({ total }) => total)).toEqual(selected.days.map((amount, index) => amount + selected.fixedDays[index]!));
+  expect((await range(user, space, today, today)).usual).toEqual(numbers.comparedToday);
   for (const category of categorySchema.options) {
     const page = (await user.get(`/spaces/${space}/categories/${category}?month=${month}`)).body as CategoryMonth;
     const own = await range(user, space, `${month}-01`, until, category);

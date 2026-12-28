@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { budgetSchema } from './budget.js';
-import { isCalendarDate, todayInSarajevo } from './dates.js';
+import { calendarDateSchema, isCalendarDate, todayInSarajevo } from './dates.js';
 import { idSchema } from './id.js';
 import { MAX_AMOUNT } from './money.js';
+import { busyWeekdaySchema, comparedDaySchema } from './patterns.js';
 import { lineOfText } from './spaces.js';
 
 export const categorySchema = z.enum([
@@ -24,7 +25,6 @@ export type Currency = z.infer<typeof currencySchema>;
 export const MAX_ITEM_LENGTH = 120;
 export const EARLIEST_DATE = '2000-01-01';
 
-export const calendarDateSchema = z.string().refine(isCalendarDate);
 export const monthSchema = z
   .string()
   .refine((text) => isCalendarDate(`${text}-01`) && text >= EARLIEST_DATE.slice(0, 7));
@@ -144,8 +144,10 @@ export const summarySchema = z.object({
         largest: z.object({ item: z.string(), amount: z.int() }).nullable(),
       }),
     ),
-    /** One amount per day, from the first day of the month up to today. */
+    /** One amount per day, from the first day of the month up to today, without rent, loans and bills. */
     days: z.array(z.int()),
+    /** The rent, loans and bills of the same days. Both together are the total. */
+    fixedDays: z.array(z.int()),
     /** The largest expenses of the month. */
     largest: z.array(expenseSchema),
   }),
@@ -153,6 +155,10 @@ export const summarySchema = z.object({
   months: z.array(monthAmountSchema),
   /** Always about the current month. Empty when the space has no budget. */
   budget: budgetSchema.nullable(),
+  /** Today beside a usual day. Empty when nothing is written down today, or when there is too little to compare with. */
+  comparedToday: comparedDaySchema.nullable(),
+  /** Only on the weekday that usually costs the most: what it costs on average. */
+  busyToday: busyWeekdaySchema.nullable(),
 });
 export type Summary = z.infer<typeof summarySchema>;
 export type CategoryFigures = Summary['selected']['categories'][number];

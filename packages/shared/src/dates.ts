@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 // Calendar dates are plain "2026-12-24" text. "Today" always means today in Sarajevo,
 // no matter where the server or the phone is.
 
@@ -35,6 +37,8 @@ export function isCalendarDate(text: string): boolean {
   const date = toUtc(text);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;
 }
+
+export const calendarDateSchema = z.string().refine(isCalendarDate);
 
 export function addDays(date: string, days: number): string {
   const result = toUtc(date);

@@ -13,11 +13,12 @@ const short = (amount: number) => formatKm(divideAmount(amount, 100) * 100).repl
 const shortMonth = (month: string) => bs.months[Number(month.slice(5)) - 1]!.slice(0, 3);
 
 /** What stands above a chart: the chosen bar with its exact amount. */
-function Chosen({ label, amount }: { label: string; amount?: number }) {
+function Chosen({ label, amount, note }: { label: string; amount?: number; /** What isn't in the amount. */ note?: string }) {
   return (
     <p aria-live="polite" className="flex min-h-7 flex-wrap items-baseline justify-between gap-x-3 pb-3 text-[0.9375rem] leading-6 text-muted-foreground">
       {label}
       {amount !== undefined && <Km amount={amount} className="text-[1.1875rem] font-semibold text-foreground" />}
+      {note && <span className="w-full">{note}</span>}
     </p>
   );
 }
@@ -82,9 +83,10 @@ export function MonthBars({ months, selected = months.at(-1)!.month, onSelect, a
 /**
  * One thin bar per day of a month. The whole column of a day can be tapped, and opens the details of that day under the
  * name "dan-2026-12-21" (see features/details). For the keyboard the chart is one stop: arrows go from day to day, and
- * Enter opens one. In a picture on a public page nothing can be tapped.
+ * Enter opens one. In a picture on a public page nothing can be tapped. "fixed" is the rent and the bills of each day:
+ * they would make every other bar tiny, so they are only written out for the day that is chosen.
  */
-export function DayBars({ month, days, daysInMonth, label = bs.expenses.days, className }: { month: string; days: number[]; daysInMonth: number; label?: string; className?: string }) {
+export function DayBars({ month, days, fixed = [], daysInMonth, label = bs.expenses.days, className }: { month: string; days: number[]; fixed?: number[]; daysInMonth: number; label?: string; className?: string }) {
   const details = useDetails();
   const [pointed, setPointed] = useState<number | null>(null); // under the mouse, or with the focus
   const chartRef = useRef<HTMLDivElement>(null);
@@ -104,7 +106,7 @@ export function DayBars({ month, days, daysInMonth, label = bs.expenses.days, cl
 
   return (
     <div className="flex flex-1 flex-col">
-      <Chosen label={shown === null ? bs.details.chooseDay : nameOf(shown)} amount={shown === null ? undefined : (days[shown - 1] ?? 0)} />
+      <Chosen label={shown === null ? bs.details.chooseDay : nameOf(shown)} amount={shown === null ? undefined : (days[shown - 1] ?? 0)} note={shown !== null && fixed[shown - 1] ? bs.details.andFixed(formatKm(fixed[shown - 1]!)) : undefined} />
       <div ref={chartRef} role="group" aria-label={label} onPointerLeave={() => setPointed(null)} className={cn('chart-floor flex h-36 lg:h-48 items-stretch', className)}>
         {Array.from({ length: daysInMonth }, (_, index) => {
           const day = index + 1;
@@ -120,7 +122,7 @@ export function DayBars({ month, days, daysInMonth, label = bs.expenses.days, cl
               data-day={day}
               tabIndex={day === stop ? 0 : -1}
               aria-expanded={isOpen}
-              aria-label={`${nameOf(day)}, ${formatKm(value)}`}
+              aria-label={[nameOf(day), formatKm(value), fixed[index] && bs.details.andFixed(formatKm(fixed[index]))].filter(Boolean).join(', ')}
               onClick={() => (isOpen ? details.close() : details.show(`dan-${dateOf(day)}`))}
               onKeyDown={(event) => move(event, day)}
               onFocus={() => setPointed(day)}

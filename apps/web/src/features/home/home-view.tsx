@@ -7,11 +7,14 @@ import { cn } from '@/lib/utils';
  * the cards on the left, the field and the tiles on the right, and two lists below. It looks at the width of its
  * own container, not of the screen, so the same layout also works inside a small picture.
  */
-export function HomeView({ cards, entry, tiles, details, children }: { cards: ReactNode; entry: ReactNode; tiles?: ReactNode; /** What opens from the tiles. It stands right under them, over the whole width. */ details?: ReactNode; children?: ReactNode }) {
+export function HomeView({ cards, notes, entry, tiles, details, children }: { cards: ReactNode; /** One or two sentences about today, right under the card. */ notes?: ReactNode; entry: ReactNode; tiles?: ReactNode; /** What opens from the tiles. It stands right under them, over the whole width. */ details?: ReactNode; children?: ReactNode }) {
   return (
     <div className="@container">
       <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-12 @2xl:grid-rows-[auto_1fr] @2xl:gap-5">
-        <div className="min-w-0 *:h-full @2xl:col-span-6 @2xl:row-span-2 @5xl:col-span-5">{cards}</div>
+        <div className="flex min-w-0 flex-col *:first:grow @2xl:col-span-6 @2xl:row-span-2 @5xl:col-span-5">
+          {cards}
+          {notes}
+        </div>
         {/* The field takes all the room beside the cards. */}
         <div className="flex min-w-0 flex-col *:first:grow @2xl:col-span-6 @5xl:col-span-7">{entry}</div>
         {tiles && <div className="min-w-0 @2xl:col-span-6 @2xl:*:h-full @5xl:col-span-7">{tiles}</div>}

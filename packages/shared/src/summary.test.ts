@@ -3,12 +3,12 @@ import { addDays, addMonths, monthOf } from './dates.js';
 import { categorySchema, summarySchema, type Category } from './expenses.js';
 import { eurCentsToFeninga, divideAmount } from './money.js';
 import { mockExpenses } from './mock/index.js';
-import { categoryFigures, lastInChart, summarize, summaryRanges, type DayTotal } from './summary.js';
+import { categoryFigures, dailyRanges, lastInChart, summarize, summaryRanges, type DayTotal } from './summary.js';
 
 const row = (date: string, amount: number, category: Category = 'food', count = 1): DayTotal => ({ date, amount, category, count });
 const total = (rows: DayTotal[]) => rows.reduce((sum, { amount }) => sum + amount, 0);
 const firstOf = (rows: DayTotal[]) => rows.map(({ date }) => date).toSorted()[0] ?? null;
-const summary = (rows: DayTotal[], today: string, month = monthOf(today), first = firstOf(rows)) => summarize({ rows, largest: [], first, today, month });
+const summary = (rows: DayTotal[], today: string, month = monthOf(today), first = firstOf(rows)) => summarize({ rows, daily: [], largest: [], first, today, month });
 
 const mock = mockExpenses.filter(({ space }) => space === 'private').map(({ date, category, amount, currency }) => row(date, currency === 'EUR' ? eurCentsToFeninga(amount) : amount, category));
 
@@ -123,7 +123,7 @@ describe('the expected total', () => {
 describe('what a category card shows', () => {
   it('has only months that were written down from their start, and the largest expense that was found', () => {
     const rows = [row('2026-10-20', 900), row('2026-11-03', 400), row('2026-12-02', 300), row('2026-12-09', 500, 'food', 2)];
-    const { categories, before } = summarize({ rows, largest: [], largestOf: [{ category: 'food', item: 'ručak', amount: 300 }], first: '2026-10-20', today: '2026-12-10', month: '2026-12' }).selected;
+    const { categories, before } = summarize({ rows, daily: [], largest: [], largestOf: [{ category: 'food', item: 'ručak', amount: 300 }], first: '2026-10-20', today: '2026-12-10', month: '2026-12' }).selected;
     expect(before).toEqual({ amount: 400, until: '2026-11-10' });
     expect(categories).toEqual([{ category: 'food', amount: 800, count: 3, before: 400, usual: 400, months: [400, 800], last: '2026-12-09', largest: { item: 'ručak', amount: 300 } }]);
   });
@@ -145,4 +145,34 @@ describe('the page of a category', () => {
 it('divides whole numbers without losing anything', () => {
   expect([divideAmount(100, 3), divideAmount(5, 2), divideAmount(0, 7), divideAmount(7, 1)]).toEqual([33, 3, 0, 7]);
   expect(() => divideAmount(1, 0)).toThrow(RangeError);
+});
+
+describe('rent and bills in "Dan po dan"', () => {
+  const list = mockExpenses.filter(({ space }) => space === 'private').map(({ date, item, category, amount, currency }) => ({ date, item, category, amount: currency === 'EUR' ? eurCentsToFeninga(amount) : amount }));
+  const of = (expenses: typeof list, today: string, month = monthOf(today), daily = expenses) => summarize({ rows: expenses.map((one) => ({ ...one, count: 1 })), daily, largest: [], first: '2026-07-01', today, month });
+
+  it('stand apart, and together with the days they are the total', () => {
+    for (let today = '2026-07-05'; today <= '2026-12-31'; today = addDays(today, 7)) {
+      const past = list.filter(({ date }) => date <= today);
+      const { days, fixedDays, total: whole } = of(past, today).selected;
+      const add = (amounts: number[]) => amounts.reduce((sum, amount) => sum + amount, 0);
+      expect(fixedDays).toHaveLength(days.length);
+      expect(add(days) + add(fixedDays)).toBe(whole);
+      expect(add(fixedDays)).toBeGreaterThanOrEqual(total(past.filter((one) => one.category === 'bills' && monthOf(one.date) === monthOf(today)) as never));
+    }
+  });
+
+  it('are found by the name too, when rent was written into another category', () => {
+    const { selected } = of([{ date: '2026-12-01', item: 'kirija', category: 'other', amount: 60_000 }, { date: '2026-12-01', item: 'burek', category: 'food', amount: 400 }], '2026-12-02');
+    expect([selected.days, selected.fixedDays]).toEqual([[400, 0], [60_000, 0]]);
+  });
+
+  it('need only the loaded expenses, also in an earlier month', () => {
+    const today = '2026-12-27';
+    const past = list.filter(({ date }) => date <= today);
+    for (const month of ['2026-08', '2026-11', '2026-12']) {
+      const loaded = past.filter(({ date }) => dailyRanges(month, today).some(({ from, until }) => date >= from && date <= until));
+      expect(of(past, today, month, loaded)).toEqual(of(past, today, month));
+    }
+  });
 });

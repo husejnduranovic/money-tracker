@@ -153,10 +153,10 @@ describe('facts about days', () => {
   it('compares weekends with workdays, and names the most expensive days', () => {
     // 26 December 2026 is a Saturday. 4 whole weeks: 8 weekend days and 20 workdays.
     const list = Array.from({ length: 28 }, (_, index) => one(addDays(TODAY, -index), index === 1 ? 'večera' : 'kafa', index % 7 < 2 ? 2000 : 500, 'drinks'));
-    const { week, expensiveDays } = ready([...list, one('2026-12-24', 'pokloni', 9000), one('2026-12-24', 'kirija', 50_000, 'bills'), one(addDays(TODAY, -29), 'kafa', 100, 'drinks')]);
+    const { week, dearDays, cheapDays } = ready([...list, one('2026-12-24', 'pokloni', 9000), one('2026-12-24', 'kirija', 50_000, 'bills'), one(addDays(TODAY, -29), 'kafa', 100, 'drinks')]);
     expect(week).toEqual({ weekend: 2000, workday: 950, weeks: 4 }); // (20 × 5 + 90) ÷ 20 = 9,50
-    expect(expensiveDays[0]).toEqual({ date: '2026-12-24', amount: 9500, item: 'pokloni', category: 'other' });
-    expect(expensiveDays).toHaveLength(3);
+    expect(dearDays[0]).toEqual({ date: '2026-12-24', amount: 9500, item: 'pokloni', itemAmount: 9000, category: 'other' });
+    expect([dearDays.length, cheapDays.length, cheapDays[0]?.amount]).toEqual([3, 3, 100]);
   });
 
   it('say nothing when a comparison would not be fair, or would show no difference', () => {
@@ -173,7 +173,7 @@ describe('facts about days', () => {
     const coffees = Array.from({ length: 56 }, (_, index) => addDays(TODAY, -index)).filter((date) => weekday(date) < 5).map((date) => one(date, 'kafa', 200, 'drinks'));
     expect(ready([...gifts, ...coffees]).week).toBeNull();
     // Three days with expenses are not "the three most expensive ones".
-    expect(ready([...Array.from({ length: 20 }, () => one('2026-12-01', 'kafa', 200, 'drinks')), one(addDays(TODAY, -40), 'kafa', 200, 'drinks'), one('2026-12-05', 'šal', 900, 'shopping')]).expensiveDays).toEqual([]);
+    expect(ready([...Array.from({ length: 20 }, () => one('2026-12-01', 'kafa', 200, 'drinks')), one(addDays(TODAY, -40), 'kafa', 200, 'drinks'), one('2026-12-05', 'šal', 900, 'shopping')]).dearDays).toEqual([]);
   });
 });
 

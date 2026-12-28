@@ -1,7 +1,9 @@
 import { budgetOf } from './budget.js';
-import { addMonths, daysInMonth, monthOf, monthRange, startOfWeek } from './dates.js';
+import { addMonths, daysInMonth, monthOf, monthRange, startOfWeek, weekday } from './dates.js';
 import type { Category, CategoryMonth, MonthAmount, Summary } from './expenses.js';
 import { divideAmount, median } from './money.js';
+import { busiestWeekday, usualDay, usualRange, type DailyExpense } from './patterns.js';
+import { isRentOrBill } from './protected.js';
 
 // Every total in the app is calculated here, from the amounts in feninga. The API and the demo use the same code,
 // so they can't show different numbers for the same expenses.
@@ -104,9 +106,10 @@ function averageBefore(rows: readonly DayTotal[], month: string, first: string |
 
 /**
  * Everything on Početna and at the top of Troškovi. "rows" must hold what "summaryRanges" says. "first" is the day of
- * the very first expense in this space. "largestOf" holds the largest expense of each category in this month.
+ * the very first expense in this space. "largestOf" holds the largest expense of each category in this month. "daily"
+ * holds single expenses, as "dailyRanges" says: only their names show which of them are rent.
  */
-export function summarize({ rows, largest, largestOf = [], first, today, month, budget = null, goal = 0 }: { budget?: number | null; goal?: number; largestOf?: readonly { category: Category; item: string; amount: number }[]; rows: readonly DayTotal[]; largest: readonly Summary['selected']['largest'][number][]; first: string | null; today: string; month: string }): Summary {
+export function summarize({ rows, largest, largestOf = [], daily, first, today, month, budget = null, goal = 0 }: { daily: readonly DailyExpense[]; budget?: number | null; goal?: number; largestOf?: readonly { category: Category; item: string; amount: number }[]; rows: readonly DayTotal[]; largest: readonly Summary['selected']['largest'][number][]; first: string | null; today: string; month: string }): Summary {
   const selected = inMonth(rows, month);
   const days = lastDayOf(month, today);
   const part = partBefore(month, today, first);
@@ -130,6 +133,10 @@ export function summarize({ rows, largest, largestOf = [], first, today, month, 
   };
   const perDay: number[] = Array.from({ length: days }, () => 0);
   for (const { date, amount } of selected) perDay[dayOf(date) - 1]! += amount;
+  const fixed: number[] = perDay.map(() => 0);
+  for (const one of daily) if (monthOf(one.date) === month && isRentOrBill(one)) fixed[dayOf(one.date) - 1]! += one.amount;
+  const past = usualRange(today);
+  const busiest = busiestWeekday(daily, first, today);
 
   const week = startOfWeek(today);
   const spentToday = sum(rows.filter(({ date }) => date === today));
@@ -149,11 +156,14 @@ export function summarize({ rows, largest, largestOf = [], first, today, month, 
       categories: [...new Set(selected.map(({ category }) => category))]
         .map(categoryOf)
         .sort((a, b) => b.amount - a.amount || a.category.localeCompare(b.category)),
-      days: perDay,
+      days: perDay.map((amount, index) => amount - fixed[index]!),
+      fixedDays: fixed,
       largest: [...largest].sort((a, b) => b.amount - a.amount || b.date.localeCompare(a.date) || a.id.localeCompare(b.id)).slice(0, LARGEST),
     },
     months: monthsUpTo(rows, lastInChart(month, today)),
     budget: budget === null ? null : budgetOf({ amount: budget, goal, spent: spentThisMonth, spentToday, today }),
+    comparedToday: usualDay(daily.filter(({ date }) => date === today), daily.filter(({ date }) => date >= past.from && date <= past.until)),
+    busyToday: busiest?.weekday === weekday(today) ? busiest : null,
   };
 }
 
@@ -182,3 +192,9 @@ export function summaryRanges(month: string, today: string): { from: string; bef
     ...(last === current ? [] : [{ from: monthRange(addMonths(current, -1)).from, before: monthRange(current).before }]),
   ];
 }
+
+/** Which single expenses "summarize" needs, both days included: the selected month, and what today is compared with. */
+export const dailyRanges = (month: string, today: string): { from: string; until: string }[] => [
+  { from: `${month}-01`, until: `${month}-${daysInMonth(month)}` },
+  { from: usualRange(today).from, until: today },
+];

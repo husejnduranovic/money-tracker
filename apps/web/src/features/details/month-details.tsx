@@ -10,7 +10,7 @@ import { DayDetails, ListDetails, OneDetails, WordsDetails } from './contents';
 const text = bs.details;
 
 /** The days of a month that count: up to today in the current one. */
-const daysOf = (month: string, today: string) => ({ from: `${month}-01`, until: month === monthOf(today) ? today : `${month}-${daysInMonth(month)}` });
+export const daysOf = (month: string, today: string) => ({ from: `${month}-01`, until: month === monthOf(today) ? today : `${month}-${daysInMonth(month)}` });
 
 const isDay = (id: string, prefix: string) => id.startsWith(`${prefix}-`);
 const dayIn = (id: string, prefix: string) => id.slice(prefix.length + 1);

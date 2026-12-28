@@ -22,6 +22,7 @@ import { useToday } from '@/lib/use-today';
 import { bs } from '@/text/bs';
 import { HomeDays, TileDetails } from './home-details';
 import { HomeSection, HomeView } from './home-view';
+import { TodayNotes } from './today-notes';
 
 const summaryPath = (spaceId: string) => `/spaces/${spaceId}/summary`;
 
@@ -61,6 +62,7 @@ export function HomeScreen() {
               </SpaceCard>
             </SpaceCards>
           }
+          notes={<TodayNotes summary={data} today={today} />}
           entry={<Entry isNew={isNew} />}
           tiles={!isNew && !failed && <Tiles summary={data} today={today} />}
           details={!isNew && data && <TileDetails summary={data} today={today} />}

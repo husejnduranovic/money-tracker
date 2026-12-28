@@ -22,7 +22,7 @@ const FIRST = { expenses: [one('01', 'Kafa', 200, '03'), one('02', 'Hljeb', 300,
 const SECOND = { expenses: [one('03', 'Čaj', 150, '02')], next: null };
 
 const SUMMARY = summarySchema.parse(
-  summarize({ rows: [{ date: `${month}-01`, category: 'drinks', amount: 650, count: 3 }], largest: [], first: `${month}-01`, today: todayInSarajevo(), month }),
+  summarize({ rows: [{ date: `${month}-01`, category: 'drinks', amount: 650, count: 3 }], daily: [], largest: [], first: `${month}-01`, today: todayInSarajevo(), month }),
 );
 
 let api: ReturnType<typeof fakeApi>;
