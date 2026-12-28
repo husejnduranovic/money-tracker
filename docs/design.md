@@ -92,7 +92,7 @@ Light falls from the top left. From back to front:
 2. **The coloured area** at the top: strong teal and green light with a clear, round lower edge. It scrolls with the page.
 3. **Quiet cards:** darker than the page and a little sunken into it. For what only adds to the rest: the days on Početna, the largest expenses, the most expensive days, the export.
 4. **Normal cards:** lighter than the page, with a bright edge on top and a soft shadow.
-5. **Important cards:** clearly lighter than the normal ones, higher, with a deep shadow. One or two on a page: the latest expenses on Početna, the months on Troškovi, the explanation on Uštedi, today on Dodaj trošak.
+5. **Important cards:** clearly lighter than the normal ones, higher, with a deep shadow. One or two on a page: the latest expenses on Početna, the months on Troškovi, the three steps on Uštedi, today on Dodaj trošak.
 6. **The main card:** pastel, with a visible lower edge like thick card, and the deepest shadow. It starts on the coloured area and ends below it, so it visibly lies on top. **One on every page.**
 
 Buttons and chips are raised above their card, fields and tracks are sunken into it. Menus and questions lie above everything. When two cards of different importance look the same, change the kind of one of them (`SectionCard kind="important"`, `"normal"` or `"quiet"`).
@@ -187,12 +187,14 @@ Icons are from lucide only.
 
 ## Uštedi
 
-- The main card is green: what the plan saves in a month, how far that is from the goal, and what is spent with and without the plan. It changes at once when a cut is moved.
-- Each possible cut is a `.tile` with minus, a slider and plus (`.slide`). A subscription has only two choices, "Zadrži" and "Bez toga". On a computer they stand in two columns.
-- "Objasni mi plan" stands under the cuts, over the whole width. In the demo there is an example of the text instead, marked "Primjer", with the amounts of the plan on the page.
+- On top the green main card, "Naš savjet": three short texts, what stands out, what to change first, and why. While it is being written, a line says so and the card already has its height. In the demo it says that it is an example.
+- Then three numbered steps, each on its own card: "Koliko želiš uštedjeti mjesečno?" with 50, 100, 150, 200 and an own amount, "Evo kako možeš", and "Koliko je to zajedno". On a computer the third stands beside the others and stays in view.
+- Each suggestion is a `.tile` with one full sentence: now, the change, the result. Minus and plus change exactly the number between them, "6 puta sedmično" or "101,30 KM mjesečno", and minus always means spending less. Under them "Prihvatam" and "Preskoči". A subscription asks "Koristiš li ga?" instead. Once answered, it becomes one line with "Promijeni".
+- Only what was accepted counts in the third step. Four suggestions at first, the rest with one tap.
+- Every amount says its period: danas, sedmično or mjesečno.
 - The facts stand at the end, in rows of equal height. A bill never has an amount there.
 - A fact that says nothing isn't shown: "Vikend i radni dan" needs at least six different days with expenses on each side and a clear difference, and the most expensive days need at least six days.
-- With too little data the main card says what is missing, with two bars, and there is no advice.
+- With too little data the main card says what is missing, with two bars, and there is nothing else.
 
 ## Grupe, Profil and an invite
 
@@ -237,7 +239,7 @@ Every number and every part of a chart can be tapped, and shows exactly which ex
 ## Words
 
 - Short, as you'd explain it to a friend, informal "ti". No advertising words.
-- The app speaks as "mi": "Pročitali smo", "Naš prijedlog", "Objasni mi plan". It never names Claude, another model or a company. The one exception is Privatnost, which says honestly who processes the text. Kako radi may say that artificial intelligence helps to read the sentence. A test in `bs.test.ts` checks this.
+- The app speaks as "mi": "Pročitali smo", "Naš prijedlog", "Naš savjet". It never names Claude, another model or a company. The one exception is Privatnost, which says honestly who processes the text. Kako radi may say that artificial intelligence helps to read the sentence. A test in `bs.test.ts` checks this.
 - Everything that doesn't work yet has the mark "Uskoro" (`Soon`). When a feature is finished, remove the mark and check the sentences beside it.
 - No invented numbers of users, results or partners. Amounts inside the pictures are invented, and they add up.
 - All of it is in `apps/web/src/text/bs.ts`: `site` for the public pages and the demo, `legal` for Privatnost and Uslovi. In `legal`, `[[...]]` is a gap to fill in.

@@ -57,7 +57,7 @@ export function GroupMembers({ group }: { group: SpaceDetails }) {
               <div className="flex flex-wrap gap-2 pl-[min(3.5rem,16%)]">
                 <Button
                   variant="outline"
-                  className="h-auto min-h-control py-1.5 whitespace-normal"
+                  className="h-auto! min-h-control py-1.5 whitespace-normal"
                   aria-label={bs.groups.makeOwnerLabel(person.name)}
                   onClick={() => setQuestion({ action: 'makeOwner', member: person })}
                 >
@@ -65,7 +65,7 @@ export function GroupMembers({ group }: { group: SpaceDetails }) {
                 </Button>
                 <Button
                   variant="outline"
-                  className="h-auto min-h-control py-1.5 whitespace-normal"
+                  className="h-auto! min-h-control py-1.5 whitespace-normal"
                   aria-label={bs.groups.removeLabel(person.name)}
                   onClick={() => setQuestion({ action: 'remove', member: person })}
                 >

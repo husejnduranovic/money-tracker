@@ -57,7 +57,7 @@ export function summaryOf(all: DemoExpense[], space: DemoSpaceId, month = THIS_M
 }
 
 /** What "Uštedi" shows, from the same calculation as in the real app. */
-export const savingsOf = (list: DemoExpense[], goal: number | null): Savings => ({ goal, facts: savingsFacts({ expenses: list, first: firstOf(list), today: TODAY }), advice: null });
+export const savingsOf = (list: DemoExpense[], goal: number | null): Savings => ({ goal, facts: savingsFacts({ expenses: list, first: firstOf(list), today: TODAY }), advice: null, canWrite: false });
 
 /** The numbers of one category, also from the same calculation. */
 export const categoryOf = (list: DemoExpense[], category: Category, month: string): CategoryMonth => ({

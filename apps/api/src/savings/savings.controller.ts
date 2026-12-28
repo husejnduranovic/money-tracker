@@ -1,5 +1,5 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
-import { askAdviceSchema, cutFiltersSchema, idSchema, type Advice, type Details, type Savings } from '@money-tracker/shared';
+import { Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { cutFiltersSchema, idSchema, type Details, type Savings, type WrittenAdvice } from '@money-tracker/shared';
 import type { z } from 'zod';
 import { UserId } from '../auth/session.guard.js';
 import { SavingsService } from './savings.service.js';
@@ -19,13 +19,10 @@ export class SavingsController {
     return this.savings.cut(spaceId, userId, id);
   }
 
+  /** The page sends this when it opens and a week has passed. It takes nothing from the browser, so it has no body. */
   @Post('advice')
   @HttpCode(200)
-  explain(
-    @UserId() userId: string,
-    @Param('id', { schema: idSchema }) spaceId: string,
-    @Body({ schema: askAdviceSchema }) { choices }: z.infer<typeof askAdviceSchema>,
-  ): Promise<Advice> {
-    return this.savings.explain(spaceId, userId, choices);
+  async advice(@UserId() userId: string, @Param('id', { schema: idSchema }) spaceId: string): Promise<WrittenAdvice> {
+    return { advice: await this.savings.write(spaceId, userId) };
   }
 }

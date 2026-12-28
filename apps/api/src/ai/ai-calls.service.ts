@@ -8,10 +8,8 @@ import type { CallReport } from './extract-text.js';
 
 const dailyLimits: Partial<Record<AiFeature, number>> = {
   text: env.AI_DAILY_TEXT_LIMIT,
-  advice: 4, // calls, so two tries with a correction each. After the first explanation that could be shown there is no other that day.
+  advice: 4, // for "Naš savjet". Each space gets one a week at most (see savings.service.ts), so this only stops someone with many groups.
 };
-/** Only one explanation of a savings plan per day. One that is still being written counts too. */
-const ONE_A_DAY: readonly AiFeature[] = ['advice'];
 
 /** Any fixed number. Whoever holds this lock is the only one checking the limits. */
 const LIMITS_LOCK = 20_261_227;
@@ -34,12 +32,8 @@ export class AiCallsService {
     const today = todayInSarajevo();
     const { id } = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${LIMITS_LOCK}::bigint)`;
-      const ofToday = { userId, feature, createdAt: { gte: startOfDayInSarajevo(today) } };
-      const usedToday = await tx.aiCall.count({ where: ofToday });
+      const usedToday = await tx.aiCall.count({ where: { userId, feature, createdAt: { gte: startOfDayInSarajevo(today) } } });
       if (usedToday >= (dailyLimits[feature] ?? 0)) throw new ApiError('ai_daily_limit');
-      if (ONE_A_DAY.includes(feature) && (await tx.aiCall.count({ where: { ...ofToday, result: { in: ['ok', 'started'] } } })) > 0) {
-        throw new ApiError('ai_daily_limit');
-      }
       const { _sum: month } = await tx.aiCall.aggregate({
         where: { createdAt: { gte: startOfDayInSarajevo(`${monthOf(today)}-01`) } },
         _sum: { costMicroUsd: true },

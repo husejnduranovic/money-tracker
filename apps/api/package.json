@@ -14,7 +14,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "eval": "tsx evals/run.ts",
-    "eval:cost": "tsx evals/run.ts --cost"
+    "eval:cost": "tsx evals/run.ts --cost",
+    "advice": "tsx evals/advice.ts",
+    "advice:cost": "tsx evals/advice.ts --cost"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.25.0",

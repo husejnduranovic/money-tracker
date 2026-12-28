@@ -43,7 +43,7 @@ This starts the same app at http://localhost:3000, with a database of its own ca
 
 - Stop `npm run dev` first, because both use the same ports. After switching, log in again.
 - What you change stays until you run `npm run mock:reset`. That deletes only the invented database.
-- "Pretvori u troškove" and "Objasni mi plan" call the real Claude here too, and cost money. The limits count for each database apart, so what you spend here is not part of the monthly limit of your normal one.
+- "Pretvori u troškove" and, once a week, opening Uštedi ("Naš savjet") call the real Claude here too, and cost money. The limits count for each database apart, so what you spend here is not part of the monthly limit of your normal one.
 - It can't reach your normal database or one on the internet: the address is written into the script, and the API refuses any other.
 
 ## Writing expenses as a sentence
@@ -60,7 +60,7 @@ These lines in `.env` are optional:
 |---|---|---|
 | `AI_TEXT_MODEL` | `claude-haiku-5-5` | The model. Its price must be in `apps/api/src/ai/models.ts` |
 | `AI_TEXT_EFFORT` | `low` | How much the model thinks: `low`, `medium` or `high` |
-| `AI_ADVICE_MODEL` | `claude-haiku-5-5` | The model behind "Objasni mi plan". At most one explanation per user per day |
+| `AI_ADVICE_MODEL` | `claude-sonnet-5-6` | The model behind "Naš savjet" on Uštedi. At most one text a week for each space |
 | `AI_MAX_TEXT_LENGTH` | `1000` | The longest text, in characters |
 | `AI_DAILY_TEXT_LIMIT` | `50` | Calls per user per day |
 | `AI_MONTHLY_LIMIT_USD` | `5` | Whole dollars per month for the whole app. After that AI is off until the next month |

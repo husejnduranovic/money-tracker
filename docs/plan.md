@@ -75,6 +75,7 @@ Money Tracker is a web app for tracking spending, made for people in Bosnia and 
 25. **Savings plan.** The user picks a goal, such as 150 KM a month. The app doesn't know the user's income, so "saving" means spending less than they usually do.
     - Code calculates the usual spending, a list of possible cuts with an amount for each, and their sum.
     - Changed on 27 December 2026: code also makes the first plan, and the user adjusts every cut. Claude only explains the finished plan, when the user asks for it, at most once a day. It may write amounts, but code checks every number. After a wrong one Claude may correct itself once; if that fails too, the plan is shown without the text.
+    - Changed again on 28 December 2026: the page is three steps, and nothing counts until the user accepts it. "Objasni mi plan" is replaced by "Naš savjet" on top, written by Claude Sonnet from the calculated numbers when somebody opens the page, at most once a week for each space. The same check of every number, the same monthly limit. Without AI our code writes the text.
     - Medicine and health, rent and bills are never on the list. At most the plan says that a bill is worth checking, without an amount. Words can't cover every name, so an expense that comes every month is suggested only when it is a known subscription or something for fun.
     - With too little data, or a goal higher than the possible cuts, the app says so and shows what is possible.
     - It needs at least 30 days and 20 expenses. "A month" is the last 30 days, compared with the average of up to five 30-day blocks before it. A block in which nothing at all was written down is left out.
@@ -385,7 +386,7 @@ A CSV export is offered before an account is deleted.
 
 **AI and email**
 - Phase 3: `POST /extract/text`
-- Phase 4: `POST /spaces/:id/advice` ("Objasni mi plan")
+- Phase 4: `POST /spaces/:id/advice` ("Naš savjet", at most once a week for each space)
 - Phase 5: `POST /extract/voice` (returns text, which then goes to `/extract/text`)
 - Phase 6: `POST /extract/receipt`
 - Phase 7: `POST /me/inbox-address`, `POST /webhooks/email`, `GET /inbox`, `GET /inbox/:id`, `POST /inbox/:id/confirm`, `DELETE /inbox/:id`

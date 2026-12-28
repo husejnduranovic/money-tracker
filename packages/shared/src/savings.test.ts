@@ -4,7 +4,7 @@ import type { Category } from './expenses.js';
 import { MOCK_GOALS, mockExpenses } from './mock/index.js';
 import { eurCentsToFeninga } from './money.js';
 import { nameKey } from './names.js';
-import { applyChoices, planFor, savingOf, savingsFacts, savingsFactsSchema, type ReadySavings, type SavingsExpense } from './savings.js';
+import { applyChoices, firstSuggestions, planFor, savingOf, savingsFacts, savingsFactsSchema, type ReadySavings, type SavingsExpense } from './savings.js';
 
 const TODAY = '2026-12-27';
 const one = (date: string, item: string, amount: number, category: Category = 'other'): SavingsExpense => ({ date, item, amount, category });
@@ -233,4 +233,26 @@ it('ignores choices that are not in the list, and cuts them at the most that is 
   const { cuts: planned, total } = applyChoices(cuts, [{ id: 'kirija', less: 5 }, { id: cuts[0]!.id, less: 1000 }]);
   expect(planned).toMatchObject([{ less: cuts[0]!.max, saving: 3000 }]);
   expect(total).toBe(3000);
+});
+
+describe('the first suggestions on the page', () => {
+  const { cuts } = ready([...quiet, ...every(2, 15, 'kafa', 200, 'drinks'), ...every(2, 15, 'burek', 400, 'food'), one('2026-12-20', 'netflix', 1954, 'entertainment')]);
+
+  it('start with what the goal needs, and only as far as needed, then come the others with our usual suggestion', () => {
+    const needed = new Map(planFor(cuts, 1000).map(({ id, less }) => [id, less]));
+    const list = firstSuggestions(cuts, 1000);
+    expect(list.map(({ cut }) => cut.name).toSorted()).toEqual(['Burek', 'Kafa', 'Netflix']);
+    for (const { cut, less } of list) expect(less).toBe(needed.get(cut.id) || cut.suggested);
+    const isNeeded = list.map(({ cut }) => needed.get(cut.id)! > 0);
+    expect(isNeeded).toEqual([true, false, false]);
+    expect(list[1]!.saving).toBeGreaterThanOrEqual(list[2]!.saving);
+  });
+
+  it('are our usual suggestions without a goal, and each saves something', () => {
+    const list = firstSuggestions(cuts, null);
+    for (const { cut, less } of list) expect(less).toBe(cut.suggested);
+    expect(list.map(({ saving }) => saving)).toEqual(list.map(({ saving }) => saving).toSorted((a, b) => b - a));
+    expect(list.every(({ saving }) => saving > 0)).toBe(true);
+    expect(firstSuggestions([], 5000)).toEqual([]);
+  });
 });

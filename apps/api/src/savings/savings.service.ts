@@ -3,19 +3,20 @@ import { APIError } from '@anthropic-ai/sdk';
 import {
   addDays,
   adviceSchema,
-  applyChoices,
+  countDays,
   DAYS_BACK,
   detailsOf,
   expensesOfCut,
+  firstSuggestions,
   savingsFacts,
   todayInSarajevo,
   type Advice,
-  type Choice,
   type Details,
+  type PlannedCut,
   type Savings,
   type SavingsFacts,
 } from '@money-tracker/shared';
-import { explainPlan, factsHash } from '../ai/advice.js';
+import { adviceHash, writeAdvice } from '../ai/advice.js';
 import { AiCallsService } from '../ai/ai-calls.service.js';
 import { ANTHROPIC, type AnthropicClient } from '../ai/anthropic.js';
 import { ExtractionFailed } from '../ai/extract-text.js';
@@ -26,6 +27,13 @@ import { toExpense, withAuthor } from '../expenses/expenses.service.js';
 import { ApiError } from '../http/api-error.js';
 import { describeSafely } from '../http/error.filter.js';
 import { lockAsMember, requireMember } from '../spaces/space-access.js';
+
+/** Stands in place of the hash while the advice is being written, and stays there when that failed. */
+const UNWRITTEN = '';
+const DAYS_BETWEEN = 7;
+/** The next advice comes on the same day of the next week. After a failed try, the next day. */
+const isDueAfter = ({ createdAt, factsHash }: { createdAt: Date; factsHash: string }) =>
+  countDays(todayInSarajevo(createdAt), todayInSarajevo()) > (factsHash === UNWRITTEN ? 1 : DAYS_BETWEEN);
 
 const lastDays = (spaceId: string, today: string) => ({ spaceId, date: { gt: toDbDate(addDays(today, -DAYS_BACK)), lte: toDbDate(today) } });
 
@@ -39,11 +47,13 @@ export class SavingsService {
     private readonly calls: AiCallsService,
   ) {}
 
-  /** The goal, everything we counted, and the last explanation if it still fits. No AI is involved. */
+  /** The goal, everything we counted, and the last advice if it still fits. No AI is involved. */
   async get(spaceId: string, userId: string): Promise<Savings> {
     const { savingsGoal: goal } = await requireMember(this.prisma, spaceId, userId);
     const facts = await this.facts(spaceId);
-    return { goal, facts, advice: await this.savedAdvice(spaceId, factsHash(facts, goal)) };
+    const suggestions = facts.status === 'ready' ? firstSuggestions(facts.cuts, goal) : [];
+    const { advice, isDue } = await this.savedAdvice(spaceId, goal, suggestions);
+    return { goal, facts, advice, canWrite: isDue && this.client !== null && suggestions.length > 0 };
   }
 
   /** Exactly the expenses that one suggested cut was counted from. */
@@ -60,35 +70,23 @@ export class SavingsService {
   }
 
   /**
-   * Asks Claude to put the plan into words. The browser sends only how far to go with each cut. The amounts are
-   * counted here again from the database, so nobody can have other numbers explained.
+   * Asks Claude for "Naš savjet", at most once a week for a space, however many members open the page. Everything is
+   * counted here from the database, and nothing comes from the browser, so nobody can have other numbers explained.
    */
-  async explain(spaceId: string, userId: string, choices: Choice[]): Promise<Advice> {
+  async write(spaceId: string, userId: string): Promise<Advice | null> {
     const { savingsGoal: goal } = await requireMember(this.prisma, spaceId, userId);
     const facts = await this.facts(spaceId);
-    if (goal === null || facts.status !== 'ready') throw new ApiError('invalid_input');
-    const plan = applyChoices(facts.cuts, choices);
-    const cuts = plan.cuts.filter(({ saving }) => saving > 0);
-    if (cuts.length === 0) throw new ApiError('invalid_input');
+    const suggestions = facts.status === 'ready' ? firstSuggestions(facts.cuts, goal) : [];
+    const { advice, isDue } = await this.savedAdvice(spaceId, goal, suggestions);
+    if (!isDue || !this.client || suggestions.length === 0) return advice;
+    const claimedAt = await this.claim(spaceId, userId);
+    if (!claimedAt) return null; // someone else opened the page at the same moment
 
-    const chosen = cuts.map(({ cut, less }) => ({ id: cut.id, less }));
-    const hash = factsHash(facts, goal);
-    const saved = await this.savedAdvice(spaceId, hash);
-    if (saved && JSON.stringify(saved.choices) === JSON.stringify(chosen)) return saved; // already explained, so it costs nothing
-
-    if (!this.client) throw new ApiError('ai_unavailable');
     const model = env.AI_ADVICE_MODEL;
-    let advice: Advice;
+    let written: Advice;
     try {
-      const words = await explainPlan({
-        client: this.client,
-        model,
-        cuts,
-        total: plan.total,
-        goal,
-        startCall: (maxCost) => this.calls.start(userId, 'advice', model, maxCost),
-      });
-      advice = { ...words, goal, choices: chosen };
+      const words = await writeAdvice({ client: this.client, model, suggestions, goal, startCall: (maxCost) => this.calls.start(userId, 'advice', model, maxCost) });
+      written = { ...words, writtenOn: todayInSarajevo(claimedAt) };
     } catch (error) {
       if (!(error instanceof ExtractionFailed)) throw error;
       if (error.cause) {
@@ -99,12 +97,29 @@ export class SavingsService {
       throw new ApiError('ai_failed');
     }
 
-    await this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async (tx) => {
       await lockAsMember(tx, spaceId, userId); // they could have left the group while Claude was writing
-      const data = { factsHash: hash, tips: advice, createdAt: new Date() };
-      await tx.advice.upsert({ where: { spaceId }, create: { spaceId, ...data }, update: data });
+      // Only over our own claim. It is gone when someone deleted their expenses in the meantime, and then these words
+      // could speak about them.
+      const { count } = await tx.advice.updateMany({
+        where: { spaceId, factsHash: UNWRITTEN, createdAt: claimedAt },
+        data: { factsHash: adviceHash(goal, suggestions, [written.noticed.id, written.start.id]), tips: written },
+      });
+      return count === 1 ? written : null;
     });
-    return advice;
+  }
+
+  /** Writes down that the advice of this week is being written. Null when it already is, or when it isn't time yet. */
+  private claim(spaceId: string, userId: string): Promise<Date | null> {
+    const data = { factsHash: UNWRITTEN, tips: {}, createdAt: new Date() };
+    return this.prisma.$transaction(async (tx) => {
+      await lockAsMember(tx, spaceId, userId);
+      const last = await tx.advice.findUnique({ where: { spaceId } });
+      if (last && !isDueAfter(last)) return null;
+      // Of two requests at the same moment only one changes a row: the other finds it already there, or already changed.
+      const { count } = last ? await tx.advice.updateMany({ where: { spaceId, createdAt: last.createdAt }, data }) : await tx.advice.createMany({ data: { spaceId, ...data }, skipDuplicates: true });
+      return count === 1 ? data.createdAt : null;
+    });
   }
 
   /** Call these only after the membership check. */
@@ -126,9 +141,12 @@ export class SavingsService {
     return _min.date && fromDbDate(_min.date);
   }
 
-  private async savedAdvice(spaceId: string, hash: string): Promise<Advice | null> {
+  /** The last advice, if it doesn't contradict what the page shows now, and if it is time for a new one. */
+  private async savedAdvice(spaceId: string, goal: number | null, suggestions: readonly PlannedCut[]): Promise<{ advice: Advice | null; isDue: boolean }> {
     const saved = await this.prisma.advice.findUnique({ where: { spaceId } });
-    if (saved?.factsHash !== hash) return null;
-    return adviceSchema.safeParse(saved.tips).data ?? null;
+    if (!saved || isDueAfter(saved)) return { advice: null, isDue: true };
+    const { data: advice } = adviceSchema.safeParse(saved.tips);
+    const fits = advice && saved.factsHash === adviceHash(goal, suggestions, [advice.noticed.id, advice.start.id]);
+    return { advice: fits ? advice : null, isDue: false };
   }
 }

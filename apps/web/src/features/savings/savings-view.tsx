@@ -1,148 +1,181 @@
 'use client';
 
-import { applyChoices, ENOUGH_DAYS, ENOUGH_EXPENSES, formatDate, formatKm, type ReadySavings, type Savings } from '@money-tracker/shared';
+import { ENOUGH_DAYS, ENOUGH_EXPENSES, firstSuggestions, formatDate, formatKm, type ReadySavings, type Savings } from '@money-tracker/shared';
 import { Check, Pencil } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { CountingAmount } from '@/components/app/counting-amount';
-import { SectionCard } from '@/components/app/section-card';
 import { ErrorMessage } from '@/components/message';
 import { Button } from '@/components/ui/button';
-import { Figure } from '@/features/expenses/month-parts';
-import { ListDetails, WordsDetails } from '@/features/details/contents';
-import { DetailsSlot, Opens, OpensMark } from '@/features/details/details';
 import { useAction } from '@/lib/use-action';
 import { cn } from '@/lib/utils';
-import { bs, cutName } from '@/text/bs';
-import { CutRow } from './cut-row';
+import { bs, shortKm, unbroken } from '@/text/bs';
 import { GoalDialog } from './goal-dialog';
+import { ownAdvice } from './own-advice';
 import { SavingsFactCards } from './savings-facts';
-import { usePlan, type Plan } from './use-plan';
+import { SuggestionRow } from './suggestion-row';
+import { useChoices, type Choices } from './use-choices';
 
 const text = bs.savings;
 const GOALS = [5000, 10_000, 15_000, 20_000];
+/** More than this at once is a list to work through, not advice. The rest comes with one tap. */
+const SHOWN = 4;
 
 /**
- * Uštedi, in the real app and in the demo: the goal, the cuts that can lead to it, and the facts behind them. Give it
- * a key with the space and the goal, so that changes to one plan never show up in another.
+ * Uštedi, in the real app and in the demo: one piece of advice, then three steps from top to bottom: the goal, what to
+ * do, and what it adds up to. Give it a key with the space, so that choices from one never show up in another.
  */
-export function SavingsView({ savings, spaceName, today, onGoal, explain }: { savings: Savings; spaceName: string; today: string; /** Only for the owner of the space. */ onGoal?: (goal: number | null) => Promise<void>; /** The part with "Objasni mi plan". */ explain: (plan: Plan) => ReactNode }) {
+export function SavingsView({ savings, spaceName, today, storageKey, isWriting = false, isExample = false, onGoal }: { savings: Savings; spaceName: string; today: string; /** Where this browser keeps the choices. Null in the demo. */ storageKey: string | null; /** "Naš savjet" is being written. */ isWriting?: boolean; isExample?: boolean; /** Only for the owner of the space. */ onGoal?: (goal: number | null) => Promise<void> }) {
   const { goal, facts } = savings;
-  const plan = usePlan(savings);
+  const choices = useChoices(savings, storageKey);
   if (facts.status === 'not_enough') return <NotEnough days={facts.days} expenses={facts.expenses} goal={goal} spaceName={spaceName} onGoal={onGoal} />;
   return (
     <div className="flex flex-col gap-5 pt-3 lg:gap-6">
-      <GoalCard goal={goal} plan={plan} facts={facts} spaceName={spaceName} onGoal={onGoal} />
-      <DetailsSlot className="layer-high rounded-[1.75rem] p-5 sm:p-6">{(id) => planDetails(id, plan, facts)}</DetailsSlot>
-      <div className="flex flex-col gap-6 lg:gap-8">
-        <div className="@container/cuts min-w-0">
-          {facts.cuts.length === 0 ? (
-            <p className="layer rounded-[1.5rem] px-5 py-10 text-center text-pretty text-muted-foreground">{text.noCuts}</p>
-          ) : (
-            <section aria-labelledby="cuts">
-              <div className="flex flex-wrap items-end justify-between gap-x-4 px-1 pb-3">
-                <div className="min-w-0 flex-[1_1_16rem]">
-                  <h2 id="cuts" className="text-[1.25rem] leading-7 font-semibold tracking-[-0.01em]">
-                    {text.cuts}
-                  </h2>
-                  <p className="pt-0.5 text-[0.9375rem] leading-6 text-pretty text-muted-foreground">{text.cutsText}</p>
-                </div>
-                {plan.isChanged && (
-                  <Button variant="outline" className="rounded-full" onClick={plan.reset}>
-                    {text.reset}
-                  </Button>
-                )}
-              </div>
-              {/* Two beside each other where there is room, so that the list doesn't get long beside an empty place. */}
-              <ul className="grid grid-cols-1 gap-3 @3xl/cuts:grid-cols-2 @3xl/cuts:gap-4">
-                {plan.cuts.map((planned) => (
-                  <CutRow key={planned.cut.id} planned={planned} onChange={(less) => plan.change(planned.cut.id, less)} />
-                ))}
-              </ul>
-            </section>
-          )}
+      <AdviceCard savings={savings} facts={facts} isWriting={isWriting} isExample={isExample} />
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-6">
+        <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
+          <GoalStep goal={goal} possible={facts.possible} spaceName={spaceName} onGoal={onGoal} />
+          <HowStep choices={choices} isKept={storageKey !== null} />
         </div>
-        {goal !== null && facts.cuts.length > 0 && <div className="min-w-0">{explain(plan)}</div>}
-        <SavingsFactCards facts={facts} today={today} />
+        {facts.cuts.length > 0 && <ResultStep goal={goal} choices={choices} canSetGoal={onGoal !== undefined} />}
       </div>
+      <SavingsFactCards facts={facts} today={today} />
     </div>
   );
 }
 
-/** What the numbers on the main card are made of. */
-function planDetails(id: string, plan: Plan, facts: ReadySavings): ReactNode {
-  const rows = (list: Plan['cuts']) => list.filter(({ saving }) => saving > 0).map(({ cut, saving }) => ({ label: cutName(cut), amount: saving }));
-  if (id === 'plan') return <WordsDetails title={text.plan} amount={plan.total} words={[bs.details.plan]} rows={rows(plan.cuts)} />;
-  if (id === 'prijedlozi') return <WordsDetails title={text.possible} amount={facts.possible} words={[bs.details.possible]} rows={rows(applyChoices(facts.cuts, facts.cuts.map((cut) => ({ id: cut.id, less: cut.suggested }))).cuts)} />;
-  if (id === 'uz-plan') return <WordsDetails title={text.after} amount={facts.total - plan.total} words={[bs.details.after(formatKm(facts.total), formatKm(plan.total), formatKm(facts.total - plan.total))]} />;
-  if (id === '30-dana') return <ListDetails title={text.spent} detail={`${formatDate(facts.from)} – ${formatDate(facts.until)}`} parts={[{ label: '', query: { from: facts.from, until: facts.until } }]} />;
-  return null;
+/** "Naš savjet": what stands out, what to change first, and why. Written for this week, or made by our own code. */
+function AdviceCard({ savings: { advice, goal }, facts, isWriting, isExample }: { savings: Savings; facts: ReadySavings; isWriting: boolean; isExample: boolean }) {
+  const own = ownAdvice(firstSuggestions(facts.cuts, goal), goal);
+  const words = advice ? { noticed: advice.noticed.text, start: advice.start.text, why: advice.why } : own;
+  return (
+    <section aria-labelledby="savjet" aria-busy={isWriting} className="main-card pastel bg-pastel-green p-5 sm:p-7">
+      <div className="@container">
+      <h2 id="savjet" className="text-[0.9375rem] leading-5 font-semibold text-muted-foreground">
+        {text.advice.title}
+      </h2>
+      {isWriting ? (
+        <div className="min-h-44 pt-3">
+          <p role="status" className="text-[1.0625rem] leading-7">{text.advice.writing}</p>
+          {['w-full', 'w-11/12', 'w-2/3'].map((width) => (
+            <span key={width} className={cn('pulse mt-3 block h-5 max-w-[60ch] rounded-lg bg-muted', width)} />
+          ))}
+        </div>
+      ) : words ? (
+        <div className={cn('max-w-[64ch] pt-2', advice && 'fade-in')}>
+          <p className="text-[min(1.25rem,19cqi)] leading-[1.55] font-semibold tracking-[-0.01em] text-pretty wrap-anywhere sm:text-[1.375rem]">{unbroken(words.noticed)}</p>
+          <p className="pt-2.5 text-[1.0625rem] leading-7 text-pretty wrap-anywhere">{unbroken(words.start)}</p>
+          <p className="pt-1.5 text-[1.0625rem] leading-7 text-pretty wrap-anywhere">{unbroken(words.why)}</p>
+        </div>
+      ) : (
+        <p className="max-w-[52ch] pt-2 text-[1.125rem] leading-7 font-medium text-pretty">{text.advice.nothing}</p>
+      )}
+      {!isWriting && <p className="pt-4 text-[0.875rem] leading-5 text-pretty text-muted-foreground">{isExample ? text.advice.demo : advice ? text.advice.writtenOn(formatDate(advice.writtenOn)) : text.advice.own}</p>}
+      </div>
+    </section>
+  );
 }
 
-function GoalCard({ goal, plan, facts, spaceName, onGoal }: { goal: number | null; plan: Plan; facts: ReadySavings; spaceName: string; onGoal?: (goal: number | null) => Promise<void> }) {
+/** A step with its number, so that it is clear where to begin and what comes next. */
+function Step({ number, title, note, className, children }: { number: number; title: string; note?: string; className?: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={`korak-${number}`} className={cn('layer-high @container min-w-0 rounded-[1.75rem] p-5 sm:p-6', className)}>
+      <div className="flex items-start gap-3 @max-[13rem]:flex-col">
+        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-[1rem] font-bold text-primary-foreground">
+          {number}
+        </span>
+        <div className="min-w-0 pt-0.5">
+          <h2 id={`korak-${number}`} className="text-[min(1.1875rem,19cqi)] leading-[1.45] font-semibold tracking-[-0.01em] text-balance wrap-anywhere xl:text-[1.25rem]">
+            {title}
+          </h2>
+          {note && <p className="pt-0.5 text-[0.9375rem] leading-6 text-pretty text-muted-foreground">{note}</p>}
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function GoalStep({ goal, possible, spaceName, onGoal }: { goal: number | null; possible: number; spaceName: string; onGoal?: (goal: number | null) => Promise<void> }) {
   const [isOpen, setOpen] = useState(false);
   const { busy, error, run } = useAction();
-  const isReached = goal !== null && plan.total >= goal;
+  const isOwnAmount = goal !== null && !GOALS.includes(goal);
+  const chip = (isOn: boolean) => cn('min-w-0 rounded-full px-[min(1.25rem,8cqi)] text-[1.0625rem] font-semibold', isOn && 'outline-2 outline-offset-2 outline-mint');
   return (
-    <section aria-label={text.plan} className="main-card pastel @container bg-pastel-green p-5 sm:p-7">
-      {goal === null ? (
-        <>
-          <h2 className="text-[1.5rem] leading-8 font-bold tracking-[-0.02em] text-balance">{onGoal ? text.question : text.noGoal}</h2>
-          <p className="max-w-[46ch] pt-1.5 text-[1.0625rem] leading-7 text-pretty text-muted-foreground">{onGoal ? text.questionText : text.noGoalText}</p>
-          {onGoal && (
-            <div className="flex flex-wrap gap-2.5 pt-5">
-              {GOALS.map((amount) => (
-                <Button key={amount} variant="outline" className="rounded-full px-5 text-[1.0625rem] font-semibold" disabled={busy} onClick={() => void run(() => onGoal(amount))}>
-                  {formatKm(amount).replace(',00', '')}
-                </Button>
-              ))}
-              <Button variant="outline" className="rounded-full px-5" disabled={busy} onClick={() => setOpen(true)}>
-                {text.otherGoal}
-              </Button>
+    <Step number={1} title={text.goalStep} note={onGoal ? text.goalNote : goal === null ? text.noGroupGoal : text.groupGoal(shortKm(goal))}>
+      {onGoal && (
+        <div role="group" aria-labelledby="korak-1" className="flex flex-wrap gap-2.5 pt-4">
+          {GOALS.map((amount) => (
+            <Button key={amount} variant={goal === amount ? 'default' : 'outline'} className={chip(goal === amount)} aria-pressed={goal === amount} disabled={busy} onClick={() => goal !== amount && void run(() => onGoal(amount))}>
+              {shortKm(amount)}
+            </Button>
+          ))}
+          <Button variant={isOwnAmount ? 'default' : 'outline'} className={chip(isOwnAmount)} aria-pressed={isOwnAmount} aria-label={isOwnAmount ? `${text.otherGoal}: ${shortKm(goal)}` : undefined} disabled={busy} onClick={() => setOpen(true)}>
+            {isOwnAmount ? shortKm(goal) : text.otherGoal} {isOwnAmount && <Pencil aria-hidden />}
+          </Button>
+        </div>
+      )}
+      <ErrorMessage error={error} />
+      {goal !== null && possible > 0 && possible < goal && <p className="pt-3 text-[1rem] leading-6 text-pretty">{text.tooHigh(shortKm(possible))}</p>}
+      {isOpen && onGoal && <GoalDialog goal={goal} spaceName={spaceName} onClose={() => setOpen(false)} onSave={onGoal} />}
+    </Step>
+  );
+}
+
+function HowStep({ choices: { suggestions, change, decide }, isKept }: { choices: Choices; isKept: boolean }) {
+  const [isAll, setAll] = useState(false);
+  // What was already accepted is never hidden, because it counts in the sum.
+  const shown = isAll ? suggestions : suggestions.filter(({ answer }, index) => index < SHOWN || answer === 'yes');
+  const hidden = suggestions.length - shown.length;
+  return (
+    <Step number={2} title={text.howStep} note={suggestions.length === 0 ? text.noCuts : text.howNote}>
+      {suggestions.length > 0 && (
+        <ul className="flex flex-col gap-3 pt-4 @max-[14rem]:-mx-4">
+          {shown.map((suggestion) => (
+            <SuggestionRow key={suggestion.cut.id} suggestion={suggestion} onChange={(less) => change(suggestion.cut.id, less)} onAnswer={(answer) => decide(suggestion, answer)} />
+          ))}
+        </ul>
+      )}
+      {hidden > 0 && (
+        <Button variant="outline" className="mt-4 h-auto! min-h-control w-full rounded-[1.375rem] py-2 whitespace-normal" onClick={() => setAll(true)}>
+          {text.more(hidden)}
+        </Button>
+      )}
+      {isKept && suggestions.length > 0 && <p className="pt-4 text-[0.875rem] leading-5 text-pretty text-muted-foreground">{text.keptHere}</p>}
+    </Step>
+  );
+}
+
+/** What everything accepted adds up to. On a computer it stays in view beside the suggestions. */
+function ResultStep({ goal, choices: { total, accepted }, canSetGoal }: { goal: number | null; choices: Choices; canSetGoal: boolean }) {
+  const isReached = goal !== null && total >= goal;
+  return (
+    <Step number={3} title={text.resultStep} className="lg:sticky lg:top-[4.75rem]">
+      <div aria-live="polite" className="pt-4">
+        {accepted === 0 ? (
+          <p className="text-[1.0625rem] leading-7 text-pretty">{text.resultEmpty}</p>
+        ) : (
+          <>
+            <p className="text-[1.0625rem] leading-6">{text.result}</p>
+            <div className="@container pt-1.5">
+              <CountingAmount amount={total} fit={52} className="leading-none" />
             </div>
-          )}
-          <ErrorMessage error={error} />
-        </>
-      ) : (
-        <div className="grid gap-x-10 gap-y-5 @2xl:grid-cols-[1.4fr_1fr] @2xl:items-center">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-              <p className="pt-2 text-[0.9375rem] leading-5 text-muted-foreground">{text.plan}</p>
-              {onGoal && (
-                <Button variant="outline" className="-mt-1 rounded-full" onClick={() => setOpen(true)}>
-                  <Pencil aria-hidden /> {text.change}
-                </Button>
-              )}
-            </div>
-            <div className="can-open @container -mx-3 rounded-2xl px-3 py-2">
-              <div aria-live="polite">
-                <div className="flex items-center gap-2">
-                  <CountingAmount amount={plan.total} fit={64} className="min-w-0 leading-none xl:[--big:5rem]" />
-                  <OpensMark className="size-6" />
-                </div>
-                <p className="pt-2 text-[1.0625rem] leading-6 text-muted-foreground">{text.ofGoal(formatKm(goal))}</p>
-              </div>
-              <Opens id="plan" label={`${text.plan}: ${formatKm(plan.total)}`} />
-            </div>
+            <p className="pt-1.5 text-[1.0625rem] leading-6">{text.perMonth}</p>
+          </>
+        )}
+        {goal !== null && (
+          <>
             <div aria-hidden className="mt-4 h-4 rounded-full bg-(--track) sunken">
-              {plan.total > 0 && <div className="cord h-full min-w-4 rounded-full transition-[width] duration-300 [--cord:var(--fill)]" style={{ width: `${Math.min(100, (plan.total * 100) / goal)}%` }} />}
+              {total > 0 && <div className="cord h-full min-w-4 rounded-full transition-[width] duration-300 [--cord:var(--fill)]" style={{ width: `${Math.min(100, (total * 100) / goal)}%` }} />}
             </div>
             <p className="flex items-start gap-2 pt-3 text-[1.0625rem] leading-6 font-semibold text-pretty">
               {isReached && <Check className="mt-0.5 size-5 shrink-0" strokeWidth={3} aria-hidden />}
-              {isReached ? text.reached : text.missing(formatKm(goal - plan.total))}
+              {isReached ? text.reached(shortKm(goal)) : text.missing(shortKm(goal - total))}
             </p>
-            {facts.possible < goal && <p className="pt-1 text-[1rem] leading-6 text-pretty">{text.tooHigh(formatKm(facts.possible))}</p>}
-          </div>
-          <dl className="pairs gap-2.5">
-            <Figure label={text.spent} opens={{ id: '30-dana', value: formatKm(facts.total) }}>{formatKm(facts.total)}</Figure>
-            <Figure label={text.after} opens={{ id: 'uz-plan', value: formatKm(facts.total - plan.total) }}>{formatKm(facts.total - plan.total)}</Figure>
-            <Figure label={text.possible} opens={{ id: 'prijedlozi', value: formatKm(facts.possible) }} className="col-span-full">
-              {formatKm(facts.possible)}
-            </Figure>
-          </dl>
-        </div>
-      )}
-      {isOpen && onGoal && <GoalDialog goal={goal} spaceName={spaceName} onClose={() => setOpen(false)} onSave={onGoal} />}
-    </section>
+          </>
+        )}
+        {goal === null && canSetGoal && <p className="pt-3 text-[0.9375rem] leading-6 text-pretty text-muted-foreground">{text.noGoalYet}</p>}
+      </div>
+    </Step>
   );
 }
 
@@ -179,31 +212,5 @@ function NotEnough({ days, expenses, goal, spaceName, onGoal }: { days: number; 
       )}
       {isOpen && onGoal && <GoalDialog goal={goal} spaceName={spaceName} onClose={() => setOpen(false)} onSave={onGoal} />}
     </section>
-  );
-}
-
-/** The plan in words, next to the names of the cuts they belong to. "isExample": written by the demo, not for this person. */
-export function AdviceCard({ advice, plan, isExample = false }: { advice: Pick<NonNullable<Savings['advice']>, 'intro' | 'steps' | 'closing'>; plan: Plan; isExample?: boolean }) {
-  return (
-    <SectionCard kind="important" title={text.explained} badge={isExample ? text.example.label : undefined} className={isExample ? undefined : 'fade-in'}>
-      <p className="max-w-[68ch] text-[1.0625rem] leading-7 text-pretty">{advice.intro}</p>
-      <ol className={cn('grid gap-x-8 gap-y-4', advice.steps.length % 3 === 0 ? '@3xl:grid-cols-3' : advice.steps.length > 1 && '@3xl:grid-cols-2')}>
-        {advice.steps.map(({ id, text: words }) => {
-          const cut = plan.cuts.find((one) => one.cut.id === id)?.cut;
-          return (
-            <li key={id} className="border-l-2 border-mint/60 pl-4">
-              {cut && <p className="font-semibold wrap-anywhere">{cutName(cut)}</p>}
-              <p className="leading-7 text-pretty text-foreground/90 wrap-anywhere">{words}</p>
-            </li>
-          );
-        })}
-      </ol>
-      {advice.closing && <p className="max-w-[68ch] text-[1.0625rem] leading-7 text-pretty">{advice.closing}</p>}
-      {!isExample && (
-        <p className="flex items-start gap-2 text-[0.875rem] leading-5 text-muted-foreground">
-          <Check className="mt-0.5 size-4 shrink-0" aria-hidden /> {text.checked}
-        </p>
-      )}
-    </SectionCard>
   );
 }

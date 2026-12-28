@@ -49,8 +49,10 @@ export const cutSchema = z.object({
 export type Cut = z.infer<typeof cutSchema>;
 
 /** How far down someone wants to go: times a week, steps of 10 KM, or 1 for cancelling a subscription. */
-export const choiceSchema = z.strictObject({ id: z.string().min(1).max(200), less: z.int().min(0).max(1_000_000) });
-export type Choice = z.infer<typeof choiceSchema>;
+export interface Choice {
+  id: string;
+  less: number;
+}
 
 const readySchema = z.object({
   status: z.literal('ready'),
@@ -73,21 +75,30 @@ export const savingsFactsSchema = z.discriminatedUnion('status', [z.object({ sta
 export type SavingsFacts = z.infer<typeof savingsFactsSchema>;
 export type ReadySavings = z.infer<typeof readySchema>;
 
-/** The explanation by the AI. It stands only next to the plan that it was written for. */
+/**
+ * "Naš savjet", as the AI wrote it: what stands out, what to change first, and why. It is written at most once a week,
+ * so it says on which day. "less" is how far the first change goes, so that the suggestion below starts the same.
+ */
 export const adviceSchema = z.object({
-  intro: z.string(),
-  steps: z.array(z.object({ id: z.string(), text: z.string() })),
-  closing: z.string(),
-  goal: z.int(),
-  choices: z.array(choiceSchema),
+  noticed: z.object({ id: z.string(), text: z.string() }),
+  start: z.object({ id: z.string(), less: z.int().positive(), text: z.string() }),
+  why: z.string(),
+  writtenOn: calendarDateSchema,
 });
 export type Advice = z.infer<typeof adviceSchema>;
 
-export const savingsSchema = z.object({ goal: z.int().nullable(), facts: savingsFactsSchema, advice: adviceSchema.nullable() });
+export const savingsSchema = z.object({
+  goal: z.int().nullable(),
+  facts: savingsFactsSchema,
+  advice: adviceSchema.nullable(),
+  /** True when a week has passed, so that opening the page may ask for a new one. */
+  canWrite: z.boolean(),
+});
 export type Savings = z.infer<typeof savingsSchema>;
 
-/** "strictObject" refuses anything else, so nobody can send amounts of their own. */
-export const askAdviceSchema = z.strictObject({ choices: z.array(choiceSchema).max(100) });
+/** Empty when there is nothing new to write. The page then shows the advice made by our own code. */
+export const writtenAdviceSchema = z.object({ advice: adviceSchema.nullable() });
+export type WrittenAdvice = z.infer<typeof writtenAdviceSchema>;
 
 /**
  * Never on the list, in any category: a home, loans, bills, health, children and what the law asks for. A list of words
@@ -365,4 +376,15 @@ export function applyChoices(cuts: readonly Cut[], choices: readonly Choice[]): 
     return { cut, less, saving: savingOf(cut, less) };
   });
   return { cuts: planned, total: planned.reduce((total, { saving }) => total + saving, 0) };
+}
+
+/**
+ * How far every suggestion goes at first. What the goal needs stands first and goes only as far as needed. The rest
+ * follows with our usual suggestion, for someone who skips one of the first. In both parts the largest saving is on
+ * top. The page and the AI both start from here.
+ */
+export function firstSuggestions(cuts: readonly Cut[], goal: number | null): PlannedCut[] {
+  const needed = new Map(planFor(cuts, goal).map(({ id, less }) => [id, less]));
+  const planned = applyChoices(cuts, cuts.map(({ id, suggested }) => ({ id, less: needed.get(id) || suggested }))).cuts.toSorted((a, b) => b.saving - a.saving);
+  return [...planned.filter(({ cut }) => needed.get(cut.id)! > 0), ...planned.filter(({ cut }) => needed.get(cut.id) === 0)];
 }

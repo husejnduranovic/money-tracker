@@ -1,4 +1,4 @@
-import { addDays, cleanName, formatDate, formatKm, weekday, type ReadySavings } from '@money-tracker/shared';
+import { addDays, cleanName, cutCode, formatDate, formatKm, MAX_DETAIL_DAYS, nameKey, weekday, type ReadySavings } from '@money-tracker/shared';
 import { ReceiptText } from 'lucide-react';
 import { Km } from '@/components/app/amount';
 import { CategoryIcon } from '@/components/app/category-icon';
@@ -11,6 +11,8 @@ import { averageSentence, bs, dayLabel } from '@/text/bs';
 const text = bs.savings;
 const row = 'can-open -mx-3 rounded-2xl px-3';
 const place = 'inset rounded-[1.25rem] p-4 pt-2.5';
+/** A code, because the name of an expense never stands in an address. */
+const billId = (name: string) => `racun-${cutCode(name)}`;
 const isWeekend = ({ date }: { date: string }) => weekday(date) >= 5;
 
 /** What the code found in the expenses. Only facts: what to do with them is in the plan. */
@@ -22,7 +24,7 @@ export function SavingsFactCards({ facts: { from, until, above, week, expensiveD
     // Beside each other in whole rows, as high as the highest of them, so that no place stays empty.
     <div className={cn('grid grid-cols-1 gap-5 lg:gap-6', count > 1 && 'md:grid-cols-2', count === 3 && 'md:max-xl:*:last:col-span-2 xl:grid-cols-3')}>
       {above.length > 0 && (
-        <SectionCard title={text.above}>
+        <SectionCard title={text.above} text={text.aboveText}>
           <ul className="-my-2">
             {above.map(({ category, amount, usual }) => (
               <li key={category} className={cn(row, 'flex items-center gap-3.5 py-2')}>
@@ -108,13 +110,21 @@ export function SavingsFactCards({ facts: { from, until, above, week, expensiveD
       )}
       {billsToCheck.length > 0 && (
         <SectionCard kind="quiet" title={text.bills} text={text.billsText}>
-          <ul className="flex flex-col gap-3">
+          <ul className="-my-1.5">
             {billsToCheck.map((name) => (
-              <li key={name} className="flex min-w-0 items-center gap-2 text-[1rem] leading-6 font-medium wrap-anywhere">
-                <ReceiptText className="size-4 shrink-0 text-muted-foreground" aria-hidden /> {name}
+              <li key={name} className={cn(row, 'flex min-h-control items-center gap-2.5 py-2 text-[1rem] leading-6 font-medium wrap-anywhere')}>
+                <ReceiptText className="size-4 shrink-0 text-muted-foreground" aria-hidden /> <span className="min-w-0 flex-1">{name}</span>
+                <OpensMark className="-mr-1.5" />
+                <Opens id={billId(name)} label={`${bs.details.show}: ${name}`} />
               </li>
             ))}
           </ul>
+          <DetailsSlot className={place}>
+            {(id) => {
+              const bill = billsToCheck.find((name) => billId(name) === id);
+              return bill && <ListDetails title={bill} detail={text.billsRange} parts={[{ label: '', query: { from: addDays(until, 1 - MAX_DETAIL_DAYS), until, category: 'bills' }, only: ({ item }) => nameKey(item) === nameKey(bill) }]} />;
+            }}
+          </DetailsSlot>
         </SectionCard>
       )}
     </div>

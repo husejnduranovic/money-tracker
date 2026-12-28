@@ -80,7 +80,7 @@ export function DayDetails({ date, category, onDate }: { date: string; category?
         )}
         <div className="flex flex-wrap gap-2 pt-3">
           {addHref && (
-            <LinkButton href={addHref(date)} variant="outline" className="h-auto min-h-control flex-[1_1_auto] rounded-full py-2 whitespace-normal">
+            <LinkButton href={addHref(date)} variant="outline" className="h-auto! min-h-control flex-[1_1_auto] rounded-full py-2 whitespace-normal">
               <Plus aria-hidden /> {text.addOnDay}
             </LinkButton>
           )}

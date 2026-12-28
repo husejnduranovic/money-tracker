@@ -1,4 +1,4 @@
-import { addDays, divideAmount, formatDate, formatKm, monthOf, type Budget, type Category, type CategoryMonth, type Cut, type Details, type ErrorCode, type Summary } from '@money-tracker/shared';
+import { addDays, CATEGORY_STEP, divideAmount, formatDate, formatKm, monthOf, type Budget, type Category, type CategoryMonth, type Cut, type Details, type ErrorCode, type PlannedCut, type Summary } from '@money-tracker/shared';
 
 /** All text shown to users. Bosnian, Latin script, ijekavica, informal "ti". */
 export const bs = {
@@ -168,9 +168,6 @@ export const bs = {
     noBills: 'bez računa',
     why: (label: string) => `${label} Kako je izračunato?`,
     backTo: (month: string) => `Nazad na ${month}`,
-    plan: 'Zbir svega što si izabrao da smanjiš.',
-    possible: 'Zbir svih prijedloga kako smo ih mi podesili.',
-    after: (spent: string, saving: string, rest: string) => `Potrošeno je ${spent}. Kad se oduzme plan od ${saving}, ostaje ${rest}.`,
     habit: (one: string) => `Jednom sedmično manje je oko ${one} mjesečno.`,
     usualOfCut: (usual: string) => `Obično za 30 dana bude ${usual}. To je prosjek ranijih mjeseci, bez onoga što nikad ne predlažemo, kao lijekovi, i što je posebno na ovoj listi.`,
     usual30: (usual: string) => `Obično za 30 dana bude ${usual}. To je prosjek ranijih mjeseci.`,
@@ -179,42 +176,80 @@ export const bs = {
 
   savings: {
     title: 'Uštedi',
-    question: 'Koliko želiš trošiti manje?',
-    questionText: 'Izaberi iznos za jedan mjesec, a mi ti pokažemo gdje ga možeš naći.',
-    noGoal: 'Grupa još nema cilj uštede',
-    noGoalText: 'Cilj postavlja vlasnik grupe. Prijedloge ispod svejedno možeš isprobati.',
+    /** On top: what stands out, what to change first, and why. */
+    advice: {
+      title: 'Naš savjet',
+      writing: 'Pišemo ti savjet za ovu sedmicu…',
+      writtenOn: (date: string) => `Napisano ${date}, iz troškova do tog dana. Svaki iznos je provjeren.`,
+      own: 'Računamo iz zadnjih 30 dana.',
+      demo: 'Primjer. U tvojoj aplikaciji savjet pišemo za tebe, najviše jednom sedmično.',
+      nothing: 'U zadnjih 30 dana ne vidimo ništa što bismo ti predložili da smanjiš. Tako i nastavi.',
+      /** What our own code says, without AI. Every amount comes from the same calculation as the suggestions below. */
+      noticed: {
+        habit: (name: string, times: string, amount: string) => `Izdvaja se jedna navika: ${name}, ${times} sedmično. To je ${amount} mjesečno.`,
+        category: (name: string, amount: string, usual: string) => `Izdvaja se jedna kategorija: ${name}, ${amount} mjesečno. Obično je to ${usual} mjesečno.`,
+        newCategory: (name: string, amount: string) => `Izdvaja se jedna kategorija: ${name}, ${amount} mjesečno. Ranije tu nije bilo ništa.`,
+        subscription: (name: string, amount: string) => `Izdvaja se nešto što plaćaš svaki mjesec: ${name}, ${amount} mjesečno.`,
+      },
+      start: {
+        habit: (then: string, saving: string) => `Kreni od toga. Spusti na ${then} sedmično i uštediš ${saving} mjesečno.`,
+        habitGone: (saving: string) => `Kreni od toga. Bez te navike uštediš ${saving} mjesečno.`,
+        category: (then: string, saving: string) => `Kreni od toga. Spusti na ${then} mjesečno i uštediš ${saving} mjesečno.`,
+        subscription: (saving: string) => `Provjeri koristiš li to. Ako ne, otkaži i uštediš ${saving} mjesečno.`,
+      },
+      why: {
+        reached: (goal: string) => `Samo to je dovoljno za cilj od ${goal} mjesečno.`,
+        habit: 'Često se ponavlja, pa se i mala promjena brzo vidi.',
+        category: 'Tu sada ide više nego ranije, pa je tu i najlakše naći višak.',
+        subscription: 'To uradiš jednom, a vrijedi svaki mjesec.',
+      },
+    },
+    /** Step 1 */
+    goalStep: 'Koliko želiš uštedjeti mjesečno?',
+    goalNote: 'Uštedjeti znači potrošiti toliko manje nego sada.',
     otherGoal: 'Drugi iznos',
+    groupGoal: (goal: string) => `Cilj grupe je ${goal} mjesečno. Mijenja ga vlasnik grupe.`,
+    noGroupGoal: 'Grupa još nema cilj. Postavlja ga vlasnik grupe, a prijedloge ispod možeš pogledati i bez njega.',
+    tooHigh: (amount: string) => `To je više nego što vidimo u troškovima. Svi naši prijedlozi zajedno daju ${amount} mjesečno.`,
     change: 'Promijeni cilj',
     goalTitle: 'Cilj uštede',
     goalDialog: (space: string) => `Koliko manje želiš potrošiti u jednom mjesecu. Važi za: ${space}. Ako imaš budžet, ovaj dio se čuva sa strane. Ostavi prazno ako ne želiš cilj.`,
-    goalAmount: 'Iznos u KM',
+    goalAmount: 'Iznos u KM, mjesečno',
     goalPlaceholder: 'npr. 150',
     goalProblem: 'Upiši iznos veći od nule, npr. 150, ili ostavi prazno.',
-    plan: 'Tvoj plan, mjesečno',
-    ofGoal: (goal: string) => `od cilja ${goal}`,
     goalNow: (goal: string) => `Cilj uštede: ${goal} mjesečno`,
-    reached: 'Ovaj plan dostiže cilj.',
-    missing: (amount: string) => `Do cilja nedostaje još ${amount}.`,
-    tooHigh: (amount: string) => `Cilj je veći od onoga što vidimo u troškovima. Naši prijedlozi zajedno daju najviše ${amount}.`,
-    spent: 'Zadnjih 30 dana',
-    after: 'Uz ovaj plan',
-    possible: 'Svi naši prijedlozi zajedno',
-    cuts: 'Gdje možeš manje',
-    cutsText: 'Naš prijedlog iz zadnjih 30 dana. Pomjeri svaki koliko ti odgovara.',
+    /** Step 2 */
+    howStep: 'Evo kako možeš',
+    howNote: 'Uz svaki prijedlog izaberi „Prihvatam” ili „Preskoči”.',
     noCuts: 'U zadnjih 30 dana ne vidimo ništa što bismo ti predložili da smanjiš.',
-    reset: 'Vrati početni plan',
-    aMonth: 'mjesečno',
+    fromNow: 'Od sada',
+    accept: 'Prihvatam',
+    skip: 'Preskoči',
+    keepIt: 'Da, ostavi',
+    cancelIt: 'Ne, otkazaću',
+    undo: 'Promijeni',
+    undoLabel: (name: string) => `Promijeni odluku: ${name}`,
+    acceptLabel: (name: string) => `Prihvatam: ${name}`,
+    skipLabel: (name: string) => `Preskoči: ${name}`,
+    skipped: (name: string) => `${name}: preskočeno.`,
+    kept: (name: string) => `${name}: ostavljaš kako jeste.`,
+    cancelled: (name: string, saving: string) => `${name}: otkazuješ i uštediš ${saving} mjesečno.`,
+    cancelNote: 'Otkazati moraš ti, tamo gdje plaćaš. Aplikacija to ne može umjesto tebe.',
+    more: (count: number) => `Prikaži još prijedloga (${count})`,
     rest: (category: string) => `${category}, ostalo`,
-    aboveUsual: (amount: string, usual: string) => `${amount}, a obično ${usual}`,
-    newHere: (amount: string) => `${amount}, a ranije ništa`,
-    everyMonth: (amount: string) => `${amount} svaki mjesec`,
-    keep: 'Zadrži',
-    without: 'Bez toga',
-    howFar: (name: string) => `Koliko smanjiti: ${name}`,
-    lessCut: (name: string) => `${name}: smanji manje`,
-    moreCut: (name: string) => `${name}: smanji više`,
+    keptHere: 'Tvoji izbori se pamte samo u ovom pregledniku.',
+    /** Step 3 */
+    resultStep: 'Koliko je to zajedno',
+    result: 'Ako ovo uradiš, uštediš',
+    perMonth: 'mjesečno',
+    resultEmpty: 'Prihvati neki prijedlog, pa ovdje odmah vidiš koliko uštediš mjesečno.',
+    missing: (amount: string) => `Do cilja fali još ${amount} mjesečno.`,
+    reached: (goal: string) => `To je dovoljno za cilj od ${goal} mjesečno.`,
+    noGoalYet: 'Izaberi cilj na vrhu, pa vidiš koliko još fali.',
+    /** The facts at the end */
     above: 'Više nego obično',
-    usually: (amount: string) => `obično ${amount}`,
+    aboveText: 'Zadnjih 30 dana prema ranijim mjesecima.',
+    usually: (amount: string) => `obično ${amount} mjesečno`,
     week: 'Vikend i radni dan',
     weekText: (weeks: number) => `Prosjek na dan bez računa, ${weeks < 5 ? `zadnje ${weeks} sedmice` : `zadnjih ${weeks} sedmica`}.`,
     weekend: 'Dan vikenda',
@@ -225,37 +260,14 @@ export const bs = {
     daysText: 'Zadnjih 30 dana, bez računa.',
     mostly: (item: string) => `najviše: ${item}`,
     bills: 'Vrijedi provjeriti',
-    billsText: 'Ovi računi su zadnji put bili viši nego obično.',
+    billsText: 'Ovi računi su zadnji put bili viši nego obično. Dodirni račun da vidiš kako se mijenjao.',
+    billsRange: 'zadnja 3 mjeseca',
+    /** Too little data */
     tooEarly: 'Još je rano za prijedloge',
     tooEarlyText: 'Dobar savjet traži bar 30 dana i 20 troškova. Nastavi upisivati, a mi ćemo ti ovdje pokazati gdje možeš manje.',
     days30: 'Dani od prvog troška',
     expenses20: 'Upisani troškovi',
     outOf: (has: number, needs: number) => `${has} od ${needs}`,
-    explain: 'Objasni mi plan',
-    explaining: 'Pišemo objašnjenje…',
-    explainNote: 'Napišemo ti plan običnim riječima, jednom dnevno. Za to koristimo samo izračunate iznose i nazive iz plana.',
-    explainWait: 'Ovo obično traje nekoliko sekundi.',
-    explained: 'Plan u nekoliko rečenica',
-    checked: 'Svaki iznos u ovom tekstu smo provjerili.',
-    explainProblems: {
-      ai_failed: 'Objašnjenje ovaj put nije uspjelo. Plan iznad vrijedi i bez njega.',
-      ai_daily_limit: 'Za danas više nema novih objašnjenja. Pokušaj ponovo sutra.',
-      ai_unavailable: 'Objašnjenja trenutno ne rade. Plan iznad vrijedi i bez njih.',
-      no_connection: 'Nema veze sa serverom. Provjeri internet i pokušaj ponovo.',
-    },
-    demoExplain: 'Kad se prijaviš, ovdje dobiješ kratko objašnjenje plana, napisano za tebe.',
-    /** What an explanation looks like, for the demo. The amounts come from the plan on the page. */
-    example: {
-      label: 'Primjer',
-      reached: (goal: string) => `Cilj od ${goal} možeš dostići bez velikih odricanja. Dovoljno je malo smanjiti nekoliko stvari koje se ponavljaju.`,
-      missing: (plan: string, goal: string) => `Ovaj plan ti ostavlja ${plan}. To još nije ${goal}, ali je dobar početak.`,
-      empty: 'Pomjeri neki od prijedloga, pa ćeš ovdje vidjeti kako izgleda objašnjenje.',
-      habit: (now: string, then: string, saving: string) => `Sada je to ${now} sedmično. Ako bude ${then}, mjesečno ti ostane oko ${saving}. Ne moraš prestati, samo neki put preskoči.`,
-      habitGone: (now: string, saving: string) => `Sada je to ${now} sedmično. Bez toga ti mjesečno ostane oko ${saving}.`,
-      category: (amount: string, usual: string, saving: string) => `Zadnjih 30 dana je ovdje otišlo ${amount}, a obično bude ${usual}. Ako sljedeći put bude ${saving} manje, opet si bliže svom običnom mjesecu.`,
-      subscription: (saving: string) => `Ovo plaćaš svaki mjesec, i kad ne koristiš. Ako ti ne treba, ostane ti ${saving}.`,
-      closing: 'Kreni od jedne stvari. Kad vidiš razliku na kraju mjeseca, druga dođe lakše.',
-    },
   },
 
   add: {
@@ -552,11 +564,37 @@ export function budgetSentence({ state, goal }: Budget, today: string): string {
 /** "Kafa", or for a whole category "Hrana". When a part of it stands on its own in the list: "Kafa i piće, ostalo". */
 export const cutName = ({ name, category, isRest }: Pick<Cut, 'name' | 'category' | 'isRest'>) => name ?? (isRest && category !== 'other' ? bs.savings.rest(bs.categories[category]) : bs.categories[category]);
 
-/** "5 umjesto 9 puta sedmično" */
-export function habitChange(now: number, then: number): string {
-  if (now === then) return `sada ${timesCount(now)} sedmično`;
-  return then === 0 ? `nijednom, umjesto ${timesCount(now)} sedmično` : `${then} umjesto ${timesCount(now)} sedmično`;
+/** "38 KM", but "34,66 KM": without the zeros, for sentences. */
+export const shortKm = (amount: number) => formatKm(amount).replace(',00 KM', ' KM');
+
+/** Keeps an amount and its "KM" in the same line, wherever a sentence breaks. */
+export const unbroken = (sentence: string) => sentence.replace(/(\d) KM/g, '$1\u00a0KM');
+
+type Suggested = Pick<PlannedCut, 'cut' | 'less' | 'saving'>;
+
+/** What plus and minus change: "5 puta sedmično" or "100 KM mjesečno". */
+export const targetOf = ({ cut, less, saving }: Suggested) => (cut.kind === 'habit' ? `${timesCount(cut.times! - less)} sedmično` : `${shortKm(cut.amount - saving)} mjesečno`);
+
+/** One suggestion as a full sentence: how it is now, what to change, and what that saves. */
+export function suggestionSentence({ cut, less, saving }: Suggested): string {
+  const name = cutName(cut);
+  if (cut.kind === 'subscription') return `${name}, ${shortKm(cut.amount)} mjesečno. Koristiš li ${/a$/i.test(name.split(' ')[0]!) ? 'je' : 'ga'}?`;
+  const saves = `uštediš ${shortKm(saving)} mjesečno.`;
+  if (cut.kind === 'category') return `${name}: sada ${shortKm(cut.amount)} mjesečno. Smanji na ${shortKm(cut.amount - saving)} i ${saves}`;
+  const now = `${name}: sada ${timesCount(cut.times!)} sedmično.`;
+  return less === cut.times ? `${now} Bez toga ${saves}` : `${now} Smanji na ${cut.times! - less} i ${saves}`;
 }
+
+/** The same after "Prihvatam", in one line. */
+export function acceptedSentence({ cut, less, saving }: Suggested): string {
+  const name = cutName(cut);
+  if (cut.kind === 'subscription') return bs.savings.cancelled(name, shortKm(saving));
+  const change = cut.kind === 'habit' ? (less === cut.times ? `sa ${timesCount(cut.times)} sedmično na nijednom` : `sa ${cut.times} na ${timesCount(cut.times! - less)} sedmično`) : `sa ${shortKm(cut.amount)} na ${shortKm(cut.amount - saving)} mjesečno`;
+  return `${name}: ${change}. Uštediš ${shortKm(saving)} mjesečno.`;
+}
+
+/** For a screen reader: what one step of minus and plus does. */
+export const stepLabel = ({ kind, name, category, isRest }: Pick<Cut, 'kind' | 'name' | 'category' | 'isRest'>, way: 'manje' | 'više') => `${cutName({ name, category, isRest })}: ${kind === 'habit' ? `jednom sedmično ${way}` : `${shortKm(CATEGORY_STEP)} mjesečno ${way}`}`;
 
 /** "1 put", "3 puta", "14 puta", "21 put" */
 export function timesCount(count: number): string {
@@ -858,7 +896,7 @@ export const site = {
         { q: 'Ko vidi moje troškove?', a: 'Ono što je u privatnom prostoru vidiš samo ti. Ono što upišeš u grupu vide svi članovi te grupe.' },
         {
           q: 'Šta se dešava s tekstom koji napišem?',
-          a: 'Umjetna inteligencija pomaže da ga pročitamo, pa ga za to šaljemo izvan aplikacije. Kad dodirneš „Objasni mi plan”, šaljemo izračunate iznose i nazive stavki iz tog plana. Ne šaljemo tvoje ime ni email, a ručni unos ne šalje ništa. Kome šaljemo i šta čuvamo piše na stranici Privatnost.',
+          a: 'Umjetna inteligencija pomaže da ga pročitamo, pa ga za to šaljemo izvan aplikacije. Najviše jednom sedmično, kad otvoriš „Uštedi”, šaljemo i cilj, izračunate iznose i nazive stavki iz prijedloga, da ti napišemo savjet. Ne šaljemo tvoje ime ni email, a ručni unos ne šalje ništa. Kome šaljemo i šta čuvamo piše na stranici Privatnost.',
         },
         { q: 'Računa li ko kome duguje u grupi?', a: 'Ne. Grupa pokazuje šta je potrošeno i ko je upisao, ali ne dijeli račune.' },
         { q: 'Povezuje li se s mojom bankom?', a: 'Ne. U aplikaciji je samo ono što upišeš.' },
@@ -1025,7 +1063,7 @@ export const legal = {
     description: 'Koje podatke čuvamo, kome ih šaljemo i kako ih obrišeš.',
     short: [
       'Čuvamo ono što upišeš i osnovne podatke iz Google računa.',
-      'Rečenice koje pišeš čita Claude, model firme Anthropic. Na tvoj zahtjev objasni i plan uštede. Uz to ne šaljemo tvoje ime ni email.',
+      'Rečenice koje pišeš čita Claude, model firme Anthropic. Najviše jednom sedmično, kad otvoriš „Uštedi”, napiše i „Naš savjet”. Uz to ne šaljemo tvoje ime ni email.',
       'Nema oglasa ni alata za praćenje posjeta.',
       'Podatke možeš preuzeti i račun obrisati iz profila.',
     ],
@@ -1041,7 +1079,7 @@ export const legal = {
           'Troškove: naziv, iznos, valutu, kategoriju, datum, način unosa i vrijeme kad su dodani i mijenjani.',
           'Grupe: ime grupe, ko je vlasnik, ko su članovi, kad su ušli i kad je grupa napravljena. Od linka za poziv čuvamo šifrirani otisak, kad je napravljen, dokle važi i da li je i kad poništen. Sam link ne čuvamo.',
           'Prijave: šifrirani otisak prijave, kad je počela, kad je zadnji put korištena i kad ističe.',
-          'Zapisnik čitanja rečenica i pisanja objašnjenja plana: ko je to tražio i kada, koji model, koliko je teksta obrađeno, cijenu, trajanje i ishod. Sam tekst nije u zapisniku.',
+          'Zapisnik čitanja rečenica i pisanja savjeta: ko je to tražio i kada, koji model, koliko je teksta obrađeno, cijenu, trajanje i ishod. Sam tekst nije u zapisniku.',
         ],
       },
       {
@@ -1058,7 +1096,7 @@ export const legal = {
         text: [
           'Kad pošalješ tekst iz polja „Napiši troškove”, šaljemo ga firmi Anthropic, čiji model Claude vrati prijedlog troškova. Šaljemo samo taj tekst i naša uputstva. Ne šaljemo tvoje ime, email, grupe ni druge troškove. Ako u rečenicu napišeš nečije ime ili drugi lični podatak, i to ide s tekstom.',
           'Rečenicu ne čuvamo u svojoj bazi. Čuvaju se samo troškovi koje potvrdiš. Koliko dugo Anthropic čuva tekst i u kojoj ga zemlji obrađuje: [[provjeriti ugovor i uslove]].',
-          'Kad na stranici „Uštedi” dodirneš „Objasni mi plan”, šaljemo cilj, izračunate iznose i nazive stavki iz plana, npr. „Kafa”. Ne šaljemo pojedinačne troškove ni datume. Čim se troškovi ili cilj promijene, napisani tekst više ne prikazujemo. Čuvamo ga uz prostor dok ga ne zamijeni novi ili dok se prostor ne obriše. Briše se i kad uz račun obrišeš i svoje troškove iz grupa. U grupi ga vide svi članovi.',
+          'Kad otvoriš stranicu „Uštedi” i prošla je bar sedmica od zadnjeg savjeta, šaljemo istoj firmi cilj, izračunate iznose i nazive stavki iz naših prijedloga, npr. „Kafa”, a ona vrati tekst za „Naš savjet”. Ne šaljemo pojedinačne troškove ni datume. Ako u nazivu stavke piše nečije ime, i ono ide s nazivom. Napisani savjet čuvamo uz prostor dok ga ne zamijeni novi ili dok se prostor ne obriše. Briše se i kad uz račun obrišeš i svoje troškove iz grupa. U grupi ga vide svi članovi.',
           'Ako ne želiš da se tekst šalje, koristi ručni unos i ne traži objašnjenje.',
         ],
       },
@@ -1076,7 +1114,7 @@ export const legal = {
         title: 'Kome šaljemo podatke',
         list: [
           'Google, da te prijavi. Google zna da se prijavljuješ u ovu aplikaciju.',
-          'Anthropic, da pročita rečenicu ili objasni plan uštede, kako je opisano iznad.',
+          'Anthropic, da pročita rečenicu ili napiše savjet za uštedu, kako je opisano iznad.',
           'Server i baza: [[naziv i zemlja firme kod koje je aplikacija smještena]].',
         ],
       },
@@ -1095,6 +1133,7 @@ export const legal = {
         list: [
           'Privatni troškovi ostaju dok ih ne obrišeš ili ne obrišeš račun. Obrisan trošak se odmah briše iz baze.',
           'Troškovi u grupi ostaju i kad odeš iz nje ili obrišeš račun, osim ako pri brisanju računa izabereš da se obrišu i oni. Nestaju i kad vlasnik obriše grupu.',
+          'Tvoje izbore na stranici „Uštedi” („Prihvatam” i „Preskoči”) pamti samo tvoj preglednik, bez naziva i iznosa. Ne šalju se nama, a nestaju kad obrišeš podatke preglednika.',
           'Link za poziv važi 7 dana. Zapis o njemu ostaje dok postoji grupa.',
           'Stari zapis o prijavi brišemo kad se odjaviš, a istekle kad se sljedeći put prijaviš.',
           'Zapisnik čitanja ostaje i poslije brisanja računa, ali bez veze s tobom. Rok: [[odrediti]].',
