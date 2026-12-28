@@ -21,3 +21,5 @@ Things that came up while working and are **not** in the app. Nothing here is ap
 ## Known and open
 
 - `npm audit` (28 December 2026) names 4 serious problems, all inside `prisma` 7.10.1 (`effect` and `mysql2`). The app uses PostgreSQL, so as far as we saw that code never runs. The offered fix is Prisma 8, and an upgrade needs an OK. Worth deciding before the public launch.
+- **"Naš savjet" refuses some good sentences**, such as "Napravi spisak prije kupovine" in the advice about food when Kupovina is a suggestion too, or "Time se približavaš cilju". It then asks once more or shows our own text, never a wrong amount. If our own text shows up often in the first week, look for other names only in sentences with an amount, and allow "približavaš se cilju".
+- **"Naš savjet" can still name a second thing that isn't on the list**, such as "Na kafu i pušenje". Asking that every text names its own suggestion would stop most of it. A list of words never catches everything.
