@@ -24,4 +24,7 @@ export const errorCodeSchema = z.enum([
 
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 
+/** Why a login with Google didn't work, as it stands in the address after it: "/?prijava=greska". */
+export type LoginProblem = 'greska' | 'otkazana' | 'nije-podesena' | 'nije-na-spisku';
+
 export const apiErrorSchema = z.object({ error: errorCodeSchema });

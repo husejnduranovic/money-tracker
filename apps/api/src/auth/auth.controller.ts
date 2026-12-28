@@ -1,5 +1,6 @@
 import { Controller, Get, HttpCode, Logger, Post, Query, Req, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import type { LoginProblem } from '@money-tracker/shared';
 import type { Request, Response } from 'express';
 import { AuthorizationResponseError } from 'openid-client';
 import { z } from 'zod';
@@ -112,7 +113,7 @@ export class AuthController {
   }
 
   /** Back to the landing page, which explains the reason in Bosnian. */
-  private fail(response: Response, reason: 'greska' | 'otkazana' | 'nije-podesena' | 'nije-na-spisku'): void {
+  private fail(response: Response, reason: LoginProblem): void {
     response.redirect(`${env.APP_URL}/?prijava=${reason}`);
   }
 }

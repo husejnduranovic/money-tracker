@@ -108,7 +108,7 @@ A backup that was never restored isn't a backup yet. This test doesn't touch the
 1. In `Postgres`, tab **Data**, open the table `Expense`. Write down how many expenses there are, and the last three.
 2. Tab **Backups**: make a new one by hand and wait until it is in the list.
 3. Add one more expense in the app, named `Proba`, so that you can see a difference.
-4. Beside the backup click the three dots, then **Restore into new service**. Railway makes a second database beside the first. The app still uses the first one.
+4. Beside the backup click the three dots, then **Restore into new service**, and then **Deploy**. Railway makes a second database beside the first. The app still uses the first one.
 5. Open the **new** database, tab **Data**, table `Expense`. It must have the same expenses as in step 1, and no `Proba`. In this tab rows can also be changed, so only look.
 6. Look at two or three rows. Names, amounts and dates must be right. Amounts are stored in feninga, so 3 KM is `300`.
 7. Open **Settings** of the **new** database and check that it has no public access. Then delete the **new** one. Read its name twice before confirming.

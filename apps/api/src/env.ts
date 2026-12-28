@@ -40,6 +40,7 @@ const envSchema = z.object({
   AI_ADVICE_MODEL: z.enum(models).default('claude-sonnet-5-6'), // for "Naš savjet"
   AI_MAX_TEXT_LENGTH: z.coerce.number().int().min(1).max(20_000).default(1000),
   AI_DAILY_TEXT_LIMIT: z.coerce.number().int().min(0).default(50), // calls per user
+  AI_DAILY_ADVICE_LIMIT: z.coerce.number().int().min(0).default(4), // "Naš savjet", calls per user
   AI_MONTHLY_LIMIT_USD: z.coerce.number().int().min(0).default(5), // for the whole app
 });
 

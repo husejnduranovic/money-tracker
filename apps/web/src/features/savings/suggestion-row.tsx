@@ -52,6 +52,7 @@ export function SuggestionRow({ suggestion, onChange, onAnswer }: { suggestion: 
         <CategoryIcon category={cut.category} size="tile" className="@max-[17rem]:hidden" />
         <p id={id} aria-live="polite" className="min-w-0 flex-1 text-[1.0625rem] leading-7 font-medium text-pretty wrap-anywhere sm:text-[1.125rem]">
           {unbroken(suggestionSentence(suggestion))}
+          {cut.isRest && cut.category !== 'other' && <span className="block text-[0.9375rem] leading-6 font-normal text-muted-foreground">{text.restNote(bs.categories[cut.category])}</span>}
         </p>
       </div>
       {!isSubscription && (

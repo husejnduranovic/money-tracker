@@ -38,6 +38,7 @@ export function SavingsFactCards({ facts: { from, until, above, week, busyWeekda
                   </div>
                   <p className="ml-auto text-right font-medium text-up">
                     <Km text={`+${formatKm(amount - usual)}`} />
+                    <span className="block text-[0.875rem] leading-5 font-normal text-muted-foreground">{text.aMonth}</span>
                   </p>
                 </div>
                 <OpensMark className="-mr-1.5" />

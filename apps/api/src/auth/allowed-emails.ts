@@ -7,6 +7,8 @@ export class AllowedEmails {
   constructor(private readonly emails: ReadonlySet<string>) {}
 
   has(email: string): boolean {
+    // Some foreign letters turn into ours when they are made small, so an address with them is never ours.
+    if (/[^\x20-\x7e]/.test(email)) return false;
     return this.emails.has(email.trim().toLowerCase());
   }
 }

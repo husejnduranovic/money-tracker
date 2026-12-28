@@ -16,7 +16,7 @@ import {
   type Savings,
   type SavingsFacts,
 } from '@money-tracker/shared';
-import { adviceHash, writeAdvice } from '../ai/advice.js';
+import { adviceHash, hasSameAmounts, writeAdvice, writtenFrom, writtenFromSchema } from '../ai/advice.js';
 import { AiCallsService } from '../ai/ai-calls.service.js';
 import { ANTHROPIC, type AnthropicClient } from '../ai/anthropic.js';
 import { ExtractionFailed } from '../ai/extract-text.js';
@@ -103,7 +103,7 @@ export class SavingsService {
       // could speak about them.
       const { count } = await tx.advice.updateMany({
         where: { spaceId, factsHash: UNWRITTEN, createdAt: claimedAt },
-        data: { factsHash: adviceHash(goal, suggestions, [written.noticed.id, written.start.id]), tips: written },
+        data: { factsHash: adviceHash(goal, suggestions, [written.noticed.id, written.start.id]), tips: { ...written, from: writtenFrom(suggestions, [written.noticed.id, written.start.id]) } },
       });
       return count === 1 ? written : null;
     });
@@ -146,7 +146,10 @@ export class SavingsService {
     const saved = await this.prisma.advice.findUnique({ where: { spaceId } });
     if (!saved || isDueAfter(saved)) return { advice: null, isDue: true };
     const { data: advice } = adviceSchema.safeParse(saved.tips);
-    const fits = advice && saved.factsHash === adviceHash(goal, suggestions, [advice.noticed.id, advice.start.id]);
+    if (!advice) return { advice: null, isDue: false };
+    const ids = [advice.noticed.id, advice.start.id];
+    const { data: from } = writtenFromSchema.safeParse((saved.tips as { from?: unknown }).from);
+    const fits = from !== undefined && saved.factsHash === adviceHash(goal, suggestions, ids) && hasSameAmounts(from, writtenFrom(suggestions, ids));
     return { advice: fits ? advice : null, isDue: false };
   }
 }

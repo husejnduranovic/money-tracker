@@ -8,7 +8,7 @@ import type { CallReport } from './extract-text.js';
 
 const dailyLimits: Partial<Record<AiFeature, number>> = {
   text: env.AI_DAILY_TEXT_LIMIT,
-  advice: 4, // for "Naš savjet". Each space gets one a week at most (see savings.service.ts), so this only stops someone with many groups.
+  advice: env.AI_DAILY_ADVICE_LIMIT, // for "Naš savjet". Each space gets one a week at most (see savings.service.ts), so this only stops someone with many groups.
 };
 
 /** Any fixed number. Whoever holds this lock is the only one checking the limits. */

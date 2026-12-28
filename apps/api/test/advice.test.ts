@@ -39,11 +39,17 @@ async function daysPass(days: number) {
 
 /** Good advice about the coffees, which cost 80 KM. Going from 9 to 6 times a week saves 80 × 3 ÷ 9 = 26,66 KM, the first step over the goal of 20 KM. */
 const words = (change: object = {}) => ({
-  noticed: { id: '1', text: 'Kafa sa Emirom se ponavlja 9 puta sedmično i to je 80 KM mjesečno.' },
-  start: { id: '1', text: 'Ako siđeš na 6 puta sedmično, uštediš 26,66 KM mjesečno. Kafu nekad skuhaj kod kuće.' },
-  why: 'To je dovoljno za cilj od 20 KM mjesečno.',
+  noticed: { id: '1', text: 'Najviše se ističe kafa. Na nju {IDE}, uz {PUTA}.' },
+  start: { id: '1', text: 'Spusti kafu {SMANJI} i {USTEDIS}. Nekad je skuhaj kod kuće.' },
+  why: 'To je dovoljno za cilj {CILJ}.',
   ...change,
 });
+/** What our code makes of them. */
+const SHOWN = {
+  noticed: 'Najviše se ističe kafa. Na nju ide 80,00 KM mjesečno, uz 9 puta sedmično.',
+  start: 'Spusti kafu sa 9 na 6 puta sedmično i uštediš 26,66 KM mjesečno. Nekad je skuhaj kod kuće.',
+  why: 'To je dovoljno za cilj od 20,00 KM mjesečno.',
+};
 const BAD = words({ why: 'Tako ostaje 27 KM mjesečno.' });
 
 describe('"Naš savjet"', () => {
@@ -58,7 +64,7 @@ describe('"Naš savjet"', () => {
     const { status, body } = await write();
     expect(status).toBe(200);
     expect(writtenAdviceSchema.parse(body)).toEqual(body);
-    const advice = { noticed: { id: 'kaf sa emirom', text: words().noticed.text }, start: { id: 'kaf sa emirom', less: 3, text: words().start.text }, why: words().why, writtenOn: today };
+    const advice = { noticed: { id: 'kaf sa emirom', text: SHOWN.noticed }, start: { id: 'kaf sa emirom', less: 3, text: SHOWN.start }, why: SHOWN.why, writtenOn: today };
     expect(body).toEqual({ advice });
     expect(await savings()).toMatchObject({ advice, canWrite: false });
 
@@ -66,10 +72,10 @@ describe('"Naš savjet"', () => {
     expect(Object.keys(request).sort()).toEqual(['max_tokens', 'messages', 'model', 'output_config', 'system']);
     const [message] = request.messages;
     expect(JSON.parse((message!.content as string).replace(/<\/?facts>/g, ''))).toEqual({
-      goal: '20,00 KM',
+      goal: { CILJ: 'od 20,00 KM mjesečno' },
       suggestions: [
-        { id: '1', kind: 'habit', what: 'Kafa sa Emirom', withoutOthers: false, costsNow: '80,00 KM', usual: null, aboveUsual: null, timesNow: 9, timesThen: 6, saves: '26,66 KM', reachesGoal: true },
-        { id: '2', kind: 'subscription', what: 'Netflix', withoutOthers: false, costsNow: '19,54 KM', usual: null, aboveUsual: null, timesNow: null, timesThen: null, saves: '19,54 KM', reachesGoal: false },
+        { id: '1', kind: 'habit', what: 'Kafa sa Emirom', withoutOthers: false, stops: false, reachesGoal: true, noticed: { IDE: 'ide 80,00 KM mjesečno', PUTA: '9 puta sedmično' }, start: { SMANJI: 'sa 9 na 6 puta sedmično', USTEDIS: 'uštediš 26,66 KM mjesečno' } },
+        { id: '2', kind: 'subscription', what: 'Netflix', withoutOthers: false, stops: false, reachesGoal: false, noticed: { IDE: 'ide 19,54 KM mjesečno' }, start: { USTEDIS: 'uštediš 19,54 KM mjesečno' } },
       ],
     });
     for (const secret of [user.id, user.name, user.privateSpaceId, '@example.com', today, 'ijek', '120']) expect(message!.content).not.toContain(secret);
@@ -81,8 +87,8 @@ describe('"Naš savjet"', () => {
     expect((await write()).status).toBe(200);
     for (const days of [0, 1, 6]) {
       await daysPass(days);
-      expect(await savings()).toMatchObject({ canWrite: false, advice: { why: words().why } });
-      expect((await write()).body.advice.why).toBe(words().why);
+      expect(await savings()).toMatchObject({ canWrite: false, advice: { why: SHOWN.why } });
+      expect((await write()).body.advice.why).toBe(SHOWN.why);
     }
     expect(create).toHaveBeenCalledTimes(1);
     await daysPass(7);
@@ -108,6 +114,11 @@ describe('"Naš savjet"', () => {
     expect((await savings()).advice).not.toBeNull();
     // A small change of the amount is fine: the text says on which day it was written.
     const one = await test.prisma.expense.findFirstOrThrow({ where: { spaceId: user.privateSpaceId, item: 'kafa sa Emirom' } });
+    await test.prisma.expense.update({ where: { id: one.id }, data: { amount: 250 } });
+    expect((await savings()).advice).not.toBeNull();
+    // A large one isn't: the text would say 80 KM and the row under it 129,50 KM. The coffee is as often as before.
+    await test.prisma.expense.update({ where: { id: one.id }, data: { amount: 5150 } });
+    expect(await savings()).toMatchObject({ advice: null, canWrite: false });
     await test.prisma.expense.update({ where: { id: one.id }, data: { amount: 250 } });
     expect((await savings()).advice).not.toBeNull();
     // Without the coffees there is nothing left that it speaks about.

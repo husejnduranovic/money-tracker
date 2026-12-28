@@ -136,24 +136,26 @@ The page Uštedi is calculated by our code alone, without AI: the facts, the sug
 
 **What comes back:** three short texts, and for the first two which suggestion they are about. The page starts that suggestion from the same number, so the words and the buttons agree.
 
+**Claude never writes a number.** It writes a marker, and our code puts the finished words there: "Smanji kafu {SMANJI} i {USTEDIS}" becomes "Smanji kafu sa 9 na 5 puta sedmično i uštediš 44,44 KM mjesečno". The words of a marker carry the number, what it means and its period together. So a saving can't stand where the present cost belongs, and "9 puta sedmično" can't become "mjesečno". Before 28 December 2026 Claude copied the numbers itself and we only compared them. The reviewer showed that a right number could then still say something wrong, such as "Smanji hranu na 100 KM" when 100 KM is what it saves.
+
 **What we check:**
 
 1. Why the model stopped, and the shape, as above.
-2. **Every number.** In each of the three texts only the numbers of its own suggestion may stand, and only the ones that belong there: what it costs now in the first, what it saves in the second, the goal in the third. Every "KM" must have an allowed amount in digits in front of it. Percentages, "pola", "duplo", "pedesetak" and other number words are refused, and so is every period except a month ("26,66 KM na dan", "svaki drugi dan").
-3. **Every amount has its period:** a sentence with an amount must say "mjesečno" or "mjesec".
-4. **The right number in the right place:** not the usual amount as the present one, not "sa 5 na 9" instead of "sa 9 na 5", not one suggestion's name with another one's number, and not "dovoljno za cilj" when it isn't.
+2. **No number of its own.** Digits, "KM", percentages, "pola", "duplo", "pedesetak" and other number words are refused. So is a period next to a marker ("na dan", "svake sedmice"), and how often in its own words ("svaki drugi dan").
+3. **Only the markers that belong there:** what it costs now, how often and what is usual in the first text, what to change and what it saves in the second, the goal in the third, right after the word "cilj". Each at most once.
+4. **Nothing beside a marker that changes it,** such as "oko", "ne", "na" or "više". What is usual, savings and "dovoljno za cilj" can't be claimed in other words when it isn't so, and one suggestion's name can't stand with another one's number.
 5. No form such as "odlučio/la", no Cyrillic letters and no links.
-6. Nothing about medicine, a home, loans, bills, insurance or children. This is the same list of words that keeps those off the list of suggestions.
+6. Nothing about medicine, vitamins, health, a home, loans, bills, insurance or children. This is the same list of words that keeps those off the list of suggestions. "Voda" or "na internetu" may stand in a harmless sentence, but not in one that speaks about spending less.
 
 If a check fails, Claude gets its answer back once, with what was wrong. If the second answer fails too, it is thrown away. The next try is on the next day.
 
 **Without AI** (no key, a limit reached, a refused answer, the demo) the same place shows a text made by our own code from the same numbers (`apps/web/src/features/savings/own-advice.ts`). So the page never has an error or an empty place there. A refused answer is therefore not sent to another model.
 
-This check knows numbers, not meaning. A sentence can still be clumsy. Under the text stands on which day it was written and that every amount was checked. Privatnost says that AI from Anthropic writes it.
+The numbers can't be wrong, but the words around them are Claude's. A sentence can still be clumsy, and a list of words always has gaps. Under the text stands on which day it was written and that every amount was checked. Privatnost says that AI from Anthropic writes it.
 
 **Names are data.** A name comes from what somebody typed, in a group also from another member. The prompt says that names are only names. The model has no tools, and the text is shown as plain text.
 
-**Limits:** once a week for each space, at most four calls a day for each user, and the same monthly limit in dollars as every other call. The text stays until a new one replaces it, the space is deleted, or someone deletes an account together with their expenses in the group. It is hidden when the goal changes, when a habit now happens a different number of times a week, or when the suggestion is gone, because it would then contradict the page. A small change of an amount is fine: the text has its date.
+**Limits:** once a week for each space, at most four calls a day for each user (`AI_DAILY_ADVICE_LIMIT`), and the same monthly limit in dollars as every other call. The text stays until a new one replaces it, the space is deleted, or someone deletes an account together with their expenses in the group. It is hidden when the goal changes, when a habit now happens a different number of times a week, when the suggestion is gone, or when what it costs or saves has moved by more than a tenth, for example after a corrected amount. It would then contradict the page. A smaller change is fine: the text has its date. The amounts it was written from are kept beside the text, in the same field.
 
 **To read real texts** for invented people: `npm run advice:cost` shows the price, `npm run advice` writes three of them and stops at 6 cents.
 

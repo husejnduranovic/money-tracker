@@ -64,6 +64,7 @@ These lines in `.env` are optional:
 | `AI_ADVICE_MODEL` | `claude-sonnet-5-6` | The model behind "Naš savjet" on Uštedi. At most one text a week for each space |
 | `AI_MAX_TEXT_LENGTH` | `1000` | The longest text, in characters |
 | `AI_DAILY_TEXT_LIMIT` | `50` | Calls per user per day |
+| `AI_DAILY_ADVICE_LIMIT` | `4` | Calls for "Naš savjet" per user per day |
 | `AI_MONTHLY_LIMIT_USD` | `5` | Whole dollars per month for the whole app. After that AI is off until the next month |
 | `OWNER_EMAIL` | nobody | The Google address of the owner, who gets the button **Pogrešno pročitano** |
 

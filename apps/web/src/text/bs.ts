@@ -1,4 +1,4 @@
-import { differenceOf, addDays, CATEGORY_STEP, divideAmount, formatDate, formatKm, monthOf, type Budget, type Category, type CategoryMonth, type Cut, type BusyWeekday, type ComparedDay, type ErrorCode, type PlannedCut, type Summary } from '@money-tracker/shared';
+import { differenceOf, addDays, CATEGORY_STEP, divideAmount, formatDate, formatKm, monthOf, type Budget, type Category, type CategoryMonth, type Cut, type BusyWeekday, type ComparedDay, type ErrorCode, type LoginProblem, type PlannedCut, type Summary } from '@money-tracker/shared';
 
 /** All text shown to users. Bosnian, Latin script, ijekavica, informal "ti". */
 export const bs = {
@@ -61,12 +61,6 @@ export const bs = {
     loginAgain: 'Prijavi se ponovo',
     expired: 'Prijava je istekla. Tvoj unos ostaje ovdje.',
     logout: 'Odjavi se',
-    problems: {
-      greska: 'Prijava nije uspjela. Pokušaj ponovo.',
-      otkazana: 'Prijava je otkazana.',
-      'nije-podesena': 'Prijava još nije podešena na ovom serveru.',
-      'nije-na-spisku': 'Ovaj Google račun nema pristup. Aplikaciju za sada koriste samo osobe koje smo pozvali. Ako imaš drugi račun, prijavi se njime.',
-    } as Record<string, string | undefined>,
     inApp: {
       title: 'Otvori stranicu u pregledniku',
       ios: 'Google ne dozvoljava prijavu unutar ove aplikacije. Otvori u Safariju: kopiraj link i zalijepi ga tamo.',
@@ -241,7 +235,9 @@ export const bs = {
     goalNow: (goal: string) => `Cilj uštede: ${goal} mjesečno`,
     /** Step 2 */
     howStep: 'Evo kako možeš',
-    howNote: 'Uz svaki prijedlog izaberi „Prihvatam” ili „Preskoči”.',
+    howNote: 'Uz svaki prijedlog izaberi „Prihvatam” ili „Preskoči”. Aplikacija samo sabere ono što prihvatiš, a troškove smanjuješ ti.',
+    /** Under "Ostala hrana": other than what. */
+    restNote: (category: string) => `Sve iz kategorije ${category}, osim onoga što je na ovom spisku posebno.`,
     noCuts: 'U zadnjih 30 dana ne vidimo ništa što bismo ti predložili da smanjiš.',
     fromNow: 'Od sada',
     accept: 'Prihvatam',
@@ -281,6 +277,7 @@ export const bs = {
     /** The facts at the end */
     above: 'Više nego obično',
     aboveText: 'Zadnjih 30 dana prema ranijim mjesecima.',
+    aMonth: 'mjesečno',
     usually: (amount: string) => `obično ${amount} mjesečno`,
     when: 'Kad najviše trošiš',
     whenText: 'Bez stanarine, kredita i računa.',
@@ -995,7 +992,8 @@ export const site = {
       greska: 'Nešto je pošlo po zlu između nas i Googlea. Pokušaj ponovo.',
       otkazana: 'Prijava je prekinuta prije kraja. Kad želiš, probaj opet.',
       'nije-podesena': 'Prijava na ovom serveru još nije podešena, pa trenutno ne radi. Možeš pogledati demo.',
-    } as Record<string, string | undefined>,
+      'nije-na-spisku': 'Ovaj Google račun nema pristup. Aplikaciju za sada koriste samo osobe koje smo pozvali. Ako imaš i drugi Google račun, probaj njime. Demo može pogledati svako.',
+    } satisfies Record<LoginProblem, string> as Record<string, string | undefined>,
     first: {
       title: 'Prvi put?',
       steps: ['Izabereš svoj Google račun.', 'Dobiješ prazan privatni prostor.', 'Napišeš prvu rečenicu, npr. „kafa 2”.'],

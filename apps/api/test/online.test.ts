@@ -32,7 +32,7 @@ describe('the list of allowed emails', () => {
     const { ALLOWED_EMAILS } = await envWith({ ALLOWED_EMAILS: ' Ana@Example.com,emir@example.com\n lejla@example.com ' });
     const allowed = new AllowedEmails(new Set(ALLOWED_EMAILS));
     for (const email of ['ana@example.com', 'ANA@example.com', 'emir@example.com', 'lejla@example.com']) expect(allowed.has(email)).toBe(true);
-    for (const email of ['a@example.com', 'ana@example.com.zlo.example', 'xana@example.com', '@example.com', 'ana']) expect(allowed.has(email)).toBe(false);
+    for (const email of ['a@example.com', 'ana@example.com.zlo.example', 'xana@example.com', '@example.com', 'ana', '\u212Aana@example.com', 'е' + 'mir@example.com']) expect(allowed.has(email)).toBe(false);
   });
 
   it.each(['*', '@example.com', 'ana@example.com, *'])('stops the start for %j, without showing the value', async (value) => {

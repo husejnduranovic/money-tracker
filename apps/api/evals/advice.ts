@@ -1,14 +1,14 @@
 // Shows three real "Naš savjet" texts for invented people, with what they cost. It calls the real API.
 //   npm run advice:cost   shows what a run can cost at most, without calling anything
 //   npm run advice        writes the three texts
-// One run stops at 6 cents, whatever happens.
+// One run stops at 5.7 cents, whatever happens.
 import { addDays, firstSuggestions, formatKm, savingsFacts, type Category, type SavingsExpense } from '@money-tracker/shared';
 import { writeAdvice } from '../src/ai/advice.js';
 import { createAnthropic } from '../src/ai/anthropic.js';
 import { costInMicroUsd } from '../src/ai/models.js';
 import { env } from '../src/env.js';
 
-const MAX_COST_MICRO_USD = 60_000;
+const MAX_COST_MICRO_USD = 57_000;
 const TODAY = '2026-12-27';
 const every = (days: number, count: number, item: string, amount: number, category: Category): SavingsExpense[] =>
   Array.from({ length: count }, (_, index) => ({ date: addDays(TODAY, -days * index), item, amount, category }));
