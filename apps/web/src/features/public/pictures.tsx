@@ -294,7 +294,7 @@ export function MonthsPicture({ className }: { className?: string }) {
           {bs.months[11]} <ChevronDown className="size-4" />
         </Pill>
       </div>
-      <MonthBars months={monthTotals} className="md:h-56" />
+      <MonthBars months={monthTotals} className="md:h-56 lg:h-56" />
     </Decor>
   );
 }

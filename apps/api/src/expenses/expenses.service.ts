@@ -184,16 +184,22 @@ export class ExpensesService {
     const space = await requireMember(this.prisma, spaceId, userId);
     const today = todayInSarajevo();
     const month = requestedMonth ?? monthOf(today);
-    const [figures, largest] = await Promise.all([
+    const [figures, largest, largestOf] = await Promise.all([
       this.figures(spaceId, month, today),
       this.prisma.expense.findMany({
         where: { spaceId, date: inMonth(month) },
         orderBy: [{ amount: 'desc' }, { date: 'desc' }, { id: 'asc' }],
-        take: 3,
+        take: 5,
         include: withAuthor(spaceId),
       }),
+      this.prisma.expense.findMany({
+        where: { spaceId, date: inMonth(month) },
+        orderBy: [{ amount: 'desc' }, { date: 'desc' }, { id: 'asc' }],
+        distinct: ['category'],
+        select: { category: true, item: true, amount: true },
+      }),
     ]);
-    return summarize({ ...figures, today, month, budget: space.monthlyBudget, goal: space.savingsGoal ?? 0, largest: largest.map((row) => toExpense(row, space, userId)) });
+    return summarize({ ...figures, largestOf, today, month, budget: space.monthlyBudget, goal: space.savingsGoal ?? 0, largest: largest.map((row) => toExpense(row, space, userId)) });
   }
 
   /** The page of one category: its numbers and every expense in it this month. */

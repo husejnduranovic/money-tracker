@@ -7,8 +7,9 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { OpensMark, OpensPage } from '@/features/details/details';
 import { cn } from '@/lib/utils';
 import { bs } from '@/text/bs';
-import { BigAmount, percentOf } from './amount';
+import { percentOf } from './amount';
 import { CategoryGlyph } from './category-icon';
+import { CountingAmount } from './counting-amount';
 import { CategoryRing } from './rings';
 
 export interface CardSpace {
@@ -225,7 +226,7 @@ export function SpaceCard({ space, month, spent, categories, budget, groupHref, 
               <span className="pulse mt-2 block h-12 w-52 max-w-full rounded-xl bg-muted" />
             ) : (
               <div className="flex items-center gap-2 pt-1">
-                <BigAmount amount={spent} fit={56} className="min-w-0 leading-none" />
+                <CountingAmount amount={spent} fit={56} className="min-w-0 leading-none xl:[--big:4.25rem]" />
                 {links && <OpensMark show className="size-6" />}
               </div>
             )}

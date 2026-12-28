@@ -30,7 +30,12 @@ describe('totals', () => {
       for (const category of categorySchema.options) {
         const page = categoryFigures({ rows: past, first: '2026-07-01', today, month: monthOf(today), category });
         expect(page.total).toBe(selected.categories.find((one) => one.category === category)?.amount ?? 0);
-        expect(page.before?.amount ?? null).toBe(selected.before && total(past.filter((one) => one.category === category && one.date >= `${addMonths(monthOf(today), -1)}-01` && one.date <= selected.before!.until)));
+        const before = selected.before && total(past.filter((one) => one.category === category && one.date >= `${addMonths(monthOf(today), -1)}-01` && one.date <= selected.before!.until));
+        expect(page.before?.amount ?? null).toBe(before || null); // nothing before is nothing to compare with
+        const card = selected.categories.find((one) => one.category === category);
+        if (!card) continue;
+        expect([card.before, card.usual, card.months.at(-1)]).toEqual([page.before?.amount ?? null, page.average?.amount ?? null, card.amount]);
+        expect(card.last).toBe(own.filter((one) => one.category === category).map(({ date }) => date).toSorted().at(-1));
       }
     }
   });
@@ -91,19 +96,42 @@ describe('the comparison with last month', () => {
 
 describe('the expected total', () => {
   it('adds what usually comes later in the month, and one expensive month changes nothing', () => {
-    const rows = ['09', '10', '11', '12'].map((month) => row(`2026-${month}-01`, 70_000, 'bills'));
+    const rows = ['09', '10', '11', '12'].map((month) => row(`2026-${month}-01`, 70_000, 'bills', 6));
     rows.push(row('2026-09-25', 3000), row('2026-10-25', 90_000), row('2026-11-25', 5000), row('2026-12-10', 100));
     expect(summary(rows, '2026-12-20').selected.expected).toBe(70_000 + 100 + 5000);
     expect(summary(rows, '2026-12-31').selected.expected).toBe(70_100);
   });
 
   it('without an earlier month uses the average per day without bills, but not in the first days', () => {
-    const rows = [row('2026-12-01', 70_000, 'bills'), row('2026-12-05', 10_000)];
+    const rows = [row('2026-12-01', 70_000, 'bills'), row('2026-12-05', 10_000, 'food', 9)];
     expect(summary(rows, '2026-12-10').selected.expected).toBe(80_000 + 21_000);
     expect(summary(rows, '2026-12-05').selected.expected).toBeNull();
   });
 
+  it('says nothing with too few expenses, or when nothing usually comes after this day', () => {
+    const months = (count: number, day: string) => ['09', '10', '11', '12'].flatMap((month) => [row(`2026-${month}-05`, 5000, 'food', count), ...(month === '12' ? [] : [row(`2026-${month}-${day}`, 3000)])]);
+    expect(summary(months(6, '28'), '2026-12-20').selected).toMatchObject({ expected: 8000, expectedFrom: { rest: 3000 } });
+    expect(summary(months(5, '28'), '2026-12-20').selected).toMatchObject({ expected: null, expectedFrom: null });
+    // A group that never buys anything after the 20th: "as much as you have spent already" would only look like a mistake.
+    expect(summary(months(9, '18'), '2026-12-20').selected).toMatchObject({ expected: null, expectedFrom: null });
+    expect(summary([row('2026-12-01', 500), row('2026-12-08', 900)], '2026-12-10').selected.expected).toBeNull();
+  });
+
   it('says nothing about a month that is over', () => expect(summary(mock, '2026-12-27', '2026-10').selected.expected).toBeNull());
+});
+
+describe('what a category card shows', () => {
+  it('has only months that were written down from their start, and the largest expense that was found', () => {
+    const rows = [row('2026-10-20', 900), row('2026-11-03', 400), row('2026-12-02', 300), row('2026-12-09', 500, 'food', 2)];
+    const { categories, before } = summarize({ rows, largest: [], largestOf: [{ category: 'food', item: 'ručak', amount: 300 }], first: '2026-10-20', today: '2026-12-10', month: '2026-12' }).selected;
+    expect(before).toEqual({ amount: 400, until: '2026-11-10' });
+    expect(categories).toEqual([{ category: 'food', amount: 800, count: 3, before: 400, usual: 400, months: [400, 800], last: '2026-12-09', largest: { item: 'ručak', amount: 300 } }]);
+  });
+
+  it('has no comparison with a month in which nothing was spent on it', () => {
+    const { categories } = summary([row('2026-11-02', 500, 'bills'), row('2026-12-02', 500, 'health')], '2026-12-10').selected;
+    expect(categories).toMatchObject([{ category: 'health', before: null, usual: null, months: [0, 500] }]);
+  });
 });
 
 describe('the page of a category', () => {

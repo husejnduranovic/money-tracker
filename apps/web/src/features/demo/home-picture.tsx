@@ -36,7 +36,7 @@ export function DemoHomeView({ all, goals, spaceId = 'privatno', onChange, entry
       tiles={<Tiles summary={totals} today={TODAY} />}
       details={<TileDetails summary={totals} today={TODAY} />}
     >
-      <HomeSection title={bs.home.latest} action={seeAll}>
+      <HomeSection kind="important" title={bs.home.latest} action={seeAll}>
         {arriving === 0 ? (
           <ExpenseRows expenses={newestFirst(open).slice(0, 5)} showAuthor={isGroup} today={TODAY} />
         ) : (

@@ -1,5 +1,5 @@
 import { categoryFigures, eurCentsToFeninga, savingsFacts, summarize, type Category, type CategoryMonth, type DayTotal, type Expense, type Savings, type Summary } from '@money-tracker/shared';
-import { MOCK_BUDGETS, MOCK_GOAL, MOCK_GROUP, mockExpenses } from '@money-tracker/shared/mock';
+import { MOCK_BUDGETS, MOCK_GOALS, MOCK_GROUP, mockExpenses } from '@money-tracker/shared/mock';
 import { bs, site } from '@/text/bs';
 
 // Invented data for the demo, the pictures on the public pages and the design previews. The expenses are the same
@@ -15,7 +15,7 @@ export const WEEK_START = '2026-12-21';
 export const DAYS_IN_MONTH = 31;
 export const DAYS_LEFT = 5; // today is one of them
 export const BUDGET = MOCK_BUDGETS.private;
-export const GOAL = MOCK_GOAL;
+export const GOAL = MOCK_GOALS.private;
 
 /** In the demo you are Amra. The name is never sent anywhere. */
 export const ME = { name: site.app.groups.people.amra, isMe: true };
@@ -41,7 +41,7 @@ export const demoSpaces: { id: DemoSpaceId; type: 'private' | 'group'; name: str
   { id: 'dvoje', type: 'group', name: MOCK_GROUP.name },
 ];
 
-export const demoGoals: Record<DemoSpaceId, number | null> = { privatno: GOAL, dvoje: null };
+export const demoGoals: Record<DemoSpaceId, number | null> = { privatno: GOAL, dvoje: MOCK_GOALS.group };
 
 export const inSpace = (list: DemoExpense[], space: DemoSpaceId) => list.filter(({ spaceId }) => spaceId === space);
 
@@ -52,7 +52,8 @@ export const firstOf = (list: DemoExpense[]) => list.reduce<string | null>((firs
 /** The numbers of Početna and Troškovi, from the same calculation as in the real app. */
 export function summaryOf(all: DemoExpense[], space: DemoSpaceId, month = THIS_MONTH, goals = demoGoals): Summary {
   const list = inSpace(all, space);
-  return summarize({ rows: rowsOf(list), largest: inMonth(list, month), first: firstOf(list), today: TODAY, month, budget: space === 'dvoje' ? MOCK_BUDGETS.group : BUDGET, goal: goals[space] ?? 0 });
+  const own = inMonth(list, month);
+  return summarize({ rows: rowsOf(list), largest: own, largestOf: own.toSorted((a, b) => b.amount - a.amount || b.date.localeCompare(a.date)), first: firstOf(list), today: TODAY, month, budget: space === 'dvoje' ? MOCK_BUDGETS.group : BUDGET, goal: goals[space] ?? 0 });
 }
 
 /** What "Uštedi" shows, from the same calculation as in the real app. */

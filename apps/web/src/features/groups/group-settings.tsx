@@ -38,7 +38,7 @@ export function RenameGroup({ group }: { group: SpaceDetails }) {
   }
 
   return (
-    <SectionCard quiet title={bs.groups.settings}>
+    <SectionCard kind="quiet" title={bs.groups.settings}>
       <form
         noValidate
         className="flex flex-col gap-3"

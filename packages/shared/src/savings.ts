@@ -20,6 +20,12 @@ const SMALL = 1500; // on average up to 15 KM is a small expense
 const OFTEN = 8; // times in 30 days, about twice a week
 const ABOVE_AMOUNT = 1500;
 const ABOVE_PERCENT = 15;
+/** A comparison of weekends and workdays needs this many expenses on each side, and a difference that says something. */
+const ENOUGH_PER_SIDE = 8;
+const DIFFERENT_AMOUNT = 200;
+const DIFFERENT_PERCENT = 10;
+/** On fewer days than this "the three most expensive" are simply all of them. */
+const ENOUGH_FOR_TOP = 6;
 
 export const cutSchema = z.object({
   id: z.string().min(1).max(200),
@@ -56,7 +62,7 @@ const readySchema = z.object({
   /** The most that our suggestions add up to. */
   possible: z.int(),
   above: z.array(z.object({ category: categorySchema, amount: z.int(), usual: z.int() })),
-  /** The average per day, without bills. Empty when there are fewer than four whole weeks. */
+  /** The average per day, without bills. Empty when there is too little for a fair comparison, or no real difference. */
   week: z.object({ weekend: z.int(), workday: z.int(), weeks: z.int() }).nullable(),
   /** The most expensive days, without bills, and what cost the most on each. */
   expensiveDays: z.array(z.object({ date: calendarDateSchema, amount: z.int(), item: z.string(), category: categorySchema })),
@@ -257,7 +263,7 @@ function findMonthly<One extends SavingsExpense>(expenses: readonly One[], today
   });
 }
 
-/** Categories that cost clearly more than in an average earlier block. */
+/** Categories that cost clearly more than in an average earlier block. One that never cost anything has no "usual". */
 function findAbove(latest: readonly SavingsExpense[], blocks: readonly (readonly SavingsExpense[])[]) {
   if (blocks.length === 0) return [];
   return categorySchema.options
@@ -266,7 +272,7 @@ function findAbove(latest: readonly SavingsExpense[], blocks: readonly (readonly
       amount: sum(latest.filter((one) => one.category === category)),
       usual: divideAmount(sum(blocks.flat().filter((one) => one.category === category)), blocks.length),
     }))
-    .filter(({ amount, usual }) => amount - usual >= ABOVE_AMOUNT && (amount - usual) * 100 >= usual * ABOVE_PERCENT)
+    .filter(({ amount, usual }) => usual > 0 && amount - usual >= ABOVE_AMOUNT && (amount - usual) * 100 >= usual * ABOVE_PERCENT)
     .sort((a, b) => b.amount - b.usual - (a.amount - a.usual));
 }
 
@@ -276,16 +282,19 @@ function weekendsAndWorkdays(expenses: readonly SavingsExpense[], first: string,
   const from = addDays(today, 1 - weeks * 7);
   const list = expenses.filter(({ date, category }) => date >= from && date <= today && category !== 'bills');
   const isWeekend = ({ date }: SavingsExpense) => weekday(date) >= 5;
-  return {
-    weekend: divideAmount(sum(list.filter(isWeekend)), weeks * 2),
-    workday: divideAmount(sum(list.filter((one) => !isWeekend(one))), weeks * 5),
-    weeks,
-  };
+  const [weekends, workdays] = [list.filter(isWeekend), list.filter((one) => !isWeekend(one))];
+  if (Math.min(weekends.length, workdays.length) < ENOUGH_PER_SIDE) return null;
+  const weekend = divideAmount(sum(weekends), weeks * 2);
+  const workday = divideAmount(sum(workdays), weeks * 5);
+  const difference = Math.abs(weekend - workday);
+  if (difference < DIFFERENT_AMOUNT || difference * 100 < Math.max(weekend, workday) * DIFFERENT_PERCENT) return null;
+  return { weekend, workday, weeks };
 }
 
 function mostExpensiveDays(latest: readonly SavingsExpense[]) {
   const days = new Map<string, SavingsExpense[]>();
   for (const expense of latest) if (expense.category !== 'bills') days.set(expense.date, [...(days.get(expense.date) ?? []), expense]);
+  if (days.size < ENOUGH_FOR_TOP) return [];
   return [...days]
     .map(([date, list]) => {
       const largest = list.reduce((best, one) => (one.amount > best.amount ? one : best));

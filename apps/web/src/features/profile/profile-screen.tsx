@@ -53,7 +53,7 @@ export function ProfileScreen() {
         <SectionCard title={bs.groups.title} text={bs.groups.intro}>
           <GroupLinks groups={me.spaces.filter(({ type }) => type === 'group')} />
         </SectionCard>
-        <SectionCard quiet title={bs.profile.export} text={bs.profile.exportText}>
+        <SectionCard kind="quiet" title={bs.profile.export} text={bs.profile.exportText}>
           <ExportLink />
         </SectionCard>
         {me.canMarkWrong && (

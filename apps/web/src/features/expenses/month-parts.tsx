@@ -3,9 +3,10 @@
 import { addMonths, formatKm, monthOf, type Category, type Summary } from '@money-tracker/shared';
 import { ChevronLeft, ChevronRight, RotateCcw, Search, X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { BigAmount, percentOf } from '@/components/app/amount';
+import { percentOf } from '@/components/app/amount';
 import { CategoryGlyph } from '@/components/app/category-icon';
 import { Chip } from '@/components/app/composer';
+import { CountingAmount } from '@/components/app/counting-amount';
 import { CategoryRing } from '@/components/app/rings';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,7 +33,7 @@ export function MonthPicker({ month, first, last, onChange, className }: MonthCh
       <Button variant="outline" size="icon" className="rounded-full" aria-label={text.previousMonth} disabled={month <= first} onClick={() => onChange(addMonths(month, -1))}>
         <ChevronLeft className="size-5" aria-hidden />
       </Button>
-      <h2 aria-live="polite" className="min-w-40 text-center text-[1.0625rem] font-semibold @max-[15rem]:order-first @max-[15rem]:w-full">
+      <h2 aria-live="polite" className="min-w-[min(100%,10rem)] text-center text-[1.0625rem] font-semibold @max-[15rem]:order-first @max-[15rem]:w-full">
         {monthName(month)}
       </h2>
       <Button variant="outline" size="icon" className="rounded-full" aria-label={text.nextMonth} disabled={month >= last} onClick={() => onChange(addMonths(month, 1))}>
@@ -91,7 +92,7 @@ export function MonthTotal({ amount, fit, compared }: { /** Empty while it loads
         <p className="text-[0.9375rem] leading-5 text-muted-foreground">{text.total}</p>
         {amount !== undefined ? (
           <div className="flex items-center gap-2 pt-1">
-            <BigAmount amount={amount} fit={fit} className="min-w-0 leading-none" />
+            <CountingAmount amount={amount} fit={fit} className="min-w-0 leading-none xl:[--big:5rem]" />
             <OpensMark className="size-6" />
           </div>
         ) : (
@@ -126,7 +127,8 @@ export function MonthCard({ choice, today, selected, hrefOf, children }: { hrefO
           </div>
           <dl className="pairs gap-2.5 @2xl:col-start-1 @2xl:max-w-lg">
             <Figure label={text.perDay} opens={selected && { id: 'prosjek', value: formatKm(selected.perDay) }}>{selected ? formatKm(selected.perDay) : waiting}</Figure>
-            {whole ? <Figure label={text.count} opens={selected && { id: 'ukupno', value: String(selected.count) }}>{selected ? selected.count : waiting}</Figure> : <Figure label={text.expected} opens={selected?.expected != null ? { id: 'ocekivano', value: formatKm(selected.expected) } : undefined}>{!selected ? waiting : selected.expected === null ? text.tooEarly : formatKm(selected.expected)}</Figure>}
+            {/* Without a fair guess about the rest of the month, the number of expenses stands there. */}
+            {whole || selected?.expected === null ? <Figure label={text.count} opens={selected && { id: 'ukupno', value: String(selected.count) }}>{selected ? selected.count : waiting}</Figure> : <Figure label={text.expected} opens={selected && { id: 'ocekivano', value: formatKm(selected.expected!) }}>{selected ? formatKm(selected.expected!) : waiting}</Figure>}
           </dl>
           {selected && largest && <MonthRing selected={selected} hrefOf={hrefOf} className="hidden @2xl:col-start-2 @2xl:row-span-2 @2xl:row-start-1 @2xl:block" size={216} withName />}
         </div>

@@ -1,6 +1,6 @@
 # Design
 
-The look of Money Tracker: almost black, with a green light that goes from teal over mint to a little warm brown. In the app every screen starts with a coloured area at the top. One large pastel card with dark text and a big number lies over its lower edge, and lighter green cards lie on the dark page below. The public pages, the demo and the real app use the same style.
+The look of Money Tracker: very dark green, with a light that goes from teal over mint to a little warm brown. In the app every screen starts with a coloured area at the top. One large pastel card with dark text and a big number lies over its lower edge, and lighter green cards lie on the page below, where a soft light goes on behind them. The public pages, the demo and the real app use the same style.
 
 Every colour, font and shared size is in `apps/web/src/theme.css`. There is one dark theme for everything, no light one. If this file and `theme.css` disagree, `theme.css` is right and this file needs a fix.
 
@@ -32,7 +32,7 @@ And four pastels, mixed from those colours, for the cards of the app:
 
 In components use the names (`bg-card`, `text-muted-foreground`, `border-sage/15`, `text-mint`), never a colour code. The only exceptions are Google's own mark and the white of its button, the darker end of our symbol, and the file `icon.svg`.
 
-- **Text:** `foreground` for what matters, `muted-foreground` for details. Nothing lighter than that for text someone has to read.
+- **Text:** `foreground` for what matters, `muted-foreground` for details. Nothing weaker than that for text someone has to read. On an important or a tinted card `muted-foreground` is lighter by itself. After changing a card or a tint, measure the text in its lightest corner: at least 4.5 : 1.
 - **Accent:** at most one mint button in view. The Google button is light, because it is the most important one on the public pages.
 - **Warm notes** (`note`, `note-line`, `note-text`): "Uskoro", "Nacrt", the demo bar, placeholders, a missing amount. They mean "careful, this isn't finished".
 - **Errors** are `destructive`, always with words, never only a colour.
@@ -62,6 +62,8 @@ In a ring that lies directly on a pastel card every colour is a deeper version o
 
 Some pairs look close to a colour-blind person, and the grey of Ostalo is close to its neighbours for everybody, so a category colour never stands alone: there is always an icon or a name with it (`CategoryIcon`, `Row`, the list beside a ring).
 
+The card of a category is tinted with its colour (`categoryLight` gives `--tint`): strongest in the top left corner, weaker over the rest. Dark colours have a lighter version for light and lines, `--light-<category>`, because brown or violet light on dark green can't be seen. The four tiles on Početna use the same lights: blue for today, yellow for the week, olive for the comparison, green for the expected total.
+
 ## Text
 
 - One font, Red Hat Display, for everything. The file is in `apps/web/src/fonts` with its licence, so nothing is loaded from Google. Urbanist was tried first: its digits aren't equally wide, so amounts didn't line up, and the version from Google has no đ.
@@ -75,7 +77,9 @@ Some pairs look close to a colour-blind person, and the grey of Ostalo is close 
 
 ## Space and shape
 
-- Pages are at most 1200 px wide, with 16 px at the sides on a phone and 32 px from 768 px. Between sections 64 / 144 px.
+- Pages are at most 1200 px wide, with 16 px at the sides on a phone and 32 px from 768 px. In the app that is the room beside the menu. From 1280 px large numbers and card titles are a little bigger.
+- Two columns end at about the same height. When one would be much shorter, a part moves under it or goes over the whole width. No big empty hole.
+- Between the sections of a public page 64 px on a phone, 144 px on a computer.
 - Corners: large cards 28 px (`.panel`), pastel cards and the large field 28 px, tiles 24 px, rows inside a pastel card 20 px, pieces in pictures 18 px (`.piece`), fields 12 px. Buttons are pills on the public pages.
 - The focused button is never behind the bar at the bottom (`.bottom-bar` with `scroll-padding` in `theme.css`).
 - Everything you can tap is at least 44 px high (`h-control`); the main buttons are 52 to 56 px. A `Chip` looks smaller, but its touch area is 44 px.
@@ -84,22 +88,27 @@ Some pairs look close to a colour-blind person, and the grey of Ostalo is close 
 
 Light falls from the top left. From back to front:
 
-1. **The page:** almost black.
+1. **The page:** very dark green, never flat black. Teal, green and a little warm light go on down the page behind the cards (`--page-light`), under a very fine grain (`--grain`), so that the light has no stripes.
 2. **The coloured area** at the top: strong teal and green light with a clear, round lower edge. It scrolls with the page.
-3. **Quiet cards:** flat, with a thin line. For what only adds to the rest: the largest expenses, the most expensive days, the export.
-4. **Raised cards:** clearly lighter than the page, with a bright edge on top and a deep, soft shadow.
-5. **The main card:** pastel, with a visible lower edge like thick card, and the deepest shadow. It starts on the coloured area and ends below it, so it visibly lies on top. **One on every page.**
+3. **Quiet cards:** darker than the page and a little sunken into it. For what only adds to the rest: the days on Početna, the largest expenses, the most expensive days, the export.
+4. **Normal cards:** lighter than the page, with a bright edge on top and a soft shadow.
+5. **Important cards:** clearly lighter than the normal ones, higher, with a deep shadow. One or two on a page: the latest expenses on Početna, the months on Troškovi, the explanation on Uštedi, today on Dodaj trošak.
+6. **The main card:** pastel, with a visible lower edge like thick card, and the deepest shadow. It starts on the coloured area and ends below it, so it visibly lies on top. **One on every page.**
 
-Buttons and chips are raised above their card, fields and tracks are sunken into it. Menus and questions lie above everything. When two cards of different importance look the same, change the less important one to quiet.
+Buttons and chips are raised above their card, fields and tracks are sunken into it. Menus and questions lie above everything. When two cards of different importance look the same, change the kind of one of them (`SectionCard kind="important"`, `"normal"` or `"quiet"`).
 
 | Class | For |
 |---|---|
-| `.page-light` | the almost black page. It stays in its place while the page scrolls |
+| `.page-light` | the page with its light and grain. It stays in its place while the page scrolls |
 | `.page-top` | the coloured area at the top. No line of text may run over its lower edge |
 | `main-card`, always with `.pastel` | the one main card of a page |
-| `layer` | a raised card |
-| `.tile` | one card in a row of equal ones, a little lower. With `--glow-from` a colour falls into its corner |
-| `quiet` | a quiet card (`SectionCard quiet`) |
+| `layer` | a normal card |
+| `layer-high` | an important card |
+| `.tile` | one card in a row of equal ones, a little lower. With `--tint` it takes on a colour |
+| `.icon-raised` | the larger icon on a category card, like a small raised button |
+| `.usual-mark` | the thin light line on a bar that marks the average |
+| `.lift` | a card that can be tapped rises 3 px under the mouse |
+| `quiet` | a quiet card |
 | `raised`, with `--raise` | a second button or a chip |
 | `main-button` | the one mint button |
 | `sunken`, `.well` | fields, tracks and the large text field: darker, with the shadow inside |
@@ -136,7 +145,7 @@ A phone shows every section of the home page, but fewer cards and less text: one
 
 | Where | What |
 |---|---|
-| `components/app` | `AppFrame` and `ScreenHeader` (the frame of every app screen), `Composer` and `Chip` (the large text field), `SectionCard` and `LastSection` (the parts of a screen), `Avatar`, `SpaceCards`, `Tiles`, `CategoryBars`, `BigAmount`, `CategoryIcon`, `CategoryRing`, `BudgetRing`, `Row`, `SplitBar`, `DayBars`, `MonthBars`, and the frames for pictures `Window` and `Phone` |
+| `components/app` | `AppFrame` and `ScreenHeader` (the frame of every app screen), `Composer` and `Chip` (the large text field), `SectionCard` and `LastSection` (the parts of a screen), `Avatar`, `SpaceCards`, `Tiles`, `CategoryBars`, `BigAmount`, `CountingAmount`, `SmallLine`, `CategoryIcon`, `CategoryRing`, `BudgetRing`, `Row`, `SplitBar`, `DayBars`, `MonthBars`, and the frames for pictures `Window` and `Phone` |
 | `components/public` | `Symbol`, `Section`, `Heading`, `Panel`, `Points`, `PillLink`, `Soon`, `Moving`, `Replay` |
 | `features/expenses` | `ResultCard` (the expenses from a sentence), `SavedCard` (the message after saving), `ExpenseRow`, `MonthCard`, `SearchField` and `CategoryFilter` (the top of Troškovi) |
 | `features/home` | `HomeView` and `HomeSection`: the layout of Početna |
@@ -149,7 +158,7 @@ Icons are from lucide only.
 
 ## Dodaj trošak
 
-- One column, on a computer with a second one beside it: what was spent today, what still can be, and the latest five expenses, so that nothing is added twice. The large field is the main card of the page: light and raised here, sunken (`.well`) on Početna, 20 px text, an example that types itself while the field is empty, small chips, and a round button to send. Ctrl+Enter also sends. We made it ourselves: the component that gave the idea has no clear licence.
+- One column, on a computer with a second one beside it: what was spent today (important), what still can be, and the latest five expenses, so that nothing is added twice. Under the field stand four examples of what can be written. Tapping one puts it into the field, after what is already there. The large field is the main card of the page: light and raised here, sunken (`.well`) on Početna, 20 px text, an example that types itself while the field is empty, small chips, and a round button to send. Ctrl+Enter also sends. We made it ourselves: the component that gave the idea has no clear licence.
 - The result is one mint card: the total as a big number, then one row per expense with icon, name, category, day and amount. The whole row opens its fields.
 - An amount that is missing makes its row yellow, with an icon, words and a field right there. The total says that something is missing.
 - One main button, "Sačuvaj". Then a green card: the tick draws itself and the total of the month counts up, in about one second. No confetti.
@@ -158,7 +167,7 @@ Icons are from lucide only.
 ## Početna
 
 - On top the spaces as stacked cards. The next two look out from behind with their name and total. Swipe or tap to change. The list beside the title does the same: for the keyboard, for screen readers and for more than three spaces.
-- Then the field and four tiles. Each tile answers a question that the total doesn't: today and the average for a day, this week, more or less than last month until the same day, and what we expect until the end of the month, under or over the budget. Then the latest five expenses and spending by category (the five largest, the rest in one line). With room for it also every day of the month.
+- Then the field and four tiles. Each tile answers a question that the total doesn't: today and the average for a day, this week, more or less than last month until the same day, and what we expect until the end of the month, under or over the budget. When there is nothing fair to compare with, the third tile shows the average for a day, and when there is too little to expect anything, the fourth shows the largest expense. Then the latest five expenses and spending by category (the five largest, the rest in one line). With room for it also every day of the month.
 - On a phone one column. From about 670 px the field and the tiles stand to the right of the cards. The layout looks at its own width (`@container`), so it also works in pictures.
 - The budget stands on the card of the space: what can still be spent today, and what is left.
 - A new user sees the card with 0,00 KM, the field, three examples to tap and one sentence. While loading, the shapes are already in their place. An error stands where the data would be, with "Pokušaj ponovo", and the field still works.
@@ -167,19 +176,22 @@ Icons are from lucide only.
 
 - The month with arrows stands on one mint card: its total, the comparison with the same day last month, the average for a day, what we expect until the end of the month, and the ring.
 - Then a switch, "Kategorije" or "Po danima", and search. Search looks at the names in the whole month and doesn't care about č, ć, š, ž or đ.
-- **Kategorije** comes first: one tile per category with icon, name, total, share, number of expenses and the change from last month. Up is warm, down is mint, always with an arrow. The largest one takes the whole row on a computer.
+- **Kategorije** comes first: one tinted card per category with icon, name, total, share, number of expenses and the change from last month. Up is warm, down is mint, always with an arrow. The largest one takes the whole row on a computer.
+- Under the bar of a category stand its largest expense (from three expenses on), its last day and a small line of up to six months (from three months on). On a phone only the first four cards have them, so the page doesn't get too long.
+- All bars of a page have one scale, so they can be compared, and the thin mark on each is the average of up to five earlier whole months. One sentence below explains the mark and the line.
 - A category opens on its own page: the total, six months, the average, the days, and its expenses. Equal ones are joined ("Kafa, 37 puta") and open to show each one.
 - **Po danima:** one card per day, with "Danas", "Jučer" or the date and the total of the day above it. With a filter or a search it is the total of what is shown.
 - The title of an expense is a clean name with a capital letter. What was typed stands only inside the expense, as a small note.
 - The whole row opens its fields, in its place. Deleting is inside, and always asks first. A row that isn't yours has no pencil.
-- On a computer the charts and the largest expenses stand on the right.
+- On a computer the charts stand on the right. The largest expenses are where both columns then end together: under the cards with up to four categories, over the whole width with five or six, under the charts with more, and five instead of three with all nine.
 
 ## Uštedi
 
 - The main card is green: what the plan saves in a month, how far that is from the goal, and what is spent with and without the plan. It changes at once when a cut is moved.
-- Each possible cut is a `.tile` with minus, a slider and plus (`.slide`). A subscription has only two choices, "Zadrži" and "Bez toga".
-- "Objasni mi plan" stands under the cuts on a phone and beside them on a computer. The text of Claude is always marked as such.
-- The facts stand at the end or on the right. A bill never has an amount there.
+- Each possible cut is a `.tile` with minus, a slider and plus (`.slide`). A subscription has only two choices, "Zadrži" and "Bez toga". On a computer they stand in two columns.
+- "Objasni mi plan" stands under the cuts, over the whole width. In the demo there is an example of the text instead, marked "Primjer", with the amounts of the plan on the page.
+- The facts stand at the end, in rows of equal height. A bill never has an amount there.
+- A fact that says nothing isn't shown: "Vikend i radni dan" needs at least eight days with expenses on each side and a clear difference, and the most expensive days need at least six days.
 - With too little data the main card says what is missing, with two bars, and there is no advice.
 
 ## Grupe, Profil and an invite
@@ -206,6 +218,7 @@ Every number and every part of a chart can be tapped, and shows exactly which ex
 ## Rings and charts
 
 - The track is sunken and darker than the card. The coloured parts lie raised above it, with a soft light at the end of the largest one.
+- The expected total of a month needs at least 10 expenses this month and 20 before it. It is never the same as what is already spent while there are days left: then it is hidden.
 - A ring that says **"Ostalo"** colours the part that is **left**, never the part that was spent.
 - A ring that says **"Potrošeno"** is split by category, the largest first.
 - The amount per day in the budget: (budget − goal − spent before today) ÷ days left, **with today**. `perDay` in `features/demo/data.ts`.
@@ -216,13 +229,15 @@ Every number and every part of a chart can be tapped, and shows exactly which ex
 
 ## Movement
 
-- Parts of a page rise a little when they come into view (`.reveal`), bars rise (`.bars-rise`), the top picture types its sentence once, the strip and the circling icons move slowly and have a pause button.
+- In the app, once, when a page opens: the number on the main card counts up (0.65 s, and nothing around it moves), and bars, columns and rings grow. Cards that can be tapped rise a little under the mouse. Nothing repeats and nothing moves by itself afterwards.
+- On the public pages, parts of a page rise a little when they come into view (`.reveal`), bars rise (`.bars-rise`), the top picture types its sentence once, the strip and the circling icons move slowly and have a pause button.
 - All of it is inside `prefers-reduced-motion: no-preference`. When people turn movement off, or in an old browser, everything simply stands in its final state. So content never depends on movement.
 - A parent of `.reveal` uses `overflow-clip`, not `overflow-hidden`, otherwise the movement doesn't start.
 
 ## Words
 
 - Short, as you'd explain it to a friend, informal "ti". No advertising words.
+- The app speaks as "mi": "Pročitali smo", "Naš prijedlog", "Objasni mi plan". It never names Claude, another model or a company. The one exception is Privatnost, which says honestly who processes the text. Kako radi may say that artificial intelligence helps to read the sentence. A test in `bs.test.ts` checks this.
 - Everything that doesn't work yet has the mark "Uskoro" (`Soon`). When a feature is finished, remove the mark and check the sentences beside it.
 - No invented numbers of users, results or partners. Amounts inside the pictures are invented, and they add up.
 - All of it is in `apps/web/src/text/bs.ts`: `site` for the public pages and the demo, `legal` for Privatnost and Uslovi. In `legal`, `[[...]]` is a gap to fill in.

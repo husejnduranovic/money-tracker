@@ -16,8 +16,11 @@ const isWeekend = ({ date }: { date: string }) => weekday(date) >= 5;
 /** What the code found in the expenses. Only facts: what to do with them is in the plan. */
 export function SavingsFactCards({ facts: { from, until, above, week, expensiveDays, billsToCheck }, today }: { facts: ReadySavings; today: string }) {
   const largest = week && Math.max(1, week.weekend, week.workday);
+  const count = [above.length > 0, week, expensiveDays.length > 0, billsToCheck.length > 0].filter(Boolean).length;
+  if (count === 0) return null;
   return (
-    <>
+    // Beside each other in whole rows, as high as the highest of them, so that no place stays empty.
+    <div className={cn('grid grid-cols-1 gap-5 lg:gap-6', count > 1 && 'md:grid-cols-2', count === 3 && 'md:max-xl:*:last:col-span-2 xl:grid-cols-3')}>
       {above.length > 0 && (
         <SectionCard title={text.above}>
           <ul className="-my-2">
@@ -76,7 +79,7 @@ export function SavingsFactCards({ facts: { from, until, above, week, expensiveD
         </SectionCard>
       )}
       {expensiveDays.length > 0 && (
-        <SectionCard quiet title={text.days} text={text.daysText}>
+        <SectionCard kind="quiet" title={text.days} text={text.daysText}>
           <ul className="-my-1.5">
             {expensiveDays.map(({ date, amount, item, category }) => (
               <li key={date} className={cn(row, 'flex items-center gap-3.5 py-2')}>
@@ -104,8 +107,8 @@ export function SavingsFactCards({ facts: { from, until, above, week, expensiveD
         </SectionCard>
       )}
       {billsToCheck.length > 0 && (
-        <SectionCard quiet title={text.bills} text={text.billsText}>
-          <ul className="flex flex-wrap gap-2">
+        <SectionCard kind="quiet" title={text.bills} text={text.billsText}>
+          <ul className="flex flex-col gap-3">
             {billsToCheck.map((name) => (
               <li key={name} className="flex min-w-0 items-center gap-2 text-[1rem] leading-6 font-medium wrap-anywhere">
                 <ReceiptText className="size-4 shrink-0 text-muted-foreground" aria-hidden /> {name}
@@ -114,7 +117,7 @@ export function SavingsFactCards({ facts: { from, until, above, week, expensiveD
           </ul>
         </SectionCard>
       )}
-    </>
+    </div>
   );
 }
 

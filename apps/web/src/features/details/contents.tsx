@@ -1,7 +1,7 @@
 'use client';
 
 import { addDays, formatDate, formatKm, weekday, type Category, type Expense } from '@money-tracker/shared';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { BigAmount, Km } from '@/components/app/amount';
 import { LinkButton } from '@/components/link-button';
@@ -11,6 +11,7 @@ import { ExpenseRows } from '@/features/expenses/expense-rows';
 import { sumOf } from '@/features/expenses/list';
 import { Switch } from '@/features/expenses/month-parts';
 import { holdPlace } from '@/lib/hold-place';
+import { cn } from '@/lib/utils';
 import { bs, dayLabel, usualSentence } from '@/text/bs';
 import { DetailsFrame, useDetails, type Loaded, type Query } from './details';
 
@@ -188,8 +189,9 @@ export function ShowExpenses({ id, name }: { id: string; name: string }) {
   if (!details) return null;
   const isOpen = details.open === id;
   return (
-    <Button variant="outline" className="rounded-full" aria-expanded={isOpen} aria-label={`${text.show}: ${name}`} onClick={() => (isOpen ? details.close() : details.show(id))}>
+    <Button variant="ghost" className="-mr-2 -mb-2 gap-1 rounded-full text-muted-foreground" aria-expanded={isOpen} aria-label={`${text.show}: ${name}`} onClick={() => (isOpen ? details.close() : details.show(id))}>
       {isOpen ? text.hide : text.show}
+      <ChevronDown className={cn('transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')} aria-hidden />
     </Button>
   );
 }

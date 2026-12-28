@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { addDays } from './dates.js';
+import { addDays, weekday } from './dates.js';
 import type { Category } from './expenses.js';
-import { mockExpenses } from './mock/index.js';
+import { MOCK_GOALS, mockExpenses } from './mock/index.js';
 import { eurCentsToFeninga } from './money.js';
 import { nameKey } from './names.js';
 import { applyChoices, planFor, savingOf, savingsFacts, savingsFactsSchema, type ReadySavings, type SavingsExpense } from './savings.js';
@@ -83,8 +83,8 @@ describe('medicine, rent and bills', () => {
   it('an unknown expense that comes every month is not suggested, and no other cut counts it', () => {
     const monthly = ['2026-12-15', '2026-11-15', '2026-10-15'].map((date) => one(date, 'Emina', 40_000, 'other'));
     expect(ready([...quiet, ...monthly]).cuts).toEqual([]);
-    const gift = one('2026-12-20', 'poklon', 9000, 'other');
-    const { cuts } = ready([...quiet, ...monthly, gift]);
+    const gifts = [one('2026-12-20', 'poklon', 9000, 'other'), one('2026-11-08', 'razglednica', 300, 'other')];
+    const { cuts } = ready([...quiet, ...monthly, ...gifts]);
     expect(cuts).toMatchObject([{ kind: 'category', amount: 9000, isRest: true, max: 4 }]);
   });
 
@@ -134,9 +134,10 @@ describe('a break from the app', () => {
     expect(ready([one(addDays(TODAY, -195), 'hljeb', 100, 'other'), ...steady, ...lunches]).above).toEqual([]);
   });
 
-  it('still counts a written month without that category', () => {
-    const before = one(addDays(TODAY, -40), 'cipele', 9000, 'shopping');
-    expect(ready([one(addDays(TODAY, -59), 'šal', 1000, 'shopping'), before, ...lunches]).above).toEqual([{ category: 'food', amount: 50_000, usual: 0 }]);
+  it('still counts a written month without that category, but one that never cost anything has nothing to compare with', () => {
+    const before = [one(addDays(TODAY, -40), 'cipele', 9000, 'shopping'), one(addDays(TODAY, -89), 'šal', 1000, 'shopping')];
+    expect(ready([...before, ...lunches]).above).toEqual([]);
+    expect(ready([...before, one(addDays(TODAY, -70), 'ručak', 1000, 'food'), ...lunches]).above).toEqual([{ category: 'food', amount: 50_000, usual: 500 }]);
   });
 });
 
@@ -148,6 +149,19 @@ describe('facts about days', () => {
     expect(week).toEqual({ weekend: 2000, workday: 950, weeks: 4 }); // (20 × 5 + 90) ÷ 20 = 9,50
     expect(expensiveDays[0]).toEqual({ date: '2026-12-24', amount: 9500, item: 'pokloni', category: 'other' });
     expect(expensiveDays).toHaveLength(3);
+  });
+
+  it('say nothing when a comparison would not be fair, or would show no difference', () => {
+    const days = (weekend: number, workday: number, only: (date: string) => boolean = () => true) =>
+      ready(Array.from({ length: 56 }, (_, index) => addDays(TODAY, -index)).filter(only).map((date) => one(date, 'kafa', weekday(date) >= 5 ? weekend : workday, 'drinks'))).week;
+    expect(days(2000, 1000)).toMatchObject({ weekend: 2000, workday: 1000 });
+    expect(days(2000, 1900)).toBeNull(); // 1 KM
+    expect(days(20_000, 19_000)).toBeNull(); // 10 KM, but only 5 %
+    // Almost everything on weekends: seven expenses on workdays are too few to say what a workday costs.
+    let workdays = 0;
+    expect(days(2000, 1000, (date) => weekday(date) >= 5 || ++workdays <= 7)).toBeNull();
+    // Three days with expenses are not "the three most expensive ones".
+    expect(ready([...Array.from({ length: 20 }, () => one('2026-12-01', 'kafa', 200, 'drinks')), one(addDays(TODAY, -40), 'kafa', 200, 'drinks'), one('2026-12-05', 'šal', 900, 'shopping')]).expensiveDays).toEqual([]);
   });
 });
 
@@ -190,9 +204,15 @@ describe('the invented six months', () => {
     expect(applyChoices(cuts, planFor(cuts, null)).total).toBe(0);
   });
 
-  it('says that the group has too little in August', () => {
-    expect(facts(rows('group', '2026-08-10'), '2026-08-10').status).toBe('not_enough');
-    expect(facts(rows('group', TODAY)).status).toBe('ready');
+  it('says that the group has too little in July, and gives it a plan for its goal in December', () => {
+    expect(facts(rows('group', '2026-07-20'), '2026-07-20').status).toBe('not_enough');
+    const { cuts, possible, week } = ready(rows('group', TODAY));
+    expect(new Set(cuts.map(({ kind }) => kind)).size).toBe(3);
+    expect(possible).toBeGreaterThan(2 * MOCK_GOALS.group);
+    expect(applyChoices(cuts, planFor(cuts, MOCK_GOALS.group)).total).toBeGreaterThanOrEqual(MOCK_GOALS.group);
+    expect(week).not.toBeNull();
+    // The private one: 61,37 and 60,32 KM a day is the same, so there is nothing to say.
+    expect(ready(rows('private', TODAY)).week).toBeNull();
   });
 });
 

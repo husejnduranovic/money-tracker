@@ -18,7 +18,7 @@ import { AdviceCard, SavingsView } from './savings-view';
 import type { Plan } from './use-plan';
 
 const text = bs.savings;
-const EXPLAIN_TIMEOUT_MS = 32_000; // Claude has 25 seconds
+const EXPLAIN_TIMEOUT_MS = 32_000; // the API has 25 seconds for it
 
 export function SavingsScreen() {
   const { spaces } = useMe();
@@ -84,11 +84,11 @@ function Explanation({ spaceId, savings: { advice }, plan, onExplained }: { spac
   }
 
   return (
-    <div className="flex flex-col items-start gap-3">
-      <Button className="h-13! main-button w-full rounded-full px-7 text-base" disabled={state === 'busy' || plan.choices.length === 0} onClick={() => void explain()}>
+    <div className="layer-high flex flex-col items-start gap-x-6 gap-y-3 rounded-[1.75rem] p-5 sm:flex-row sm:items-center sm:p-6">
+      <Button className="h-13! main-button w-full shrink-0 rounded-full px-7 text-base sm:w-auto" disabled={state === 'busy' || plan.choices.length === 0} onClick={() => void explain()}>
         <Sparkles aria-hidden /> {state === 'busy' ? text.explaining : text.explain}
       </Button>
-      <p role="status" className="px-1 text-[0.9375rem] leading-6 text-pretty text-muted-foreground">
+      <p role="status" className="max-w-[60ch] text-[1rem] leading-6 text-pretty text-muted-foreground">
         {state === 'idle' ? text.explainNote : state === 'busy' ? text.explainWait : <span className="text-foreground">{text.explainProblems[state]}</span>}
       </p>
     </div>

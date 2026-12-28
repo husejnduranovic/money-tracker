@@ -28,7 +28,7 @@ export function AppFrame({
       <div className="relative lg:ml-56">
         <div className="page-top" aria-hidden />
         {banner}
-        <main className="stage relative mx-auto max-w-[1240px] px-4 pb-36 md:px-8 lg:pb-14">{children}</main>
+        <main className="stage relative mx-auto max-w-[1264px] px-4 pb-36 md:px-8 lg:pb-14">{children}</main>
       </div>
       {/* What scrolls away under the bar gets darker, so that nothing disturbs the names in it. */}
       <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-32 bg-linear-to-b from-transparent to-(--under-bar) lg:hidden" />

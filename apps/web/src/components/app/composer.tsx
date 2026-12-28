@@ -115,7 +115,7 @@ export function Composer({
             }
           }}
           className={cn(
-            compact ? 'min-h-12' : main ? 'min-h-36' : 'min-h-[5.25rem]',
+            compact ? 'min-h-12' : main ? 'min-h-36 lg:min-h-44' : 'min-h-[5.25rem]',
             'field-sizing-content block max-h-72 w-full grow resize-none bg-transparent px-3.5 pt-1.5 pb-2 text-xl leading-8 tracking-[-0.01em] outline-none placeholder:text-muted-foreground md:text-[1.375rem]',
           )}
         />

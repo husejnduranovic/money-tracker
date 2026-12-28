@@ -18,11 +18,11 @@ export function AddAside({ summary, latest, showAuthor, today }: { summary?: Pic
   const details = useDetails();
   return (
     <aside aria-label={bs.add.beside} className="hidden min-w-0 flex-col gap-5 lg:flex">
-      <SectionCard title={bs.home.today}>
+      <SectionCard kind="important" title={bs.home.today}>
         <div className="can-open @container -mx-3 -my-2 rounded-2xl px-3 py-2">
           {summary ? (
             <div className="flex min-h-7 items-center justify-between gap-2">
-              <BigAmount amount={summary.today} fit={36} className="min-w-0 leading-none" />
+              <BigAmount amount={summary.today} fit={44} className="min-w-0 leading-none" />
               <OpensMark />
               <Opens id={`danas-${today}`} label={`${bs.home.today}: ${formatKm(summary.today)}`} />
             </div>
@@ -33,7 +33,7 @@ export function AddAside({ summary, latest, showAuthor, today }: { summary?: Pic
         <DetailsSlot className="inset rounded-[1.25rem] p-4 pt-2.5">{(id) => dayDetails(id, { prefix: 'danas', today, onDate: (date) => details!.show(`danas-${date}`) })}</DetailsSlot>
         {summary?.budget && <BudgetSentence id="budzet-dodaj" budget={summary.budget} today={today} className="-mx-3 -my-2 min-h-control rounded-2xl px-3 py-2 text-[1rem] leading-6 text-muted-foreground" />}
       </SectionCard>
-      <SectionCard quiet title={bs.home.latest}>
+      <SectionCard title={bs.home.latest}>
         {!latest ? (
           <Skeleton rows={5} />
         ) : latest.length === 0 ? (

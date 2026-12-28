@@ -133,27 +133,41 @@
     --light: #f1f5ec; /* an icon on a dark circle, also on a pastel card, where "foreground" is dark */
 
     /*
-     * Depth, from back to front: the almost black page, the coloured light at its top, quiet cards, raised cards, and
-     * the one main card, which lies over the edge of the light. Light falls from the top left, so each level is clearly
-     * lighter than the one behind it, has a bright thin edge at the top and a wide soft shadow.
+     * Depth, from back to front: the dark page with soft light all the way down, the coloured light at its top, quiet
+     * cards sunken into the page, normal cards, important cards, and the one main card, which lies over the edge of the
+     * light. Light falls from the top left, so what is raised is lighter than the page, has a bright thin edge at the
+     * top and a wide soft shadow.
      * Fields and the tracks of rings are the other way round: they are sunken, darker, with the shadow inside.
      */
-    --card-top: #3b5248;
-    --card-end: #24352d;
+    --card-top: #2f443b;
+    --card-end: #1f2f28;
+    --high-top: #476454;
+    --high-end: #2f4a3d;
     --raise: #456054; /* a button or a chip on a card */
     --under-button: rgb(106 216 157 / 38%);
-    --edge: rgb(241 245 236 / 26%);
-    --edge-strong: rgb(241 245 236 / 36%);
+    --edge: rgb(241 245 236 / 20%);
+    --edge-strong: rgb(241 245 236 / 38%);
     --shine: rgb(255 255 255 / 34%);
     --field: rgb(3 8 6 / 46%);
     --sunken: inset 0 2px 6px rgb(0 0 0 / 50%), inset 0 -1px 0 rgb(241 245 236 / 10%);
-    --shade: 0 2px 4px rgb(0 0 0 / 40%), 0 14px 26px -8px rgb(0 0 0 / 62%), 0 44px 70px -24px #000;
+    --shade: 0 1px 3px rgb(0 0 0 / 36%), 0 14px 26px -12px rgb(0 0 0 / 62%);
+    --shade-high: 0 2px 4px rgb(0 0 0 / 42%), 0 16px 28px -8px rgb(0 0 0 / 62%), 0 46px 70px -26px #000;
     --shade-button: 0 1px 2px rgb(0 0 0 / 40%), 0 12px 22px -8px rgb(0 0 0 / 65%);
     --inset: rgb(3 8 6 / 26%);
     --scrim: rgb(2 6 5 / 66%); /* over the page while a panel or a question is open */
 
-    /* An app screen: almost black, so that everything on it can be lighter. */
-    --page-light: radial-gradient(90% 60% at 50% 0%, #0f1f1a, transparent), linear-gradient(180deg, #091310, #050907 55%, #030504);
+    /*
+     * An app screen: dark, so that everything on it can be lighter, but never flat black. Teal, green and warm light
+     * stand still behind the cards, so some of it is there however far someone scrolls. The very fine grain over it
+     * keeps such dark gradients from looking striped.
+     */
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .85 0 0 0 0 1 0 0 0 0 .92 .5 .5 0 0 -.42'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)' opacity='.16'/%3E%3C/svg%3E");
+    --page-light:
+        var(--grain),
+        radial-gradient(62% 46% at 96% 30%, rgb(29 104 121 / 46%), transparent),
+        radial-gradient(58% 46% at 2% 60%, rgb(46 122 80 / 40%), transparent),
+        radial-gradient(64% 40% at 88% 100%, rgb(110 98 54 / 34%), transparent),
+        linear-gradient(180deg, #0d1c17, #0a1512 60%, #0b1613);
     /* The area at the top of it: strong teal and green light, with a clear edge at the bottom. */
     --page-top:
         radial-gradient(46% 70% at 50% -34%, rgb(196 255 214 / 34%), transparent),
@@ -183,7 +197,7 @@
     /* Over what can be tapped: under the mouse, while it is pressed, and the line around what is open. */
     --over: rgb(241 245 236 / 6%);
     --over-more: rgb(241 245 236 / 12%);
-    --chosen: var(--pale);
+    --open-line: var(--pale);
     --slide-handle: linear-gradient(180deg, #ffffff, #cfe3d3);
 
     /* The bars of a chart, from top to bottom: an earlier month, the current one, and the one that was tapped. */
@@ -202,17 +216,35 @@
     --category-tobacco: #7d9c22;
     --category-entertainment: #7a78d8;
     --category-other: #98a08c;
+    /* The same colours as light: on the card of a category, and as its line. The dark ones are lighter here. */
+    --light-food: #6ad89d;
+    --light-transport: #4bb2d3;
+    --light-bills: #e8bb45;
+    --light-shopping: #ea6db6;
+    --light-drinks: #cf8f4a;
+    --light-health: #f0938e;
+    --light-tobacco: #a5c63a;
+    --light-entertainment: #9b98ff;
+    --light-other: #b4bda6;
 }
 
-/* A raised card on the page. */
+/* The three kinds of dark cards. A normal one: a little above the page. */
 @utility layer {
-    background: linear-gradient(168deg, var(--card-top), var(--card-end) 62%);
-    box-shadow: inset 0 1px 0 var(--edge), inset 1px 0 0 rgb(241 245 236 / 6%), var(--shade);
+    background: linear-gradient(168deg, var(--card-top), var(--card-end) 70%);
+    box-shadow: inset 0 1px 0 var(--edge), inset 1px 0 0 rgb(241 245 236 / 5%), var(--shade);
 }
-/* A quiet card, for what only adds to the rest: it lies flat on the page, without a shadow. */
+/* An important one: clearly lighter, higher, with a deep shadow. One or two on a page. */
+@utility layer-high {
+    --muted-foreground: #dde4d5;
+    --card-top: var(--high-top);
+    --card-end: var(--high-end);
+    background: radial-gradient(80% 90% at 0% 0%, rgb(214 255 226 / 8%), transparent 70%), linear-gradient(168deg, var(--high-top), var(--high-end) 66%);
+    box-shadow: inset 0 1px 0 var(--edge-strong), inset 1px 0 0 rgb(241 245 236 / 9%), var(--shade-high);
+}
+/* A quiet one, for what only adds to the rest: darker than the page and slightly sunken into it. */
 @utility quiet {
-    background: linear-gradient(180deg, #14201b, #0f1814);
-    box-shadow: inset 0 0 0 1px rgb(191 197 164 / 15%);
+    background: linear-gradient(180deg, rgb(1 5 4 / 58%), rgb(3 8 6 / 44%));
+    box-shadow: inset 0 2px 8px rgb(0 0 0 / 46%), inset 0 0 0 1px rgb(191 197 164 / 8%), 0 1px 0 rgb(241 245 236 / 11%);
 }
 /* A button or a chip on a card or on the page. Its colour comes from bg-secondary and similar. */
 @utility raised {
@@ -254,15 +286,33 @@
         background: linear-gradient(180deg, rgb(191 197 164 / 11%), rgb(191 197 164 / 4%) 55%, rgb(191 197 164 / 2%)), var(--ink);
     }
     /*
-     * One card in a row of equal ones, such as a category. Smaller and closer to the page than .layer. With --glow-from
-     * a little of that colour falls into its corner.
+     * One card in a row of equal ones, such as a number or a category. The whole card has a little of the colour from
+     * --tint, and more of it falls as light into the corner with the icon.
      */
     .tile {
+        --tint: transparent;
+        --muted-foreground: #dde4d5;
         background:
-            radial-gradient(85% 120% at 0% 0%, color-mix(in oklab, var(--glow-from, transparent) 24%, transparent), transparent 70%),
+            radial-gradient(80% 130% at 0% 0%, color-mix(in oklab, var(--tint) 28%, transparent), transparent 74%),
+            linear-gradient(168deg, color-mix(in oklab, var(--tint) 18%, transparent), color-mix(in oklab, var(--tint) 11%, transparent)),
             linear-gradient(168deg, var(--card-top), var(--card-end) 72%);
-        box-shadow: inset 0 1px 0 var(--edge), 0 2px 4px rgb(0 0 0 / 36%), 0 20px 30px -14px #000;
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, var(--tint) 45%, var(--edge)),
+            inset 0 0 0 1px color-mix(in oklab, var(--tint) 13%, transparent),
+            0 2px 4px rgb(0 0 0 / 36%),
+            0 20px 30px -16px color-mix(in oklab, var(--tint) 16%, #000);
     }
+    /* The icon on such a card: a raised button in the colour of the category. "currentColor" stays the icon itself. */
+    .icon-raised {
+        background: linear-gradient(160deg, color-mix(in oklab, var(--icon) 72%, white), var(--icon) 42%, color-mix(in oklab, var(--icon) 78%, black));
+        box-shadow:
+            inset 0 1.5px 0 rgb(255 255 255 / 55%),
+            inset 0 -2px 3px rgb(0 0 0 / 22%),
+            0 2px 4px rgb(0 0 0 / 40%),
+            0 10px 18px -6px color-mix(in oklab, var(--icon) 55%, #000);
+    }
+    /* A bar with the mark of the average: a thin light line, a little higher than the bar. */
+    .usual-mark { position: absolute; top: -0.1875rem; bottom: -0.1875rem; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--foreground); box-shadow: 0 0 0 1.5px rgb(6 14 11 / 70%); }
     /* The track of a switch between two views. The chosen one is raised. */
     .switch {
         background: var(--field);
@@ -309,8 +359,8 @@
     .opens:hover { background: var(--over); }
     .opens:active { background: var(--over-more); }
     .opens:focus-visible { box-shadow: 0 0 0 3px var(--ring); }
-    .opens[aria-expanded='true'] { box-shadow: 0 0 0 2px var(--chosen); }
-    .opens[aria-expanded='true']:focus-visible { box-shadow: 0 0 0 4px var(--chosen); }
+    .opens[aria-expanded='true'] { box-shadow: 0 0 0 2px var(--open-line); }
+    .opens[aria-expanded='true']:focus-visible { box-shadow: 0 0 0 4px var(--open-line); }
     /* A piece of a ring, invisible until the mouse is over it. */
     .ring-piece { fill: transparent; cursor: pointer; outline: none; -webkit-user-drag: none; -webkit-tap-highlight-color: transparent; }
     .ring-piece:hover { fill: var(--over); }
@@ -353,7 +403,7 @@
         --fill: #1c7a52;
         --over: rgb(14 24 19 / 6%);
         --over-more: rgb(14 24 19 / 13%);
-        --chosen: #0e1813;
+        --open-line: #0e1813;
         --down: #0d5a38;
         --note: #fff3c9;
         --note-line: #8a6a12;
@@ -458,7 +508,7 @@
             0 1px 0 rgb(241 245 236 / 12%);
     }
 
-    /* The page of the app, behind everything. It stays while the page scrolls, in a layer of its own, so it is cheap. */
+    /* The light behind everything in the app. It stays while the page scrolls, in a layer of its own, so it is cheap. */
     .page-light {
         position: fixed;
         inset: 0;
@@ -567,6 +617,17 @@
     /* A whole card that can be pressed moves less, because it is large. */
     .press-card { transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.18s; }
     .press-card:active { transform: scale(0.982); filter: brightness(0.94); }
+    /* Under the mouse a card that can be tapped rises a little. Not on a touch screen, where it would stay up. */
+    @media (hover: hover) and (pointer: fine) {
+        .lift { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        .lift:hover { transform: translateY(-3px); }
+        .lift:active { transform: scale(0.99); }
+    }
+    /* Once, when a page opens: bars and rings grow from nothing to their length. */
+    .cord { animation: grow 0.8s cubic-bezier(0.22, 0.8, 0.24, 1) backwards; }
+    .chart-bar { animation: rise 0.7s cubic-bezier(0.22, 0.8, 0.24, 1) backwards; }
+    .ring-arc { animation: sweep 0.9s cubic-bezier(0.22, 0.8, 0.24, 1) backwards; }
+    .usual-mark, .ring-glow { animation: fade-in 0.4s ease-out 0.6s both; }
     .stage { transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
     html:has(.sheet-backdrop:not([data-ending-style]), [data-slot='alert-dialog-overlay']:not([data-ending-style])) .stage { transform: scale(var(--back, 0.955)); }
     /* The menu grows out of its field, the panel on a phone comes up from the bottom. */
@@ -603,6 +664,9 @@
 @keyframes arrive { from { opacity: 0; grid-template-rows: 0fr; } to { opacity: 1; grid-template-rows: 1fr; } }
 @keyframes press-once { 50% { transform: scale(0.95); filter: brightness(1.25); } }
 @keyframes pulse { 50% { opacity: 0.45; } }
+@keyframes grow { from { width: 0; min-width: 0; } }
+@keyframes rise { from { height: 0; min-height: 0; } }
+@keyframes sweep { from { stroke-dasharray: 0 900; } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes settle { from { opacity: 0; transform: scale(0.6); } }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

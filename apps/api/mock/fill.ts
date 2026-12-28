@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { INestApplicationContext } from '@nestjs/common';
 import { eurCentsToFeninga, todayInSarajevo } from '@money-tracker/shared';
-import { MOCK_BUDGETS, MOCK_GOAL, MOCK_GROUP, mockExpenses } from '@money-tracker/shared/mock';
+import { MOCK_BUDGETS, MOCK_GOALS, MOCK_GROUP, mockExpenses } from '@money-tracker/shared/mock';
 import { UsersService } from '../src/auth/users.service.js';
 import { toDbDate } from '../src/database/dates.js';
 import { PrismaService } from '../src/database/prisma.service.js';
@@ -37,10 +37,11 @@ export async function fillWithMockData(prisma: PrismaClient, userId: string, tod
         name: MOCK_GROUP.name,
         ownerId: userId,
         monthlyBudget: MOCK_BUDGETS.group,
+        savingsGoal: MOCK_GOALS.group,
         members: { create: [{ userId }, { userId: partner.id }] },
       },
     });
-    await tx.space.update({ where: { id: own.id }, data: { monthlyBudget: MOCK_BUDGETS.private, savingsGoal: MOCK_GOAL } });
+    await tx.space.update({ where: { id: own.id }, data: { monthlyBudget: MOCK_BUDGETS.private, savingsGoal: MOCK_GOALS.private } });
     await tx.expense.createMany({
       data: mockExpenses
         .filter(({ date }) => date <= today) // the app never has expenses from the future

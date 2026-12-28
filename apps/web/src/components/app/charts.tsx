@@ -39,7 +39,7 @@ export function MonthBars({ months, selected = months.at(-1)!.month, onSelect, a
   return (
     <div>
       <Chosen label={shown ? monthName(shown.month) : bs.details.chooseMonth} amount={shown?.amount} />
-      <div className={cn('chart-floor relative flex h-44 items-stretch gap-2 px-1 pt-6 sm:gap-3', className)}>
+      <div className={cn('chart-floor relative flex h-44 lg:h-60 items-stretch gap-2 px-1 pt-6 sm:gap-3', className)}>
         {/* Behind the bars, so that it never runs through an amount. */}
         {average !== undefined && average > 0 && (
           <span aria-hidden className="pointer-events-none absolute inset-x-1 top-6 bottom-0">
@@ -105,7 +105,7 @@ export function DayBars({ month, days, daysInMonth, label = bs.expenses.days, cl
   return (
     <div className="flex flex-1 flex-col">
       <Chosen label={shown === null ? bs.details.chooseDay : nameOf(shown)} amount={shown === null ? undefined : (days[shown - 1] ?? 0)} />
-      <div ref={chartRef} role="group" aria-label={label} onPointerLeave={() => setPointed(null)} className={cn('chart-floor flex h-36 items-stretch', className)}>
+      <div ref={chartRef} role="group" aria-label={label} onPointerLeave={() => setPointed(null)} className={cn('chart-floor flex h-36 lg:h-48 items-stretch', className)}>
         {Array.from({ length: daysInMonth }, (_, index) => {
           const day = index + 1;
           const value = days[index] ?? 0;

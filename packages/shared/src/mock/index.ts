@@ -21,8 +21,9 @@ export const MOCK_FIRST_DAY = '2026-07-01';
 export const MOCK_LAST_DAY = '2026-12-31';
 export const MOCK_GROUP = { name: 'Nas dvoje', partner: 'Lejla' };
 /** Per month, in feninga. */
-export const MOCK_BUDGETS = { private: 300_000, group: 50_000 };
-export const MOCK_GOAL = 15_000;
+export const MOCK_BUDGETS = { private: 300_000, group: 85_000 };
+/** What each of the two wants to spend less in a month. */
+export const MOCK_GOALS = { private: 15_000, group: 5000 };
 
 const MONTHS = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
 /** On holiday nobody buys their usual coffee at home. */
@@ -174,6 +175,25 @@ function everyday(): Single[] {
   return rows;
 }
 
+/** What the two spend together every week: groceries, a coffee out, food that someone brings to the door. */
+function together(): [by: MockExpense['by'], ...row: Single][] {
+  const { roll, pick } = dice(20260701);
+  const rows: [by: MockExpense['by'], ...row: Single][] = [];
+  for (let date = MOCK_FIRST_DAY; date <= MOCK_LAST_DAY; date = addDays(date, 1)) {
+    if (date >= HOLIDAY.from && date <= HOLIDAY.to) continue;
+    const day = weekday(date);
+    const month = MONTHS.indexOf(date.slice(0, 7));
+    const add = (item: string, category: Category, amount: number, currency?: Currency) => rows.push([pick(['me', 'partner']), date, item, category, amount, currency]);
+
+    if (day === 2) add('namirnice', 'food', 4200 + 10 * roll(230));
+    if (day === 5 || (day === 3 && roll(3) > 0) || (day === 0 && roll(8) < month)) add('kafa vani', 'drinks', pick([500, 600, 600, 750]));
+    if (day === 4 || (day === 1 && roll(8) < 2 + month)) add('dostava hrane', 'food', pick([1200, 1350, 1450, 1650]));
+    if (date.endsWith('-09')) add('kućna hemija', 'other', 1800 + 10 * roll(90));
+    if (date.endsWith('-14')) add('HBO Max', 'entertainment', 599, 'EUR');
+  }
+  return rows;
+}
+
 const regular: Single[] = monthly.flatMap(([day, item, category, amounts, currency]) =>
   MONTHS.flatMap((month, index): Single[] => {
     const amount = amounts[index]!;
@@ -186,5 +206,5 @@ const toExpense = (space: MockExpense['space'], by: MockExpense['by'], [date, it
 /** All of them, oldest first. On one day in the order in which they were added. */
 export const mockExpenses: MockExpense[] = [
   ...[...regular, ...everyday(), ...singles].map((row) => toExpense('private', 'me', row)),
-  ...group.map(([by, ...row]) => toExpense('group', by, row)),
+  ...[...group, ...together()].map(([by, ...row]) => toExpense('group', by, row)),
 ].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));

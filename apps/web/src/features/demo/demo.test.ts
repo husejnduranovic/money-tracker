@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { draftOfSuggestion, readDraft, totalOf } from '@/features/expenses/expense-draft';
 import { expenseCount, site } from '@/text/bs';
 import { answers } from './answers';
-import { categoryOf, decemberExpenses, demoExpenses, demoSpaces, inMonth, inSpace, perDay, sum, summaryOf, totalsByCategory, totalsByDay } from './data';
+import { categoryOf, decemberExpenses, demoExpenses, demoGoals, demoSpaces, inMonth, inSpace, perDay, sum, summaryOf, totalsByCategory, totalsByDay } from './data';
 import { replace, toDemoExpense, without } from './list';
 
 function answer(sentence: string) {
@@ -84,7 +84,7 @@ describe('the list of the demo', () => {
 
 it('keeps the budget and the goal of each space, also when it is empty', () => {
   const { budget } = summaryOf(demoExpenses.filter(({ spaceId }) => spaceId === 'privatno'), 'dvoje');
-  expect(budget).toMatchObject({ amount: summaryOf(demoExpenses, 'dvoje').budget!.amount, goal: 0, spent: 0 });
+  expect(budget).toMatchObject({ amount: summaryOf(demoExpenses, 'dvoje').budget!.amount, goal: demoGoals.dvoje, spent: 0 });
 });
 
 describe('invented numbers', () => {

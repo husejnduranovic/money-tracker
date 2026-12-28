@@ -13,7 +13,7 @@ import { HomeSection } from './home-view';
 export function TileDetails({ summary: { selected, budget }, today }: { summary: Pick<Summary, 'selected' | 'budget'>; today: string }) {
   const details = useDetails();
   return (
-    <DetailsSlot className="layer rounded-[1.75rem] p-5 sm:p-6">
+    <DetailsSlot className="layer-high rounded-[1.75rem] p-5 sm:p-6">
       {(id) => {
         if (id === BUDGET_DETAILS) return budget && <BudgetWhy budget={budget} />;
         if (id === 'ukupno') return null; // the total on the card leads to Troškovi
@@ -27,7 +27,7 @@ export function TileDetails({ summary: { selected, budget }, today }: { summary:
 export function HomeDays({ selected: { month, days }, today }: { selected: Summary['selected']; today: string }) {
   const details = useDetails();
   return (
-    <HomeSection title={bs.expenses.days} wide className="hidden @2xl:block">
+    <HomeSection kind="quiet" title={bs.expenses.days} wide className="hidden @2xl:block">
       <DayBars month={month} days={days} daysInMonth={daysInMonth(month)} />
       <DetailsSlot className="inset mt-4 rounded-[1.25rem] p-4 pt-2.5">{(id) => dayDetails(id, { prefix: 'dan', today, onDate: (date) => details!.show(`dan-${date}`) })}</DetailsSlot>
     </HomeSection>

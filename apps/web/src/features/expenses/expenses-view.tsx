@@ -2,6 +2,7 @@ import { daysInMonth, monthOf, type Category, type Summary } from '@money-tracke
 import { useState, type ReactNode } from 'react';
 import { DayBars, MonthBars } from '@/components/app/charts';
 import { SectionCard } from '@/components/app/section-card';
+import { ENOUGH_FOR_LINE } from '@/components/app/small-line';
 import { Skeleton } from '@/components/message';
 import { DetailsSlot, useDetails } from '@/features/details/details';
 import { dayDetails, monthDetails } from '@/features/details/month-details';
@@ -13,6 +14,12 @@ import { BackToNow, isWhole, MonthCard, SearchField, Switch, type MonthChoice } 
 import type { ExpensesPlace } from './use-place';
 
 const text = bs.expenses;
+/**
+ * Where "Najveći troškovi" stands beside this many categories, so that both columns end at about the same height: under
+ * the few cards, under both columns when these are equal, and otherwise under the charts, longer with all categories.
+ */
+const placeOfLargest = (categories: number) => (categories <= 4 ? 'cards' : categories <= 6 ? 'below' : 'charts');
+const ALL_CATEGORIES = 9;
 const VIEWS: { value: ExpensesPlace; label: string }[] = [
   { value: 'categories', label: text.byCategories },
   { value: 'days', label: text.byDays },
@@ -27,12 +34,18 @@ export function ExpensesView({ choice, view, onView, today, summary, failed, sea
   const details = useDetails();
   const months = useLast(summary?.months);
   const byCategories = view === 'categories' && search.trim() === '';
+  const place = byCategories && selected ? placeOfLargest(selected.categories.length) : 'charts';
+  const largest = selected && selected.largest.length > 0 && (
+    <SectionCard kind="quiet" title={text.largest}>
+      <ExpenseRows key={choice.month} className={cn('-my-2', place === 'below' && 'lg:grid lg:grid-cols-3 lg:items-start')} expenses={selected.largest.slice(0, selected.categories.length < ALL_CATEGORIES ? 3 : undefined)} showAuthor={details?.showAuthor ?? false} today={today} />
+    </SectionCard>
+  );
   return (
     <div className="flex flex-col gap-5 pt-3 lg:gap-6">
       <MonthCard choice={choice} today={today} selected={selected} hrefOf={hrefOf}>
         {failed}
       </MonthCard>
-      <DetailsSlot className="layer rounded-[1.75rem] p-5 sm:p-6">{(id) => selected && monthDetails(id, { selected, budget: summary!.budget, today })}</DetailsSlot>
+      <DetailsSlot className="layer-high rounded-[1.75rem] p-5 sm:p-6">{(id) => selected && monthDetails(id, { selected, budget: summary!.budget, today })}</DetailsSlot>
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.5fr_1fr] lg:gap-6">
         <div className="@container flex min-w-0 flex-col gap-4">
           <div className="grid gap-3 @xl:grid-cols-[auto_1fr]">
@@ -44,8 +57,11 @@ export function ExpensesView({ choice, view, onView, today, summary, failed, sea
           ) : selected ? (
             selected.categories.length > 0 ? (
               <>
-                <CategoryCards categories={selected.categories} total={selected.total} hrefOf={hrefOf} />
-                {selected.before && <p className="px-1 text-[0.875rem] leading-5 text-pretty text-muted-foreground">{text.changeNote(comparedWith(selected.before.until, isWhole(choice.month, today)))}</p>}
+                <CategoryCards categories={selected.categories} total={selected.total} today={today} hrefOf={hrefOf} />
+                <p className="px-1 text-[0.875rem] leading-5 text-pretty text-muted-foreground not-empty:pb-1">
+                  {[selected.before && text.changeNote(comparedWith(selected.before.until, isWhole(choice.month, today))), selected.categories.some(({ usual }) => usual !== null) && text.averageMark, selected.categories.some(({ months }) => months.length >= ENOUGH_FOR_LINE) && text.smallLine].filter(Boolean).join(' ')}
+                </p>
+                {place === 'cards' && <div className="hidden lg:block">{largest}</div>}
               </>
             ) : (
               <Nothing>{text.empty}</Nothing>
@@ -61,18 +77,15 @@ export function ExpensesView({ choice, view, onView, today, summary, failed, sea
         {!failed && months && months.reduce((sum, { amount }) => sum + amount, selected?.count ?? 0) > 0 && (
           // By days the phone shows only the list, so that it begins at once.
           <aside className={cn('flex min-w-0 flex-col gap-5 lg:sticky lg:top-6 lg:flex lg:gap-6 lg:has-data-details:static', !byCategories && 'hidden')}>
-            <SectionCard title={text.months}>
+            <SectionCard kind="important" title={text.months}>
               <MonthBars months={months} selected={choice.month} onSelect={choice.onChange} />
               <BackToNow {...choice} />
             </SectionCard>
             <DaysCard choice={choice} today={today} days={selected?.days} />
-            {selected && selected.largest.length > 0 && (
-              <SectionCard quiet title={text.largest}>
-                <ExpenseRows key={choice.month} className="-my-2" expenses={selected.largest} showAuthor={details?.showAuthor ?? false} today={today} />
-              </SectionCard>
-            )}
+            {place === 'charts' ? largest : <div className="lg:hidden">{largest}</div>}
           </aside>
         )}
+        {place === 'below' && <div className="hidden lg:col-span-2 lg:block">{largest}</div>}
       </div>
     </div>
   );

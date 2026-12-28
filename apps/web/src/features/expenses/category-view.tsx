@@ -43,7 +43,7 @@ export function CategoryView({ category, backHref, spaceName, choice, today, fig
         <CategoryIcon category={category} size="tile" />
         <div className="min-w-0">
           <h1 className="text-2xl leading-8 font-bold tracking-tight">{bs.categories[category]}</h1>
-          <p className="truncate text-[0.9375rem] leading-5 text-foreground/85">{spaceName}</p>
+          <p className="truncate text-[0.9375rem] leading-5 text-foreground">{spaceName}</p>
         </div>
       </header>
       <div className="grid grid-cols-1 items-start gap-5 pt-3 lg:grid-cols-[1.05fr_1fr] lg:gap-6">
@@ -70,9 +70,9 @@ export function CategoryView({ category, backHref, spaceName, choice, today, fig
               </div>
             )}
           </section>
-          <DetailsSlot className="layer rounded-[1.75rem] p-5 sm:p-6">{(id) => figures && categoryDetails(id, figures, today)}</DetailsSlot>
+          <DetailsSlot className="layer-high rounded-[1.75rem] p-5 sm:p-6">{(id) => figures && categoryDetails(id, figures, today)}</DetailsSlot>
           {!failed && last?.months.some(({ amount }) => amount > 0) && (
-            <SectionCard title={text.months}>
+            <SectionCard kind="important" title={text.months}>
               <MonthBars months={last.months} selected={choice.month} onSelect={choice.onChange} average={last.average?.amount} />
               <BackToNow {...choice} />
             </SectionCard>

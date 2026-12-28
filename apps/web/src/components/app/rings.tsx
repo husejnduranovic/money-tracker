@@ -23,7 +23,7 @@ function Ring({ label, rotate, size, stroke, open = 1, arcs, glow, over, childre
   const middle = VIEW / 2;
   const parts = arcs(circle);
   const round = (width: number, color: string, from: number, length: number, key?: string | number, more?: object) => (
-    <circle key={key} cx={middle} cy={middle} r={r} strokeWidth={width} style={{ stroke: color }} strokeDasharray={`${length} ${circle}`} strokeDashoffset={-from} {...more} />
+    <circle key={key} className={key === undefined ? undefined : 'ring-arc'} cx={middle} cy={middle} r={r} strokeWidth={width} style={{ stroke: color }} strokeDasharray={`${length} ${circle}`} strokeDashoffset={-from} {...more} />
   );
   const shining = glow === undefined ? undefined : parts[glow];
   const turn = `rotate(${rotate} ${middle} ${middle})`;
@@ -46,7 +46,7 @@ function Ring({ label, rotate, size, stroke, open = 1, arcs, glow, over, childre
         {/* The light on the lower edge of the track stands outside the turned group, because light doesn't turn. */}
         <g transform={`translate(0 ${edge * 0.45}) ${turn}`}>{round(stroke + edge * 2, 'var(--track-rim)', 0, whole)}</g>
         <g transform={turn}>{round(stroke + edge * 2, 'var(--ring-track)', 0, whole)}</g>
-        {shining && <circle cx={end.x} cy={end.y} r={stroke * 2.1} fill={`url(#${id}-glow)`} transform={turn} />}
+        {shining && <circle className="ring-glow" cx={end.x} cy={end.y} r={stroke * 2.1} fill={`url(#${id}-glow)`} transform={turn} />}
         <g filter={`url(#${id}-under)`}>
           <g transform={turn}>{parts.map(({ color, from, length }, index) => round(stroke, color, from, length, index))}</g>
         </g>

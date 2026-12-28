@@ -237,11 +237,28 @@ describe('totals', () => {
     }
   });
 
-  it('show the three largest expenses of the month', async () => {
-    await save([100, 900, 300, 800].map((amount) => expenseInput({ amount, date: '2026-01-01' })));
+  it('show the five largest expenses of the month', async () => {
+    await save([100, 900, 300, 800, 200, 400].map((amount) => expenseInput({ amount, date: '2026-01-01' })));
     await save([expenseInput({ amount: 5000, date: '2025-12-31' })]);
     const { body } = await user.get(`/spaces/${space}/summary`);
-    expect((body as Summary).selected.largest.map(({ amount }) => amount)).toEqual([900, 800, 300]);
+    expect((body as Summary).selected.largest.map(({ amount }) => amount)).toEqual([900, 800, 400, 300, 200]);
+  });
+
+  it('show for each category its last day, its largest expense and only its own', async () => {
+    await save([
+      expenseInput({ item: 'kafa', amount: 300, date: '2025-12-02' }),
+      expenseInput({ item: 'pivo', amount: 900, date: '2025-12-20' }),
+      expenseInput({ item: 'sok', amount: 400, date: '2025-12-24' }),
+      expenseInput({ item: 'hljeb', amount: 200, category: 'food', date: '2025-12-05' }),
+      expenseInput({ item: 'torta', amount: 7000, category: 'food', date: '2025-11-05' }),
+    ]);
+    const group = await user.createGroup();
+    await save([expenseInput({ item: 'večera', amount: 9000, date: '2025-12-28' })], randomUUID(), group);
+    const { body } = await user.get(`/spaces/${space}/summary?month=2025-12`);
+    expect((body as Summary).selected.categories).toEqual([
+      { category: 'drinks', amount: 1600, count: 3, before: null, usual: null, months: [0, 1600], last: '2025-12-24', largest: { item: 'pivo', amount: 900 } },
+      { category: 'food', amount: 200, count: 1, before: 7000, usual: 7000, months: [7000, 200], last: '2025-12-05', largest: { item: 'hljeb', amount: 200 } },
+    ]);
   });
 
   it('refuse a category that does not exist', async () => {

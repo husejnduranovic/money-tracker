@@ -70,6 +70,7 @@ export function HomeScreen() {
           ) : (
             <>
               <HomeSection
+                kind="important"
                 title={bs.home.latest}
                 action={
                   latest.data && (

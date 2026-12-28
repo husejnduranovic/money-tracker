@@ -126,8 +126,24 @@ export const summarySchema = z.object({
      * in earlier months. It is empty when there are none, and then "rest" comes from the average of this month.
      */
     expectedFrom: z.object({ rest: z.int(), months: z.array(monthAmountSchema) }).nullable(),
-    /** Largest first. "before" is that category in the same part of the month before. */
-    categories: z.array(z.object({ category: categorySchema, amount: z.int(), count: z.int(), before: z.int().nullable() })),
+    /** Largest first. */
+    categories: z.array(
+      z.object({
+        category: categorySchema,
+        amount: z.int(),
+        count: z.int(),
+        /** The same part of the month before. Empty when nothing was spent on it then. */
+        before: z.int().nullable(),
+        /** The average of up to five earlier months. Empty when there is none. */
+        usual: z.int().nullable(),
+        /** Up to six months, the last one is the selected one. Only months that were written down from their start. */
+        months: z.array(z.int()),
+        /** The day of the last expense in the selected month. */
+        last: calendarDateSchema,
+        /** The largest single expense in the selected month. */
+        largest: z.object({ item: z.string(), amount: z.int() }).nullable(),
+      }),
+    ),
     /** One amount per day, from the first day of the month up to today. */
     days: z.array(z.int()),
     /** The largest expenses of the month. */

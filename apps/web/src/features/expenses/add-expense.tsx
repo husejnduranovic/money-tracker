@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { Address } from '@/components/app/address';
 import { ScreenHeader } from '@/components/app/app-frame';
 import { Chip, Composer } from '@/components/app/composer';
+import { SectionCard } from '@/components/app/section-card';
 import { LinkButton } from '@/components/link-button';
 import { ErrorMessage } from '@/components/message';
 import { Button } from '@/components/ui/button';
@@ -49,11 +50,18 @@ export function AddExpense() {
     if (step.name === 'text') requestAnimationFrame(() => fieldRef.current?.focus());
   }
 
+  /** What the person already wrote is never lost: then the example comes after it. */
+  function chooseIdea(sentence: string) {
+    const own = text.trim();
+    entry.changeText(own === '' || bs.add.ideas.list.some(({ write }) => write === own) ? sentence : `${own.replace(/[,;]$/, '')}, ${sentence}`);
+    fieldRef.current?.focus();
+  }
+
   return (
-    <div className="mx-auto max-w-[560px] lg:max-w-[1000px]">
+    <div className="mx-auto max-w-[560px] lg:max-w-none">
       <Address name="datum" onValue={openOnDay} />
       <ScreenHeader title={bs.expenses.addTitle} />
-      <div className="grid grid-cols-1 items-start gap-6 pt-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
+      <div className="grid grid-cols-1 items-start gap-6 pt-3 lg:grid-cols-[minmax(0,1fr)_23rem] xl:grid-cols-[minmax(0,1fr)_27rem]">
         <div className="flex min-w-0 flex-col gap-4">
 
           {saved && (
@@ -101,6 +109,7 @@ export function AddExpense() {
                   </p>
                 )}
               </div>
+              {!entry.busy && !entry.reading && <Ideas text={text} onChoose={chooseIdea} />}
               {/* Nothing was found, or every expense was removed. */}
               {entry.reading && !entry.busy && <MarkWrong reading={entry.reading} rows={null} />}
             </>
@@ -148,6 +157,24 @@ function Beside({ space }: { space: SpaceSummary }) {
     <RealDetails space={space} canAdd={false}>
       <AddAside summary={summary.data} latest={latest.data?.expenses} showAuthor={space.type === 'group'} today={today} />
     </RealDetails>
+  );
+}
+
+/** How a sentence can look. For someone who sees an empty field and doesn't know what to write. */
+function Ideas({ text, onChoose }: { text: string; onChoose: (sentence: string) => void }) {
+  return (
+    <SectionCard kind="quiet" title={bs.add.ideas.title} text={bs.add.ideas.text}>
+      <ul className="pairs gap-2.5">
+        {bs.add.ideas.list.map(({ write, get }) => (
+          <li key={write} className="min-w-0">
+            <button type="button" aria-pressed={text.trim() === write} onClick={() => onChoose(write)} className="layer press-card lift flex h-full min-h-control w-full cursor-pointer flex-col rounded-[1.25rem] px-4 py-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring aria-pressed:outline-2 aria-pressed:outline-mint">
+              <span className="text-[1.0625rem] leading-6 font-semibold wrap-anywhere">{write}</span>
+              <span className="text-[0.9375rem] leading-5 text-muted-foreground">{get}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </SectionCard>
   );
 }
 

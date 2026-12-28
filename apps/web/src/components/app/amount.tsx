@@ -26,16 +26,17 @@ export function Km({ amount, text = formatKm(amount ?? 0), className }: { amount
 
 /**
  * "225" large and ",70 KM" small. The size of the text comes from className. With "fit", which is the largest
- * size in pixels, a long amount gets smaller until it fits into the nearest parent with the class @container:
- * a digit is about 0.6 em wide, and ",70 KM" is half as large but never under 13 px (about 48 px wide). All of it grows with the text size of the browser.
- * With very large browser text it can still be too wide. Then it continues in a new line.
+ * size in pixels (or --big, for a larger one on a wide screen), a long amount gets smaller until it fits into the
+ * nearest parent with the class @container: a digit is about 0.6 em wide, and ",70 KM" is half as large but never under
+ * 13 px (about 48 px wide). All of it grows with the text size of the browser. With very large browser text it can
+ * still be too wide. Then it continues in a new line.
  */
 export function BigAmount({ amount, fit, className }: { amount: number; fit?: number; className?: string }) {
   const [whole = '', rest = ''] = formatKm(amount).split(',');
   return (
     <p
       className={cn('text-[2.75rem] leading-[1.05] font-bold tracking-[-0.03em] tabular-nums wrap-break-word', className)}
-      style={fit ? { fontSize: `max(0.875rem, min(${fit / 16}rem, ${(100 / (0.62 * whole.length + 1.9)).toFixed(2)}cqi, (100cqi - 3rem) / ${(0.62 * whole.length).toFixed(2)}))` } : undefined}
+      style={fit ? { fontSize: `max(0.875rem, min(var(--big, ${fit / 16}rem), ${(100 / (0.62 * whole.length + 1.9)).toFixed(2)}cqi, (100cqi - 3rem) / ${(0.62 * whole.length).toFixed(2)}))` } : undefined}
     >
       {breakable(whole)}
       <span className="ml-[0.05em] text-[max(0.5em,0.8125rem)] tracking-[-0.01em]">,{rest}</span>

@@ -47,6 +47,20 @@ async function readCoffee(answers: Parameters<typeof fakeApi>[0]) {
 const save = () => fireEvent.click(screen.getByRole('button', { name: bs.common.save }));
 const saved = { expenses: [expense(PRIVATE)] };
 
+it('writes an example into the field, and never loses what was already written', async () => {
+  fakeApi({ 'GET /me': ANA });
+  render(<SessionProvider><EntryTextProvider><Pages /></EntryTextProvider></SessionProvider>);
+  const field = await screen.findByLabelText<HTMLTextAreaElement>(bs.add.text);
+  const [first, second] = bs.add.ideas.list;
+  const tap = (write: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(write) }));
+  tap(first!.write);
+  tap(second!.write);
+  expect(field.value).toBe(second!.write);
+  fireEvent.change(field, { target: { value: 'hljeb 2' } });
+  tap(first!.write);
+  expect(field.value).toBe(`hljeb 2, ${first!.write}`);
+});
+
 describe('money that was not spent', () => {
   const RECEIVED = { item: 'pizza', amount: 2000, currency: 'BAM' as const };
 

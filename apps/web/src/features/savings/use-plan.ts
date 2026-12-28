@@ -16,7 +16,7 @@ export function usePlan({ goal, facts, advice }: Savings) {
   return {
     ...plan,
     choices,
-    /** The words of Claude stand only next to exactly the plan they were written for. */
+    /** The written explanation stands only next to exactly the plan it was written for. */
     isExplained,
     isChanged: Object.keys(changed).length > 0,
     change: (id: string, less: number) => setChanged((old) => ({ ...old, [id]: less })),
