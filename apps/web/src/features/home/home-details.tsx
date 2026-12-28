@@ -29,7 +29,7 @@ export function HomeDays({ selected, today }: { selected: Summary['selected']; t
   const details = useDetails();
   const { month, days, fixedDays } = selected;
   return (
-    <HomeSection kind="quiet" title={bs.expenses.days} wide className="hidden @2xl:block">
+    <HomeSection kind="quiet" title={bs.home.days} wide className="hidden @2xl:block">
       <DayBars month={month} days={days} fixed={fixedDays} daysInMonth={daysInMonth(month)} />
       <div className="pt-3">
         <FixedLine fixedDays={fixedDays} />

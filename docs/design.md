@@ -167,7 +167,7 @@ Icons are from lucide only.
 ## Početna
 
 - On top the spaces as stacked cards. The next two look out from behind with their name and total. Swipe or tap to change. The list beside the title does the same: for the keyboard, for screen readers and for more than three spaces.
-- Then the field and four tiles. Each tile answers a question that the total doesn't: today and the average for a day, this week, more or less than last month until the same day, and what we expect until the end of the month, under or over the budget. When there is nothing fair to compare with, the third tile shows the average for a day, and when there is too little to expect anything, the fourth shows the largest expense. Then the latest five expenses and spending by category (the five largest, the rest in one line). With room for it also every day of the month.
+- Then the field and four tiles. Right under the cards stands one sentence about today beside a usual day, without rent, loans and bills, and on a weekday that usually costs the most a gentle note. Our own code writes both, and they open what they are made of. Each tile answers a question that the total doesn't: today, this week, more or less than last month until the same day, and what we expect until the end of the month, under or over the budget. When there is nothing fair to compare with, the third tile shows the average for a day, and when there is too little to expect anything, the fourth shows the largest expense. Then the latest five expenses and spending by category (the five largest, the rest in one line, "Ostale kategorije"). With room for it also every day of the month.
 - On a phone one column. From about 670 px the field and the tiles stand to the right of the cards. The layout looks at its own width (`@container`), so it also works in pictures.
 - The budget stands on the card of the space: what can still be spent today, and what is left.
 - A new user sees the card with 0,00 KM, the field, three examples to tap and one sentence. While loading, the shapes are already in their place. An error stands where the data would be, with "Pokušaj ponovo", and the field still works.
@@ -175,9 +175,9 @@ Icons are from lucide only.
 ## Troškovi
 
 - The month with arrows stands on one mint card: its total, the comparison with the same day last month, the average for a day, what we expect until the end of the month, and the ring.
-- Then a switch, "Kategorije" or "Po danima", and search. Search looks at the names in the whole month and doesn't care about č, ć, š, ž or đ.
-- **Kategorije** comes first: one tinted card per category with icon, name, total, share, number of expenses and the change from last month. Up is warm, down is mint, always with an arrow. The largest one takes the whole row on a computer.
-- Under the bar of a category stand its largest expense (from three expenses on), its last day and a small line of up to six months (from three months on). On a phone only the first four cards have them, so the page doesn't get too long.
+- Then a switch, "Po kategorijama" or "Po danima", and search. Search looks at the names in the whole month and doesn't care about č, ć, š, ž or đ.
+- **Po kategorijama** comes first: one tinted card per category with icon, name, total, share, number of expenses and the change from last month. Up is warm, down is mint, always with an arrow. The largest one takes the whole row on a computer.
+- Under the bar of a category stand its largest expense (from three expenses on), its last day and a small line of up to six months (from three months on). On a phone only the first four cards stand there, and "Prikaži sve kategorije" shows the others (`?kategorije=sve`, so that "back" returns to the same list).
 - All bars of a page have one scale, so they can be compared, and the thin mark on each is the average of up to five earlier whole months. One sentence below explains the mark and the line.
 - A category opens on its own page: the total, six months, the average, the days, and its expenses. Equal ones are joined ("Kafa, 37 puta") and open to show each one.
 - **Po danima:** one card per day, with "Danas", "Jučer" or the date and the total of the day above it. With a filter or a search it is the total of what is shown.
@@ -222,7 +222,8 @@ Every number and every part of a chart can be tapped, and shows exactly which ex
 - The track is sunken and darker than the card. The coloured parts lie raised above it, with a soft light at the end of the largest one.
 - The expected total of a month needs at least 20 expenses in the whole months before it, or, in somebody's first month, at least 10 in this one and a week of it. It is never the same as what is already spent while there are days left: then it is hidden.
 - A ring that says **"Ostalo"** colours the part that is **left**, never the part that was spent.
-- A ring that says **"Potrošeno"** is split by category, the largest first.
+- A ring that says **"Potrošeno"** is split by category, the largest first: the five largest, and the rest as one pale piece, "Ostale kategorije". With six categories the sixth keeps its own name.
+- **"Dan po dan"** leaves rent and bills out of the bars, because one of them would make every other bar tiny. They stand under the chart as one line, "Stanarina i računi", and open their list. The day that is chosen says them apart.
 - The amount per day in the budget: (budget − goal − spent before today) ÷ days left, **with today**. `perDay` in `features/demo/data.ts`.
 - A ring on a pastel card lies directly on it, without a dark circle behind it.
 - Bars are round, lit from the left, and stand on a slightly sunken plate. The current month shines.
@@ -266,3 +267,11 @@ Every number and every part of a chart can be tapped, and shows exactly which ex
 `.claude/skills/ui-ux-pro-max` is a checklist from the internet, for checking finished screens only. This file always wins over it.
 
 Look at every screen at 360, 390 and 1440 px, with the keyboard, with long words and large amounts, with the text of the browser twice as large, and with reduced motion.
+
+## Words
+
+- Every number says what it is and for which period: "Potrošeno u decembru", "mjesečno", "od 1. do 27. novembra".
+- A button says what happens: "Prikaži sve kategorije", "Poništi link".
+- "Račun" is only a bill. What a person has here is a "profil", and at Google a "Google račun".
+- Something that can be tapped is "Dodirni…", a choice between answers is "Izaberi…".
+- "Obično" is always compared without rent, loans and bills, and says so beside it. A total with them says "s računima".

@@ -13,13 +13,13 @@ const OWN: SpaceSummary = ANA.spaces[0]!;
 const budget = (spent: number, spentToday = 0, goal = 10_000) => budgetOf({ amount: 100_000, goal, spent, spentToday, today: TODAY });
 
 it('says the approved sentences', () => {
-  expect(budgetSentence(budget(64_760, 760), TODAY)).toBe('Danas možeš još 18,40 KM.');
-  expect(budgetSentence(budget(67_250, 3250), TODAY)).toBe('Danas si 6,50 KM preko. Od sutra možeš 25,27 KM na dan.');
+  expect(budgetSentence(budget(64_760, 760), TODAY)).toBe('Danas možeš potrošiti još 18,40 KM.');
+  expect(budgetSentence(budget(67_250, 3250), TODAY)).toBe('Danas je potrošeno 6,50 KM više nego što budžet dozvoljava. Od sutra možeš trošiti 25,27 KM na dan.');
   expect(budgetSentence(budget(95_000), TODAY)).toBe('Ostalo je još 50,00 KM, a to je dio za tvoj cilj uštede.');
   expect(budgetSentence(budget(101_200), TODAY)).toBe('Budžet za decembar je potrošen, 12,00 KM preko.');
   expect(budgetSentence(budget(100_000), TODAY)).toBe('Budžet za decembar je potrošen.');
   const lastDay = budgetOf({ amount: 100_000, goal: 0, spent: 99_000, spentToday: 12_000, today: '2026-12-31' });
-  expect(budgetSentence(lastDay, '2026-12-31')).toBe('Danas možeš još 10,00 KM.');
+  expect(budgetSentence(lastDay, '2026-12-31')).toBe('Danas možeš potrošiti još 10,00 KM.');
 });
 
 it('saves what the owner types as whole feninga, and an empty field removes the budget', async () => {

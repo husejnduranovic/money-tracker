@@ -30,7 +30,7 @@ export function DemoHomeView({ all, goals, spaceId = 'privatno', onChange, entry
           onChange={onChange && ((id) => onChange(id as DemoSpaceId))}
           peeks={Object.fromEntries(demoSpaces.map(({ id }) => [id, <Km key={id} amount={summaryOf(all, id).month} />]))}
         >
-          <SpaceCard space={demoSpaces.find(({ id }) => id === spaceId)!} month={bs.months[11]!} spent={totals.month} categories={totals.selected.categories} links={hrefOf && { total: '/demo/troskovi?prikaz=dani', hrefOf }} budget={<BudgetPart budget={totals.budget!} today={TODAY} />} />
+          <SpaceCard space={demoSpaces.find(({ id }) => id === spaceId)!} month={bs.monthsIn[11]!} spent={totals.month} categories={totals.selected.categories} links={hrefOf && { total: '/demo/troskovi?prikaz=dani', all: '/demo/troskovi', hrefOf }} budget={<BudgetPart budget={totals.budget!} today={TODAY} />} />
         </SpaceCards>
       }
       notes={hrefOf && <TodayNotes summary={totals} today={TODAY} />}
@@ -55,7 +55,7 @@ export function DemoHomeView({ all, goals, spaceId = 'privatno', onChange, entry
         </ul>
         )}
       </HomeSection>
-      <HomeSection title={bs.expenses.byCategory}>
+      <HomeSection title={bs.home.byCategory}>
         <div className="pt-3">
           <CategoryBars categories={totals.selected.categories} total={totals.month} hrefOf={hrefOf} allHref={hrefOf && '/demo/troskovi'} />
         </div>

@@ -57,7 +57,7 @@ export function HomeScreen() {
               onChange={change}
               peeks={Object.fromEntries(cards.map(({ id }) => [id, <PeekTotal key={id} spaceId={id} />]))}
             >
-              <SpaceCard space={cards.find(({ id }) => id === space.id)!} groupHref={space.type === 'group' ? `/grupe/${space.id}` : undefined} month={month} spent={data?.month} categories={data?.selected.categories ?? []} links={{ total: '/troskovi?prikaz=dani', hrefOf }} budget={data && <SpaceBudget space={space} budget={data.budget} today={today} />}>
+              <SpaceCard space={cards.find(({ id }) => id === space.id)!} groupHref={space.type === 'group' ? `/grupe/${space.id}` : undefined} month={month} spent={data?.month} categories={data?.selected.categories ?? []} links={{ total: '/troskovi?prikaz=dani', all: '/troskovi', hrefOf }} budget={data && <SpaceBudget space={space} budget={data.budget} today={today} />}>
                 {failed && <LoadError error={summary.error} retry={() => void Promise.all([summary.mutate(), latest.mutate()])} />}
               </SpaceCard>
             </SpaceCards>
@@ -86,7 +86,7 @@ export function HomeScreen() {
                 {latest.data && <ExpenseRows expenses={latest.data.expenses} showAuthor={space.type === 'group'} today={today} />}
               </HomeSection>
               {!failed && (
-                <HomeSection title={bs.expenses.byCategory}>
+                <HomeSection title={bs.home.byCategory}>
                   {!data ? (
                     <Skeleton rows={4} />
                   ) : data.selected.categories.length === 0 ? (

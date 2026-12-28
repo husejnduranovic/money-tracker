@@ -29,17 +29,17 @@ export interface MonthChoice {
 /** "< decembar 2026. >" */
 export function MonthPicker({ month, first, last, onChange, className }: MonthChoice & { className?: string }) {
   return (
-    <div className={cn('flex flex-wrap items-center justify-between gap-2', className)}>
+    <div className={cn('flex flex-wrap items-center justify-between gap-2 @max-[15rem]:grid @max-[15rem]:grid-cols-2 @max-[15rem]:justify-items-center', className)}>
       <Button variant="outline" size="icon" className="rounded-full" aria-label={text.previousMonth} disabled={month <= first} onClick={() => onChange(addMonths(month, -1))}>
         <ChevronLeft className="size-5" aria-hidden />
       </Button>
-      <h2 aria-live="polite" className="min-w-[min(100%,10rem)] text-center text-[1.0625rem] font-semibold @max-[15rem]:order-first @max-[15rem]:w-full">
+      <h2 aria-live="polite" className="min-w-[min(100%,10rem)] text-center text-[1.0625rem] font-semibold @max-[15rem]:order-first @max-[15rem]:col-span-2 @max-[15rem]:w-full">
         {monthName(month)}
       </h2>
       <Button variant="outline" size="icon" className="rounded-full" aria-label={text.nextMonth} disabled={month >= last} onClick={() => onChange(addMonths(month, 1))}>
         <ChevronRight className="size-5" aria-hidden />
       </Button>
-      <BackToNow {...{ month, last, onChange }} className="w-full @lg:w-auto @2xl:ml-2" />
+      <BackToNow {...{ month, last, onChange }} className="w-full @max-[15rem]:col-span-2 @lg:w-auto @2xl:ml-2" />
     </div>
   );
 }
@@ -48,7 +48,7 @@ export function MonthPicker({ month, first, last, onChange, className }: MonthCh
 export function BackToNow({ month, last, onChange, className }: Omit<MonthChoice, 'first'> & { className?: string }) {
   if (month === last) return null;
   return (
-    <Button variant="outline" className={cn('rounded-full', className)} onClick={(event) => {
+    <Button variant="outline" className={cn('h-auto! min-h-control rounded-[1.375rem] py-2 whitespace-normal', className)} onClick={(event) => {
       holdPlace(event.currentTarget.parentElement!); // the button itself disappears
       onChange(last);
     }}>
@@ -115,7 +115,7 @@ export function MonthCard({ choice, today, selected, hrefOf, children }: { hrefO
   const whole = isWhole(choice.month, today);
   const compared = selected && comparison(selected.total, selected.before, whole);
   return (
-    <section aria-label={text.total} className="main-card pastel @container bg-pastel-mint p-5 sm:p-7">
+    <section aria-label={text.total} className="main-card pastel @container bg-pastel-mint p-[min(1.25rem,6vw)] sm:p-7">
       <MonthPicker {...choice} className="@2xl:justify-start" />
       {children || (
         <div className="grid gap-x-8 gap-y-5 pt-5 @2xl:grid-cols-[1fr_auto] @2xl:items-center">
@@ -140,10 +140,9 @@ export function MonthCard({ choice, today, selected, hrefOf, children }: { hrefO
 /** The ring of categories, directly on the card, with the largest one in the middle. */
 function MonthRing({ selected, hrefOf, size, withName = false, className }: { selected: Summary['selected']; hrefOf: (category: Category) => string; size: number; withName?: boolean; className?: string }) {
   const largest = selected.categories[0]!;
-  const label = bs.home.ringLabel(selected.categories.map((one) => `${bs.categories[one.category]} ${percentOf(one.amount, selected.total)}`).join(', '));
   return (
     <div className={className}>
-      <CategoryRing parts={selected.categories} hrefOf={hrefOf} label={label} size={size} stroke={withName ? 20 : 26} space={withName ? 7 : 9}>
+      <CategoryRing categories={selected.categories} hrefOf={hrefOf} size={size} stroke={withName ? 20 : 26} space={withName ? 7 : 9}>
         <CategoryGlyph category={largest.category} className={withName ? 'size-7' : 'size-6'} />
         {withName && (
           <>

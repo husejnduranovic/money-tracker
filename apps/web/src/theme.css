@@ -216,6 +216,8 @@
     --category-tobacco: #7d9c22;
     --category-entertainment: #7a78d8;
     --category-other: #98a08c;
+    /* "Ostale kategorije": everything after the five largest */
+    --category-rest: #dbe4d6;
     /* The same colours as light: on the card of a category, and as its line. The dark ones are lighter here. */
     --light-food: #6ad89d;
     --light-transport: #4bb2d3;
@@ -458,6 +460,7 @@
         --category-tobacco: #5c7a00;
         --category-entertainment: #5552cf;
         --category-other: #5f7180;
+        --category-rest: #f3f8ef;
     }
     /* A card in a stack also casts a shadow up, on the ones behind it. */
     .in-stack { --on-others: 0 -2px 6px rgb(3 12 9 / 30%), 0 -18px 34px -6px rgb(3 12 9 / 62%); }

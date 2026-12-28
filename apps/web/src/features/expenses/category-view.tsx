@@ -36,19 +36,19 @@ export function CategoryView({ category, backHref, spaceName, choice, today, fig
   const isChart = !figures || new Set(figures.expenses.map(({ date }) => date)).size >= ENOUGH_FOR_CHART;
   return (
     <>
-      <header className="flex items-center gap-3 pt-3 pb-1 lg:pt-6">
+      <header className="flex flex-wrap items-center gap-3 pt-3 pb-1 lg:pt-6">
         <Link href={backHref} aria-label={text.back} className="raised press -ml-1 grid size-control shrink-0 place-items-center rounded-full bg-(--raise) outline-none focus-visible:ring-3 focus-visible:ring-ring">
           <ArrowLeft className="size-5" aria-hidden />
         </Link>
         <CategoryIcon category={category} size="tile" />
-        <div className="min-w-0">
+        <div className="min-w-[min(100%,9rem)] flex-1">
           <h1 className="text-2xl leading-8 font-bold tracking-tight">{bs.categories[category]}</h1>
           <p className="truncate text-[0.9375rem] leading-5 text-foreground">{spaceName}</p>
         </div>
       </header>
       <div className="grid grid-cols-1 items-start gap-5 pt-3 lg:grid-cols-[1.05fr_1fr] lg:gap-6">
         <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-6 lg:gap-6 lg:has-data-details:static">
-          <section aria-label={text.total} className="main-card pastel @container bg-pastel-sand p-5 sm:p-7">
+          <section aria-label={text.total} className="main-card pastel @container bg-pastel-sand p-[min(1.25rem,6vw)] sm:p-7">
             <MonthPicker {...choice} />
             {failed || (
               <div className="@container pt-5">

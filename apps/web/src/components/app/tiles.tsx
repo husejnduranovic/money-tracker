@@ -1,5 +1,5 @@
 import { cleanName, formatKm, type Category, type Summary } from '@money-tracker/shared';
-import { CalendarRange, Equal, Flag, Sigma, Sun, TrendingDown, TrendingUp, Trophy, type LucideIcon } from 'lucide-react';
+import { CalendarRange, Equal, Flag, LayoutGrid, Sigma, Sun, TrendingDown, TrendingUp, Trophy, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Opens, OpensMark, OpensPage } from '@/features/details/details';
 import { cn } from '@/lib/utils';
@@ -46,7 +46,7 @@ export function Tiles({ summary, today, className }: { summary?: Pick<Summary, '
   const compared = more > 0 ? bs.home.comparedMore : more < 0 ? bs.home.comparedLess : bs.home.comparedSame;
   return (
     <dl className={cn('pairs gap-3 @5xl:gap-4', className)}>
-      <Tile tone="var(--light-transport)" icon={Sun} label={bs.home.today} note={bs.home.soFar} opens={summary && opens(`danas-${today}`, bs.home.today, summary.today)}>
+      <Tile tone="var(--light-transport)" icon={Sun} label={bs.home.today} note={bs.home.withBills} opens={summary && opens(`danas-${today}`, bs.home.today, summary.today)}>
         {summary ? amount(summary.today) : waiting}
       </Tile>
       <Tile tone="var(--light-bills)" icon={CalendarRange} label={bs.home.week} note={bs.home.sinceMonday} opens={summary && opens('sedmica', bs.home.week, summary.week)}>
@@ -57,7 +57,7 @@ export function Tiles({ summary, today, className }: { summary?: Pick<Summary, '
           {amount(perDay!)}
         </Tile>
       ) : (
-      <Tile tone="var(--light-tobacco)" icon={more > 0 ? TrendingUp : more < 0 ? TrendingDown : Equal} label={compared} note={before && comparedWith(before.until, false)} opens={before ? opens('poredjenje', compared, Math.abs(more)) : undefined}>
+      <Tile tone="var(--light-tobacco)" icon={more > 0 ? TrendingUp : more < 0 ? TrendingDown : Equal} label={compared} note={before && bs.home.comparedWith(comparedWith(before.until, false), more === 0)} opens={before ? opens('poredjenje', compared, Math.abs(more)) : undefined}>
         {summary ? amount(Math.abs(more)) : waiting}
       </Tile>
       )}
@@ -77,11 +77,12 @@ export function Tiles({ summary, today, className }: { summary?: Pick<Summary, '
 const SHOWN = 5;
 
 /** How much went to each category, the largest first. Every bar has its name, amount and share written out. */
-export function CategoryBars({ categories, total, all = false, hrefOf, allHref }: { /** Each row opens its category, and the last one leads to all of them. */ hrefOf?: (category: Category) => string; allHref?: string; categories: { category: Category; amount: number; /** The average of earlier months, as a mark on the bar. */ usual?: number | null }[]; total: number; /** Every category, without "Još 4 kategorije". */ all?: boolean }) {
+export function CategoryBars({ categories, total, all = false, hrefOf, allHref }: { /** Each row opens its category, and the last one leads to all of them. */ hrefOf?: (category: Category) => string; allHref?: string; categories: { category: Category; amount: number; /** The average of earlier months, as a mark on the bar. */ usual?: number | null }[]; total: number; /** Every category, without "Ostale kategorije (4)". */ all?: boolean }) {
   const scale = Math.max(1, ...categories.flatMap(({ amount, usual }) => [amount, usual ?? 0]));
-  // One category more is shown, not hidden behind "Još 1".
+  // One category more is shown, not hidden behind "Ostale kategorije".
   const shown = !all && categories.length > SHOWN + 1 ? categories.slice(0, SHOWN) : categories;
   const rest = categories.slice(shown.length);
+  const restAmount = rest.reduce((sum, { amount }) => sum + amount, 0);
   return (
     <>
     <ul className="flex flex-col gap-4">
@@ -108,10 +109,18 @@ export function CategoryBars({ categories, total, all = false, hrefOf, allHref }
         </li>
       ))}
       {rest.length > 0 && (
-        <li className={cn('flex items-center justify-between gap-3 pl-14 text-[0.9375rem] leading-6 text-muted-foreground', allHref && 'can-open -my-2 -mr-3 ml-11 min-h-control rounded-2xl py-2 pr-3 pl-3')}>
-          {bs.home.more(rest.length, formatKm(rest.reduce((sum, { amount }) => sum + amount, 0)))}
+        <li className={cn('flex items-center gap-3.5', allHref && 'can-open -mx-3 -my-2 rounded-2xl px-3 py-2')}>
+          <span className="grid size-[42px] shrink-0 place-items-center rounded-full bg-(--category-rest) text-ink">
+            <LayoutGrid className="size-[21px]" strokeWidth={2.2} aria-hidden />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-wrap justify-between gap-x-3 text-[1rem] leading-6">
+            {bs.home.rest} ({rest.length})
+            <span className="ml-auto max-w-full text-right tabular-nums">
+              <Km amount={restAmount} /> <span className="inline-block min-w-11 text-right text-[0.9375rem] text-muted-foreground">{percentOf(restAmount, total)}</span>
+            </span>
+          </span>
           {allHref && <OpensMark show className="-mr-1.5" />}
-          {allHref && <OpensPage href={allHref} label={bs.home.more(rest.length, formatKm(rest.reduce((sum, { amount }) => sum + amount, 0)))} />}
+          {allHref && <OpensPage href={allHref} label={`${bs.home.rest}: ${formatKm(restAmount)}`} />}
         </li>
       )}
     </ul>

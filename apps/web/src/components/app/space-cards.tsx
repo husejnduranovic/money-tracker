@@ -190,7 +190,7 @@ export function SpaceCards({
 }
 
 /** The front card: the name, how much was spent this month, and a small ring of categories. Empty "spent" is still loading. */
-export function SpaceCard({ space, month, spent, categories, budget, groupHref, links, children }: { /** Where the total and each category lead. Without them this is only a picture. */ links?: { total: string; hrefOf: (category: Category) => string }; /** Leads from the card of a group to its members. */ groupHref?: string; /** The budget, under the numbers. */ budget?: ReactNode; space: CardSpace; month: string; spent?: number; categories: { category: Category; amount: number }[]; children?: ReactNode }) {
+export function SpaceCard({ space, month, spent, categories, budget, groupHref, links, children }: { /** Where the total and each category lead. Without them this is only a picture. */ links?: { total: string; all: string; hrefOf: (category: Category) => string }; /** Leads from the card of a group to its members. */ groupHref?: string; /** The budget, under the numbers. */ budget?: ReactNode; space: CardSpace; month: string; spent?: number; categories: { category: Category; amount: number }[]; children?: ReactNode }) {
   const Icon = space.type === 'private' ? LockKeyhole : Users;
   const largest = categories[0];
   return (
@@ -212,7 +212,7 @@ export function SpaceCard({ space, month, spent, categories, budget, groupHref, 
         </div>
         {spent !== undefined && largest && (
           <div className="shrink-0 @max-[17rem]:hidden">
-            <CategoryRing parts={categories} hrefOf={links?.hrefOf} label={bs.home.ringLabel(categories.map(({ category, amount }) => `${bs.categories[category]} ${percentOf(amount, spent)}`).join(', '))} size={100} stroke={28} space={9}>
+            <CategoryRing categories={categories} hrefOf={links?.hrefOf} restHref={links?.all} size={100} stroke={28} space={9}>
               <CategoryGlyph category={largest.category} className="size-6" />
             </CategoryRing>
           </div>

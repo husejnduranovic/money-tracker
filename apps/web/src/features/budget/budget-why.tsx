@@ -12,7 +12,7 @@ export function BudgetWhy({ budget }: { budget: Budget }) {
   return <WordsDetails title={amount === undefined ? bs.budget.title : bs.budget.leftToday} amount={amount} words={budgetReasons(budget)} />;
 }
 
-/** "Danas možeš još 49,00 KM." Tap it to see why. */
+/** "Danas možeš potrošiti još 49,00 KM." Tap it to see why. */
 export function BudgetSentence({ id, budget, today, className }: { id: string; budget: Budget; today: string; className?: string }) {
   const sentence = budgetSentence(budget, today);
   return (

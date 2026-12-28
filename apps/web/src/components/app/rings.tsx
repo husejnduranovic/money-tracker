@@ -1,6 +1,8 @@
 import type { Category } from '@money-tracker/shared';
 import Link from 'next/link';
 import { useId, type ReactNode } from 'react';
+import { bs } from '@/text/bs';
+import { percentOf } from './amount';
 import { categoryColor } from './category-icon';
 
 const VIEW = 264;
@@ -83,15 +85,28 @@ function piece(from: number, to: number, inner: number, outer: number): string {
   return `M${at(outer, from)}A${outer} ${outer} 0 ${isLarge} 1 ${at(outer, end)}L${at(inner, end)}A${inner} ${inner} 0 ${isLarge} 0 ${at(inner, from)}Z`;
 }
 
+/** The ring has the five largest categories and the rest as one piece, so that every piece can be seen and tapped. */
+const SHOWN = 5;
+interface RingPart {
+  category: Category | null;
+  amount: number;
+}
+function foldedParts(parts: { category: Category; amount: number }[]): RingPart[] {
+  if (parts.length <= SHOWN + 1) return parts; // one more is shown under its own name
+  return [...parts.slice(0, SHOWN), { category: null, amount: parts.slice(SHOWN).reduce((sum, { amount }) => sum + amount, 0) }];
+}
+
 /**
  * A full circle with one piece per category. With "hrefOf" a tap on a piece opens its category, and the middle opens
  * the largest one, whose name or icon stands there. The same categories are always in a list below, so the keyboard
  * and screen readers use that one.
  */
-export function CategoryRing({ parts, label, size = VIEW, stroke = 14, space: gap = 6, hrefOf, children }: { hrefOf?: (category: Category) => string; parts: { category: Category; amount: number }[]; label: string; size?: number; stroke?: number; space?: number; children?: ReactNode }) {
+export function CategoryRing({ categories, label, size = VIEW, stroke = 14, space: gap = 6, hrefOf, restHref, children }: { hrefOf?: (category: Category) => string; /** Where "Ostale kategorije" leads. */ restHref?: string; /** The largest first. */ categories: { category: Category; amount: number }[]; /** Instead of the names and shares. */ label?: string; size?: number; stroke?: number; space?: number; children?: ReactNode }) {
+  const parts = foldedParts(categories);
+  const total = parts.reduce((sum, { amount }) => sum + amount, 0);
   return (
     <Ring
-      label={label}
+      label={label ?? bs.home.ringLabel(parts.map(({ category, amount }) => `${category ? bs.categories[category] : bs.home.rest} ${percentOf(amount, total)}`).join(', '))}
       rotate={-90}
       size={size}
       stroke={stroke}
@@ -99,14 +114,13 @@ export function CategoryRing({ parts, label, size = VIEW, stroke = 14, space: ga
       arcs={(circle) => {
         // The round ends and the space between two pieces. The smallest pieces are drawn as dots, at least this long.
         const space = stroke + gap;
-        const total = parts.reduce((sum, { amount }) => sum + amount, 0);
         if (total === 0) return [];
         const wanted = parts.map(({ amount }) => Math.max(space, (circle * amount) / total));
         const free = wanted.reduce((sum, length) => sum + length - space, 0);
         const room = circle - space * parts.length;
         const lengths = wanted.map((length) => (free === 0 ? room / parts.length : ((length - space) * room) / free));
         return lengths.map((length, index) => ({
-          color: categoryColor(parts[index]!.category),
+          color: parts[index]!.category ? categoryColor(parts[index]!.category) : 'var(--category-rest)',
           from: space / 2 + lengths.slice(0, index).reduce((sum, one) => sum + one + space, 0),
           length: Math.max(0.01, length),
         }));
@@ -115,15 +129,15 @@ export function CategoryRing({ parts, label, size = VIEW, stroke = 14, space: ga
         hrefOf &&
         ((r, arcs) => {
           const half = (stroke + gap) / 2; // each piece reaches to the middle of the space beside it
-          const link = (category: Category, shape: ReactNode) => (
-            <Link key={category} href={hrefOf(category)} tabIndex={-1} draggable={false} className="ring-piece">
+          const link = (key: string, href: string | undefined, shape: ReactNode) => href && (
+            <Link key={key} href={href} tabIndex={-1} draggable={false} className="ring-piece">
               {shape}
             </Link>
           );
           return (
             <>
-              {arcs.map(({ from, length }, index) => link(parts[index]!.category, <path d={piece((from - half) / r, (from + length + half) / r, r - stroke * 0.95, VIEW / 2 + 6)} />))}
-              {parts[0] && link(parts[0].category, <circle cx={VIEW / 2} cy={VIEW / 2} r={r - stroke} />)}
+              {arcs.map(({ from, length }, index) => link(parts[index]!.category ?? 'rest', parts[index]!.category ? hrefOf(parts[index]!.category) : restHref, <path d={piece((from - half) / r, (from + length + half) / r, r - stroke * 0.95, VIEW / 2 + 6)} />))}
+              {parts[0]?.category && link('middle', hrefOf(parts[0].category), <circle cx={VIEW / 2} cy={VIEW / 2} r={r - stroke} />)}
             </>
           );
         })

@@ -302,7 +302,7 @@ export function MonthsPicture({ className }: { className?: string }) {
 export function CategoryRingPicture({ className }: { className?: string }) {
   return (
     <Decor className={cn('flex flex-wrap items-center justify-center gap-x-8 gap-y-5', className)}>
-      <CategoryRing parts={categories} label={text.spentByCategory} size={190} stroke={14}>
+      <CategoryRing categories={categories} label={text.spentByCategory} size={190} stroke={14}>
         <p className="text-[0.8125rem] text-muted-foreground">{text.spent}</p>
         <BigAmount amount={spent} className="text-[1.875rem]" />
       </CategoryRing>

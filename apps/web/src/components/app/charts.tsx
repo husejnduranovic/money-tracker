@@ -86,7 +86,7 @@ export function MonthBars({ months, selected = months.at(-1)!.month, onSelect, a
  * Enter opens one. In a picture on a public page nothing can be tapped. "fixed" is the rent and the bills of each day:
  * they would make every other bar tiny, so they are only written out for the day that is chosen.
  */
-export function DayBars({ month, days, fixed = [], daysInMonth, label = bs.expenses.days, className }: { month: string; days: number[]; fixed?: number[]; daysInMonth: number; label?: string; className?: string }) {
+export function DayBars({ month, days, fixed = [], daysInMonth, label = bs.expenses.dayByDay, className }: { month: string; days: number[]; fixed?: number[]; daysInMonth: number; label?: string; className?: string }) {
   const details = useDetails();
   const [pointed, setPointed] = useState<number | null>(null); // under the mouse, or with the focus
   const chartRef = useRef<HTMLDivElement>(null);

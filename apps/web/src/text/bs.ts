@@ -75,7 +75,7 @@ export const bs = {
   },
 
   spaces: {
-    label: 'Prostor',
+    label: 'Privatno ili grupa',
     private: 'Privatno',
     privateHint: 'Vidiš samo ti.',
     groupHint: 'Vide svi članovi grupe.',
@@ -85,22 +85,25 @@ export const bs = {
 
   home: {
     title: 'Početna',
-    today: 'Danas',
-    week: 'Ova sedmica',
-    soFar: 'sve što je danas upisano',
+    today: 'Potrošeno danas',
+    week: 'Potrošeno ove sedmice',
+    withBills: 'zajedno s računima',
     sinceMonday: 'od ponedjeljka',
     comparedMore: 'Više nego prošli mjesec',
     comparedLess: 'Manje nego prošli mjesec',
     comparedSame: 'Isto kao prošli mjesec',
-    perDay: 'Prosjek na dan',
+    /** Under the three above: "nego od 1. do 27. novembra". */
+    comparedWith: (when: string, isSame: boolean) => `${isSame ? 'kao' : 'nego'} ${when}`,
+    perDay: 'Prosjek na dan, s računima',
     countSoFar: (count: string) => `${count} ovaj mjesec`,
     largest: 'Najveći trošak ovaj mjesec',
-    expected: 'Očekivano do kraja mjeseca',
+    expected: 'Očekivano za cijeli mjesec',
     underBudget: (amount: string) => `${amount} ispod budžeta`,
     overBudget: (amount: string) => `${amount} preko budžeta`,
     fromEarlier: 'prema ranijim mjesecima',
-    spentIn: (month: string) => `Potrošeno, ${month}`,
-    mostly: (category: string, percent: string) => `Najviše: ${category}, ${percent}`,
+    /** "Potrošeno u decembru" */
+    spentIn: (month: string) => `Potrošeno u ${month}`,
+    mostly: (category: string, percent: string) => `Najveća kategorija: ${category}, ${percent}`,
     ringLabel: (parts: string) => `Po kategorijama: ${parts}`,
     /** Today beside a usual day. */
     compared: {
@@ -112,7 +115,10 @@ export const bs = {
     busy: (on: string, rest: string) => `${on} obično potrošiš više. ${rest}`,
     busyAverage: (amount: string) => `U prosjeku to bude ${amount}.`,
     nothingYet: 'Ovaj mjesec još nema troškova.',
-    more: (count: number, amount: string) => `Još ${count} ${count === 1 ? 'kategorija' : 'kategorije'}, ${amount}`,
+    /** After the five largest, in the list and in the ring. */
+    rest: 'Ostale kategorije',
+    days: 'Ovaj mjesec, dan po dan',
+    byCategory: 'Ovaj mjesec po kategorijama',
     latest: 'Posljednji troškovi',
     all: 'Vidi sve',
     allLabel: 'Vidi sve troškove',
@@ -133,15 +139,17 @@ export const bs = {
     amount: 'Iznos u KM',
     placeholder: 'npr. 1500',
     problem: 'Upiši iznos veći od nule, npr. 1500, ili ostavi prazno.',
-    left: (amount: string) => `Danas možeš još ${amount}.`,
-    leftToday: 'Danas možeš još',
-    over: (amount: string) => `Danas si ${amount} preko.`,
-    tomorrow: (amount: string) => `Od sutra možeš ${amount} na dan.`,
+    left: (amount: string) => `Danas možeš potrošiti još ${amount}.`,
+    /** After a sentence that already speaks of spending. */
+    leftShort: (amount: string) => `Danas možeš još ${amount}.`,
+    leftToday: 'Danas možeš potrošiti još',
+    over: (amount: string) => `Danas je potrošeno ${amount} više nego što budžet dozvoljava.`,
+    tomorrow: (amount: string) => `Od sutra možeš trošiti ${amount} na dan.`,
     goal: (amount: string) => `Ostalo je još ${amount}, a to je dio za tvoj cilj uštede.`,
     almost: (amount: string) => `Ostalo je još ${amount} do kraja mjeseca.`,
     spent: (month: string) => `Budžet za ${month} je potrošen.`,
     spentBy: (month: string, amount: string) => `Budžet za ${month} je potrošen, ${amount} preko.`,
-    remaining: 'Ostalo',
+    remaining: 'Do kraja mjeseca ostalo je',
     of: 'od',
     /** The amount for today already leaves this part out. */
     withGoal: (goal: string) => `Od toga ${goal} čuvaš za cilj uštede.`,
@@ -150,8 +158,8 @@ export const bs = {
   /** What opens after a tap on a number or a part of a chart. */
   details: {
     /** Above "Dan po dan", before a day is chosen. */
-    chooseDay: 'Izaberi dan da vidiš troškove.',
-    chooseMonth: 'Izaberi mjesec.',
+    chooseDay: 'Dodirni dan da vidiš troškove.',
+    chooseMonth: 'Dodirni mjesec da ga otvoriš.',
     previousDay: 'Prethodni dan',
     nextDay: 'Sljedeći dan',
     addOnDay: 'Dodaj trošak za ovaj dan',
@@ -248,10 +256,21 @@ export const bs = {
     cancelled: (name: string, saving: string) => `${name}: otkazuješ i uštediš ${saving} mjesečno.`,
     cancelNote: 'Otkazati moraš ti, tamo gdje plaćaš. Aplikacija to ne može umjesto tebe.',
     more: (count: number) => `Prikaži još prijedloga (${count})`,
-    rest: (category: string) => `${category}, ostalo`,
+    /** What is left of a category when a part of it stands on its own in the list. */
+    rest: {
+      food: 'Ostala hrana',
+      drinks: 'Ostala pića',
+      tobacco: 'Ostale cigarete i duhan',
+      transport: 'Ostali prijevoz',
+      bills: 'Ostali računi',
+      shopping: 'Ostala kupovina',
+      health: 'Ostalo za zdravlje',
+      entertainment: 'Ostala zabava',
+      other: 'Ostalo',
+    } satisfies Record<Category, string>,
     keptHere: 'Tvoji izbori se pamte samo u ovom pregledniku.',
     /** Step 3 */
-    resultStep: 'Koliko je to zajedno',
+    resultStep: 'Koliko ukupno uštediš',
     result: 'Ako ovo uradiš, uštediš',
     perMonth: 'mjesečno',
     resultEmpty: 'Prihvati neki prijedlog, pa ovdje odmah vidiš koliko uštediš mjesečno.',
@@ -310,7 +329,7 @@ export const bs = {
     manualTitle: 'Ručni unos',
     back: 'Nazad na pisanje',
     yourText: 'Tvoj tekst',
-    preview: 'Pregled',
+    preview: 'Provjeri prije čuvanja',
     previewText: 'Ovo smo pročitali. Još ništa nije sačuvano: provjeri, a trošak dodirni da ga ispraviš.',
     unusedNumbers: (numbers: string) =>
       `Broj iz teksta koji nije ni u jednom trošku: ${numbers}. Provjeri da li nešto nedostaje.`,
@@ -322,10 +341,10 @@ export const bs = {
     removeLabel: (number: number) => `Ukloni trošak ${number}`,
     calculation: (quantity: string, price: string) => `${quantity} × ${price}`,
     total: 'Ukupno',
-    totalIncomplete: 'Bez troškova kojima nedostaje iznos.',
+    totalIncomplete: 'Troškovi bez iznosa nisu uračunati.',
     savedTitle: 'Sačuvano:',
-    savedIn: (space: string) => `Prostor: ${space}`,
-    monthNow: (space: string) => `Ovaj mjesec, ${space}`,
+    savedIn: (space: string) => `Upisano u: ${space}`,
+    monthNow: (space: string) => `Potrošeno ovaj mjesec, ${space}`,
     beside: 'Šta je već upisano',
     /** Under the empty field. A tap writes the sentence into it. */
     ideas: {
@@ -351,7 +370,7 @@ export const bs = {
   expenses: {
     title: 'Troškovi',
     addTitle: 'Dodaj trošak',
-    item: 'Stavka',
+    item: 'Naziv',
     itemPlaceholder: 'npr. Kafa',
     amount: 'Iznos',
     amountPlaceholder: '0,00',
@@ -368,16 +387,18 @@ export const bs = {
     editLabel: (item: string) => `Uredi: ${item}`,
     deleteTitle: 'Obrisati trošak?',
     deleteText: (item: string, amount: string) => `${item}, ${amount}. Ovo se ne može vratiti.`,
-    entered: (amount: string) => `uneseno ${amount}`,
+    entered: (amount: string) => `upisano ${amount}`,
     /** What the user typed, when the short name in the list is different. */
     typed: (item: string) => `Upisano: „${item}”`,
     openLabel: (item: string) => `Otvori: ${item}`,
     addedBy: (name: string) => `Unos: ${name}`,
     view: 'Prikaz',
-    byCategories: 'Kategorije',
+    byCategories: 'Po kategorijama',
+    /** On a phone, under the first four. */
+    showAll: (count: number) => `Prikaži sve kategorije (${count})`,
     byDays: 'Po danima',
-    perDay: 'Prosjek na dan',
-    expected: 'Očekivano do kraja mjeseca',
+    perDay: 'Prosjek na dan, s računima',
+    expected: 'Očekivano za cijeli mjesec',
     tooEarly: 'Još je rano',
     count: 'Broj troškova',
     same: (when: string) => `Isto kao ${when}.`,
@@ -387,32 +408,31 @@ export const bs = {
     /** On the card of a category. */
     largestOne: (item: string) => `Najveći: ${item},`,
     averageIs: (amount: string) => `prosjek mjesečno ${amount}`,
-    averageMark: 'Crtica na traci je mjesečni prosjek.',
-    smallLine: 'Mala linija pokazuje mjesece do ovog.',
+    averageMark: 'Crtica na traci pokazuje koliko obično potrošiš za cijeli mjesec.',
+    smallLine: 'Mala linija pokazuje kako se iznos mijenjao iz mjeseca u mjesec.',
     onWhat: 'Na šta je otišlo',
-    untilDay: (day: string) => `do ${day}`,
+    untilDay: (day: number, month: string) => (day === 1 ? `1. ${month}` : `od 1. do ${day}. ${month}`),
     inMonth: (month: string) => `u ${month}`,
     changeNote: (when: string) => `Strelica pokazuje razliku: koliko više ili manje nego ${when}.`,
     changeUp: 'više',
     changeDown: 'manje',
     changeSame: 'isto',
     openCategory: (category: string) => `Otvori kategoriju ${category}`,
-    shareLabel: 'Udio u mjesecu',
+    shareLabel: 'Dio svih troškova',
     of: 'od',
     months: 'Mjesec po mjesec',
-    days: 'Dan po dan',
+    dayByDay: 'Dan po dan',
     daysIn: (month: string) => `Dan po dan, ${month}`,
-    largest: 'Najveći troškovi',
+    largest: 'Najveći troškovi u mjesecu',
     average: 'Prosjek mjesečno',
-    averageOf: (months: number) => (months === 1 ? 'prema prošlom mjesecu' : `prema prethodnih ${months} ${months < 5 ? 'mjeseca' : 'mjeseci'}`),
+    averageOf: (months: number) => (months === 1 ? 'iz prethodnog mjeseca' : months < 5 ? `iz prethodna ${months} mjeseca` : `iz prethodnih ${months} mjeseci`),
     noAverage: 'Još nema ranijih mjeseci',
     back: 'Svi troškovi',
     emptyCategory: (month: string) => `Nema troškova u ovoj kategoriji, ${month}`,
     allCategories: 'Sve kategorije',
     previousMonth: 'Prethodni mjesec',
     nextMonth: 'Sljedeći mjesec',
-    byCategory: 'Po kategorijama',
-    total: 'Ukupno',
+    total: 'Ukupno potrošeno',
     list: 'Lista',
     search: 'Traži po nazivu',
     clearSearch: 'Obriši pretragu',
@@ -429,7 +449,7 @@ export const bs = {
       amountTooLarge: 'Najveći iznos je 1.000.000,00.',
       category: 'Izaberi kategoriju.',
       date: 'Upiši datum kao 27.12.2026., ali ne iz budućnosti.',
-      space: 'Izaberi prostor.',
+      space: 'Izaberi: privatno ili grupa.',
     },
   },
 
@@ -500,8 +520,8 @@ export const bs = {
     newInvite: 'Link za poziv',
     newInviteText: 'Pošalji ga osobi koju pozivaš. Kasnije ga više ne možemo prikazati.',
     noInvites: 'Nema otvorenih poziva.',
-    inviteUntil: (date: string) => `Važi do ${date}`,
-    revoke: 'Poništi',
+    inviteUntil: (date: string) => `Link važi do ${date}`,
+    revoke: 'Poništi link',
     revokeLabel: (date: string) => `Poništi poziv koji važi do ${date}`,
     settings: 'Postavke grupe',
     leaveOrDelete: 'Napuštanje i brisanje',
@@ -550,13 +570,14 @@ export const bs = {
   profile: {
     title: 'Profil',
     account: 'Prijava',
-    export: 'Izvoz podataka',
-    exportText: 'CSV datoteka s tvojim privatnim troškovima i tvojim troškovima iz grupa.',
-    exportButton: 'Preuzmi CSV',
-    delete: 'Brisanje računa',
-    deleteText: 'Trajno briše tvoj račun, privatne troškove i prijave na svim uređajima.',
-    deleteButton: 'Obriši račun',
-    deleteTitle: 'Obrisati račun?',
+    export: 'Tvoji troškovi u Excelu',
+    exportText: 'Datoteka (CSV) s tvojim privatnim troškovima i tvojim troškovima iz grupa. Otvara je Excel.',
+    exportButton: 'Preuzmi troškove',
+    // Never "račun" for what a person has here: in this app that word means a bill.
+    delete: 'Brisanje profila',
+    deleteText: 'Trajno briše tvoj profil, privatne troškove i prijave na svim uređajima.',
+    deleteButton: 'Obriši profil',
+    deleteTitle: 'Obrisati profil?',
     deleteWarning: 'Ovo se ne može vratiti. Prije brisanja možeš preuzeti svoje podatke:',
     deleteExpenses: 'Obriši i moje troškove iz grupa',
     deleteExpensesHint:
@@ -586,8 +607,8 @@ export function budgetSentence({ state, goal }: Budget, today: string): string {
   return state.by === 0 ? text.spent(month) : text.spentBy(month, formatKm(state.by));
 }
 
-/** "Kafa", or for a whole category "Hrana". When a part of it stands on its own in the list: "Kafa i piće, ostalo". */
-export const cutName = ({ name, category, isRest }: Pick<Cut, 'name' | 'category' | 'isRest'>) => name ?? (isRest && category !== 'other' ? bs.savings.rest(bs.categories[category]) : bs.categories[category]);
+/** "Kafa", or for a whole category "Hrana". When a part of it stands on its own in the list: "Ostala pića". */
+export const cutName = ({ name, category, isRest }: Pick<Cut, 'name' | 'category' | 'isRest'>) => name ?? (isRest ? bs.savings.rest : bs.categories)[category];
 
 /** "38 KM", but "34,66 KM": without the zeros, for sentences. */
 export const shortKm = (amount: number) => formatKm(amount).replace(',00 KM', ' KM');
@@ -656,7 +677,7 @@ export const capitalized = (text: string) => text.charAt(0).toUpperCase() + text
 export function busySentence({ weekday, average }: Pick<BusyWeekday, 'weekday' | 'average'>, budget: Budget | null): string | null {
   const on = capitalized(bs.onWeekdays[weekday]!);
   if (budget === null) return bs.home.busy(on, bs.home.busyAverage(shortKm(average)));
-  return budget.state.kind === 'left' && budget.state.today > 0 ? bs.home.busy(on, bs.budget.left(shortKm(budget.state.today))) : null;
+  return budget.state.kind === 'left' && budget.state.today > 0 ? bs.home.busy(on, bs.budget.leftShort(shortKm(budget.state.today))) : null;
 }
 
 /** "2.698,40 KM za 27 dana, to je 99,94 KM na dan." */
@@ -667,7 +688,7 @@ export function averageOfMonths({ amount, months, total }: NonNullable<CategoryM
   return `U ${months} mjeseci prije ovog potrošeno je ${formatKm(total)}, to je prosječno ${formatKm(amount)} mjesečno.`.replace(/^U ([2-4]) mjeseci/, 'U $1 mjeseca');
 }
 
-/** "Do 27. decembra: 100,00 KM. Do 27. novembra: 80,00 KM." or "U novembru: … U oktobru: …" */
+/** "Od 1. do 27. decembra: 100,00 KM. Od 1. do 27. novembra: 80,00 KM." or "U novembru: … U oktobru: …" */
 export function comparisonSentence(now: { until: string; amount: number }, before: { until: string; amount: number }, whole: boolean): string {
   return [now, before].map(({ until, amount }) => `${comparedWith(until, whole).replace(/^./, (letter) => letter.toUpperCase())}: ${formatKm(amount)}.`).join(' ');
 }
@@ -705,10 +726,10 @@ export function budgetReasons({ amount, goal, spent, daysLeft, limit, state }: B
 /** "2026-12" -> "decembar 2026." */
 export const monthName = (month: string) => `${bs.months[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}.`;
 
-/** What a month was compared with: "do 27. novembra" for a part of it, "u novembru" for a whole one. */
+/** What a month was compared with: "od 1. do 27. novembra" for a part of it, "u novembru" for a whole one. */
 export function comparedWith(until: string, whole: boolean): string {
   const month = Number(until.slice(5, 7)) - 1;
-  return whole ? bs.expenses.inMonth(bs.monthsIn[month]!) : bs.expenses.untilDay(`${Number(until.slice(8))}. ${bs.monthsOf[month]}`);
+  return whole ? bs.expenses.inMonth(bs.monthsIn[month]!) : bs.expenses.untilDay(Number(until.slice(8)), bs.monthsOf[month]!);
 }
 
 /** "1 član", "3 člana", "5 članova" */
@@ -889,7 +910,7 @@ export const site = {
       points: ['Pozivaš linkom koji važi 7 dana', 'Link možeš poništiti kad hoćeš', 'Tvoj privatni prostor niko iz grupe ne vidi'],
     },
     export: { title: 'Izvoz u CSV', text: 'Svoje privatne troškove i one iz grupa u kojima si preuzmeš u jednoj datoteci koju otvara Excel.' },
-    account: { title: 'Brisanje računa', text: 'Obrišeš račun iz profila, bez slanja zahtjeva. Biraš i da li se brišu tvoji troškovi iz grupa.' },
+    account: { title: 'Brisanje profila', text: 'Obrišeš profil kad hoćeš, bez slanja zahtjeva. Biraš i da li se brišu tvoji troškovi iz grupa.' },
     budget: { title: 'Budžet', text: 'Vidiš koliko je ostalo do kraja mjeseca i koliko danas još možeš potrošiti.' },
     goal: { title: 'Cilj uštede', text: 'Kažeš koliko želiš trošiti manje, a mi ti iz tvojih troškova pokažemo gdje. Svaki prijedlog pomjeriš kako ti odgovara.' },
     soon: {
@@ -955,7 +976,7 @@ export const site = {
         },
         {
           q: 'Kako da odem i ponesem podatke?',
-          a: 'U profilu preuzmeš CSV sa svojim troškovima, a zatim obrišeš račun. Privatni troškovi se tada trajno brišu. CSV preuzmi prije nego što napustiš grupu, jer poslije u njemu nema troškova iz te grupe.',
+          a: 'U profilu preuzmeš CSV sa svojim troškovima, a zatim obrišeš profil. Privatni troškovi se tada trajno brišu. CSV preuzmi prije nego što napustiš grupu, jer poslije u njemu nema troškova iz te grupe.',
         },
       ],
     },
@@ -1110,7 +1131,7 @@ export const legal = {
       'Čuvamo ono što upišeš i osnovne podatke iz Google računa.',
       'Rečenice koje pišeš čita Claude, model firme Anthropic. Najviše jednom sedmično, kad otvoriš „Uštedi”, napiše i „Naš savjet”. Uz to ne šaljemo tvoje ime ni email.',
       'Nema oglasa ni alata za praćenje posjeta.',
-      'Podatke možeš preuzeti i račun obrisati iz profila.',
+      'Podatke možeš preuzeti, a profil obrisati, kad god hoćeš.',
     ],
     sections: [
       { id: 'ko', title: 'Ko vodi aplikaciju', text: ['Za tvoje podatke odgovara [[naziv firme ili ime osobe, adresa, ID broj]]. Za pitanja o podacima piši na [[email adresa]].'] },
@@ -1120,7 +1141,7 @@ export const legal = {
         text: ['Samo ono što je potrebno da aplikacija radi:'],
         list: [
           'Iz Google računa: ime, email adresu i stalnu oznaku računa. Ime i email osvježimo pri svakoj prijavi. Sliku profila ne čuvamo.',
-          'O tvom računu ovdje: kad je napravljen i koji ti je prostor zadnji bio otvoren.',
+          'O tvom profilu ovdje: kad je napravljen i koji ti je prostor zadnji bio otvoren.',
           'Troškove: naziv, iznos, valutu, kategoriju, datum, način unosa i vrijeme kad su dodani i mijenjani.',
           'Grupe: ime grupe, ko je vlasnik, ko su članovi, kad su ušli i kad je grupa napravljena. Od linka za poziv čuvamo šifrirani otisak, kad je napravljen, dokle važi i da li je i kad poništen. Sam link ne čuvamo.',
           'Prijave: šifrirani otisak prijave, kad je počela, kad je zadnji put korištena i kad ističe.',
@@ -1176,20 +1197,20 @@ export const legal = {
         id: 'koliko',
         title: 'Koliko dugo',
         list: [
-          'Privatni troškovi ostaju dok ih ne obrišeš ili ne obrišeš račun. Obrisan trošak se odmah briše iz baze.',
+          'Privatni troškovi ostaju dok ih ne obrišeš ili ne obrišeš profil. Obrisan trošak se odmah briše iz baze.',
           'Troškovi u grupi ostaju i kad odeš iz nje ili obrišeš račun, osim ako pri brisanju računa izabereš da se obrišu i oni. Nestaju i kad vlasnik obriše grupu.',
           'Tvoje izbore na stranici „Uštedi” („Prihvatam” i „Preskoči”) pamti samo tvoj preglednik, bez naziva i iznosa. Ne šalju se nama, a nestaju kad obrišeš podatke preglednika.',
           'Link za poziv važi 7 dana. Zapis o njemu ostaje dok postoji grupa.',
           'Stari zapis o prijavi brišemo kad se odjaviš, a istekle kad se sljedeći put prijaviš.',
-          'Zapisnik čitanja ostaje i poslije brisanja računa, ali bez veze s tobom. Rok: [[odrediti]].',
+          'Zapisnik čitanja ostaje i poslije brisanja profila, ali bez veze s tobom. Rok: [[odrediti]].',
           'Rezervne kopije: [[opisati kad budu uvedene i koliko se čuvaju]].',
         ],
       },
       {
         id: 'brisanje',
-        title: 'Brisanje računa',
+        title: 'Brisanje profila',
         text: [
-          'Račun brišeš iz profila. Tada se trajno brišu privatni prostor sa svim troškovima, tvoji podaci iz Google računa i prijave na svim uređajima.',
+          'Profil brišeš na dnu stranice „Profil”. Tada se trajno brišu privatni prostor sa svim troškovima, tvoji podaci iz Google računa i prijave na svim uređajima.',
           'Troškovi iz grupa ostaju pod imenom „Bivši član”, da se zbirovi drugih ne promijene. Ako označiš „Obriši i moje troškove iz grupa”, brišu se i oni, i u grupama iz kojih si otišao ili otišla.',
           'Grupu čiji si vlasnik preuzima član kojeg izabereš. Ako nema drugih članova, grupa se briše.',
         ],
@@ -1199,7 +1220,7 @@ export const legal = {
         title: 'Tvoja prava',
         text: [
           'Svoje privatne troškove i troškove u grupama u kojima si možeš sam ili sama ispraviti, obrisati i preuzeti kao CSV.',
-          'Kad odeš iz grupe, svoje troškove u njoj više ne možeš vidjeti, mijenjati ni preuzeti, a može ih mijenjati i brisati vlasnik grupe. Zato CSV preuzmi prije odlaska. Obrisati ih tada možeš samo zajedno s računom.',
+          'Kad odeš iz grupe, svoje troškove u njoj više ne možeš vidjeti, mijenjati ni preuzeti, a može ih mijenjati i brisati vlasnik grupe. Zato CSV preuzmi prije odlaska. Obrisati ih tada možeš samo zajedno s profilom.',
           'Za ostala pitanja o podacima piši na [[email adresa]].',
           'Koja prava imaš po zakonu, rok za odgovor i kome se možeš žaliti: [[dopunjava pravnik]].',
         ],
@@ -1220,8 +1241,8 @@ export const legal = {
       'Pravni osnov za svaku vrstu podataka, posebno za slanje teksta firmi Anthropic.',
       'Ugovor o obradi podataka s firmom Anthropic i s firmom za server, i prenos u druge zemlje.',
       'Rokovi čuvanja za zapisnik čitanja, pozive i rezervne kopije.',
-      'Da li je u redu da troškovi u grupi ostanu pod „Bivši član” poslije brisanja računa.',
-      'Da li osoba koja je otišla iz grupe mora moći preuzeti ili obrisati svoje troškove u njoj, bez brisanja računa.',
+      'Da li je u redu da troškovi u grupi ostanu pod „Bivši član” poslije brisanja profila.',
+      'Da li osoba koja je otišla iz grupe mora moći preuzeti ili obrisati svoje troškove u njoj, bez brisanja profila.',
       'Najniža dob korisnika i podaci o zdravlju koji se mogu vidjeti iz troškova, npr. lijekovi.',
       'Tekst o pravima korisnika, rok za odgovor i nadležna agencija.',
       'Da li je za dva potrebna kolačića dovoljno obavještenje bez pristanka.',
@@ -1290,7 +1311,7 @@ export const legal = {
       {
         id: 'kraj',
         title: 'Prestanak',
-        text: ['Račun možeš obrisati u svakom trenutku iz profila. Kad mi možemo zatvoriti nečiji račun i kako to najavljujemo: [[odrediti]].'],
+        text: ['Profil možeš obrisati u svakom trenutku. Kad mi možemo zatvoriti nečiji profil i kako to najavljujemo: [[odrediti]].'],
       },
       { id: 'zakon', title: 'Zakon i sporovi', text: ['Mjerodavno pravo, nadležni sud i način rješavanja žalbi: [[dopunjava pravnik]].'] },
       { id: 'izmjene', title: 'Izmjene uslova', text: ['Kako objavljujemo izmjene i od kada važe: [[odrediti]]. Pitanja šalji na [[email adresa]].'] },

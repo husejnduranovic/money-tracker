@@ -1,29 +1,47 @@
 import { cleanName, formatKm, type Category, type CategoryFigures } from '@money-tracker/shared';
-import { ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import { Km, percentOf } from '@/components/app/amount';
 import { categoryColor, CategoryIcon, categoryLight } from '@/components/app/category-icon';
 import { Change } from '@/components/app/change';
 import { SmallLine } from '@/components/app/small-line';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { bs, dayLabel, expenseCount } from '@/text/bs';
 
 const text = bs.expenses;
-/** On a phone only the largest ones show more than their amount, so that the page doesn't get too long. */
-const FULL_ON_PHONE = 4;
+/** On a phone only the largest ones stand there at first, so that the page doesn't get too long. One more is not hidden. */
+const ON_PHONE = 4;
 
 /** Where the money went: one card per category, the largest first. The whole card opens the category. */
 export function CategoryCards({ categories, total, today, hrefOf }: { categories: CategoryFigures[]; total: number; today: string; hrefOf: (category: Category) => string }) {
   // One scale for all bars and averages, so that they can be compared with each other.
   const scale = Math.max(1, ...categories.flatMap(({ amount, usual }) => [amount, usual ?? 0]));
+  // Kept in the address, so that "back" from a category returns to the same list.
+  const isAll = useSearchParams().get('kategorije') === 'sve' || categories.length <= ON_PHONE + 1;
+  const list = useRef<HTMLUListElement>(null);
+  const wasOpened = useRef(false);
+  useEffect(() => {
+    if (isAll && wasOpened.current) list.current?.querySelectorAll('a')[ON_PHONE]?.focus();
+    wasOpened.current = false;
+  }, [isAll]);
+  function showAll() {
+    const address = new URL(window.location.href);
+    address.searchParams.set('kategorije', 'sve');
+    wasOpened.current = true;
+    window.history.replaceState(null, '', address);
+  }
   return (
-    <ul className="grid grid-cols-1 gap-3 @2xl:grid-cols-2 @2xl:gap-4">
+    <>
+    <ul ref={list} className="grid grid-cols-1 gap-3 @2xl:grid-cols-2 @2xl:gap-4">
       {categories.map(({ category, amount, count, before, usual, months, last, largest }, index) => {
         const isWide = index === 0 && categories.length % 2 === 1;
         const lastDay = dayLabel(last, today).toLowerCase();
         return (
           // With an odd number the largest one is twice as wide, so that no place stays empty.
-          <li key={category} className={cn('min-w-0', isWide && '@2xl:col-span-2')}>
+          <li key={category} className={cn('min-w-0', isWide && '@2xl:col-span-2', !isAll && index >= ON_PHONE && 'hidden @2xl:block')}>
             <Link
               href={hrefOf(category)}
               aria-label={text.openCategory(bs.categories[category])}
@@ -58,7 +76,7 @@ export function CategoryCards({ categories, total, today, hrefOf }: { categories
                 <span className="cord block h-full min-w-2.5 rounded-full" style={{ width: `${(amount * 100) / scale}%`, ['--cord' as string]: categoryColor(category) }} />
                 {usual !== null && <span className="usual-mark" style={{ left: `${(usual * 100) / scale}%` }} />}
               </span>
-              <span className={cn('mt-auto items-end justify-between gap-3', index < FULL_ON_PHONE ? 'flex' : 'hidden @2xl:flex')}>
+              <span className={cn('mt-auto items-end justify-between gap-3', index < ON_PHONE ? 'flex' : 'hidden @2xl:flex')}>
                 <span className="min-w-0 text-[0.875rem] leading-5 text-pretty text-muted-foreground">
                   {/* With one or two expenses "the largest" says nothing new. */}
                   {largest && count > 2 && (
@@ -75,6 +93,12 @@ export function CategoryCards({ categories, total, today, hrefOf }: { categories
         );
       })}
     </ul>
+    {!isAll && (
+      <Button variant="outline" className="h-auto! min-h-control w-full rounded-[1.375rem] py-2 whitespace-normal @2xl:hidden" onClick={showAll}>
+        {text.showAll(categories.length)} <ChevronDown aria-hidden />
+      </Button>
+    )}
+    </>
   );
 }
 
