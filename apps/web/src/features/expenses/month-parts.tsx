@@ -1,7 +1,7 @@
 'use client';
 
 import { addMonths, formatKm, monthOf, type Category, type Summary } from '@money-tracker/shared';
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RotateCcw, Search, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BigAmount, percentOf } from '@/components/app/amount';
 import { CategoryGlyph } from '@/components/app/category-icon';
@@ -9,6 +9,8 @@ import { Chip } from '@/components/app/composer';
 import { CategoryRing } from '@/components/app/rings';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Opens, OpensMark } from '@/features/details/details';
+import { holdPlace } from '@/lib/hold-place';
 import { cn } from '@/lib/utils';
 import { bs, comparedWith, monthName } from '@/text/bs';
 
@@ -36,7 +38,21 @@ export function MonthPicker({ month, first, last, onChange, className }: MonthCh
       <Button variant="outline" size="icon" className="rounded-full" aria-label={text.nextMonth} disabled={month >= last} onClick={() => onChange(addMonths(month, 1))}>
         <ChevronRight className="size-5" aria-hidden />
       </Button>
+      <BackToNow {...{ month, last, onChange }} className="w-full @lg:w-auto @2xl:ml-2" />
     </div>
+  );
+}
+
+/** The quick way back from an earlier month: "Nazad na decembar". */
+export function BackToNow({ month, last, onChange, className }: Omit<MonthChoice, 'first'> & { className?: string }) {
+  if (month === last) return null;
+  return (
+    <Button variant="outline" className={cn('rounded-full', className)} onClick={(event) => {
+      holdPlace(event.currentTarget.parentElement!); // the button itself disappears
+      onChange(last);
+    }}>
+      <RotateCcw aria-hidden /> {bs.details.backTo(monthName(last).split(' ')[0]!)}
+    </Button>
   );
 }
 
@@ -52,19 +68,48 @@ export function comparison(total: number, before: { amount: number; until: strin
 }
 
 /** One number with its name, in a sunken place on a main card. */
-export function Figure({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+export function Figure({ label, opens, className, children }: { label: string; /** The details of this number, and its value for a screen reader. */ opens?: { id: string; value: string }; className?: string; children: ReactNode }) {
   return (
-    <div className={cn('inset flex min-w-0 flex-col justify-between gap-1 rounded-[1.25rem] px-4 py-3', className)}>
-      <dt className="text-[0.875rem] leading-5 text-balance text-muted-foreground">{label}</dt>
-      <dd className="@container text-[1.1875rem] leading-6 font-semibold tabular-nums">{children}</dd>
+    <div className={cn('inset can-open [--round:1.25rem] flex min-w-0 flex-col justify-between gap-1 rounded-[1.25rem] px-3.5 py-3', className)}>
+      <dt className={cn('text-[0.875rem] leading-5 text-balance text-muted-foreground', opens && 'pr-3')}>{label}</dt>
+      <dd className="@container text-[1.1875rem] leading-6 font-semibold tabular-nums">
+        <span className="block text-[max(1rem,min(1em,16cqi))]">{children}</span>
+        {opens && <OpensMark className="absolute top-3.5 right-2 size-4" />}
+        {opens && <Opens id={opens.id} label={`${label}: ${opens.value}`} />}
+      </dd>
     </div>
   );
 }
 
 const waiting = <span className="pulse block h-6 w-24 max-w-full rounded-lg bg-muted" />;
 
+/** The total of a month and how it compares. Both can be tapped. */
+export function MonthTotal({ amount, fit, compared }: { /** Empty while it loads. */ amount?: number; fit: number; compared: string | null | undefined }) {
+  return (
+    <>
+      <div className="can-open @container -mx-3 -my-2 rounded-2xl px-3 py-2">
+        <p className="text-[0.9375rem] leading-5 text-muted-foreground">{text.total}</p>
+        {amount !== undefined ? (
+          <div className="flex items-center gap-2 pt-1">
+            <BigAmount amount={amount} fit={fit} className="min-w-0 leading-none" />
+            <OpensMark className="size-6" />
+          </div>
+        ) : (
+          <span className="pulse mt-1 block h-14 w-52 max-w-full rounded-xl bg-muted" />
+        )}
+        {amount !== undefined && <Opens id="ukupno" label={`${text.total}: ${formatKm(amount)}`} />}
+      </div>
+      <div className={cn('mt-3 min-h-control', compared && 'can-open -mx-3 flex items-center gap-1 rounded-2xl px-3 py-1.5')}>
+        <p className="max-w-[34ch] text-[1rem] leading-6 text-pretty">{compared}</p>
+        {compared && <OpensMark />}
+        {compared && <Opens id="poredjenje" label={compared} />}
+      </div>
+    </>
+  );
+}
+
 /** The main card of Troškovi: the month, its total, how it compares, and what to expect until its end. */
-export function MonthCard({ choice, today, selected, children }: { choice: MonthChoice; today: string; /** Empty while it loads. */ selected?: Summary['selected']; /** Stands in place of the numbers, for example an error. */ children?: ReactNode }) {
+export function MonthCard({ choice, today, selected, hrefOf, children }: { hrefOf: (category: Category) => string; choice: MonthChoice; today: string; /** Empty while it loads. */ selected?: Summary['selected']; /** Stands in place of the numbers, for example an error. */ children?: ReactNode }) {
   const largest = selected?.categories[0];
   const whole = isWhole(choice.month, today);
   const compared = selected && comparison(selected.total, selected.before, whole);
@@ -75,17 +120,15 @@ export function MonthCard({ choice, today, selected, children }: { choice: Month
         <div className="grid gap-x-8 gap-y-5 pt-5 @2xl:grid-cols-[1fr_auto] @2xl:items-center">
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-4 @2xl:col-start-1">
             <div className="@container min-w-0 flex-[1_1_11rem]">
-              <p className="text-[0.9375rem] leading-5 text-muted-foreground">{text.total}</p>
-              {selected ? <BigAmount amount={selected.total} fit={64} className="pt-1 leading-none" /> : <span className="pulse mt-1 block h-14 w-52 max-w-full rounded-xl bg-muted" />}
-              <p className="min-h-6 max-w-[34ch] pt-3 text-[1rem] leading-6 text-pretty">{compared}</p>
+              <MonthTotal amount={selected?.total} fit={64} compared={compared} />
             </div>
-            {selected && largest && <MonthRing selected={selected} className="@2xl:hidden" size={112} />}
+            {selected && largest && <MonthRing selected={selected} hrefOf={hrefOf} className="@2xl:hidden" size={112} />}
           </div>
           <dl className="pairs gap-2.5 @2xl:col-start-1 @2xl:max-w-lg">
-            <Figure label={text.perDay}>{selected ? formatKm(selected.perDay) : waiting}</Figure>
-            {whole ? <Figure label={text.count}>{selected ? selected.count : waiting}</Figure> : <Figure label={text.expected}>{!selected ? waiting : selected.expected === null ? text.tooEarly : formatKm(selected.expected)}</Figure>}
+            <Figure label={text.perDay} opens={selected && { id: 'prosjek', value: formatKm(selected.perDay) }}>{selected ? formatKm(selected.perDay) : waiting}</Figure>
+            {whole ? <Figure label={text.count} opens={selected && { id: 'ukupno', value: String(selected.count) }}>{selected ? selected.count : waiting}</Figure> : <Figure label={text.expected} opens={selected?.expected != null ? { id: 'ocekivano', value: formatKm(selected.expected) } : undefined}>{!selected ? waiting : selected.expected === null ? text.tooEarly : formatKm(selected.expected)}</Figure>}
           </dl>
-          {selected && largest && <MonthRing selected={selected} className="hidden @2xl:col-start-2 @2xl:row-span-2 @2xl:row-start-1 @2xl:block" size={216} withName />}
+          {selected && largest && <MonthRing selected={selected} hrefOf={hrefOf} className="hidden @2xl:col-start-2 @2xl:row-span-2 @2xl:row-start-1 @2xl:block" size={216} withName />}
         </div>
       )}
     </section>
@@ -93,12 +136,12 @@ export function MonthCard({ choice, today, selected, children }: { choice: Month
 }
 
 /** The ring of categories, directly on the card, with the largest one in the middle. */
-function MonthRing({ selected, size, withName = false, className }: { selected: Summary['selected']; size: number; withName?: boolean; className?: string }) {
+function MonthRing({ selected, hrefOf, size, withName = false, className }: { selected: Summary['selected']; hrefOf: (category: Category) => string; size: number; withName?: boolean; className?: string }) {
   const largest = selected.categories[0]!;
   const label = bs.home.ringLabel(selected.categories.map((one) => `${bs.categories[one.category]} ${percentOf(one.amount, selected.total)}`).join(', '));
   return (
     <div className={className}>
-      <CategoryRing parts={selected.categories} label={label} size={size} stroke={withName ? 20 : 26} space={withName ? 7 : 9}>
+      <CategoryRing parts={selected.categories} hrefOf={hrefOf} label={label} size={size} stroke={withName ? 20 : 26} space={withName ? 7 : 9}>
         <CategoryGlyph category={largest.category} className={withName ? 'size-7' : 'size-6'} />
         {withName && (
           <>

@@ -1,20 +1,24 @@
 'use client';
 
-import { daysInMonth, groupByName, monthOf, type Category, type CategoryMonth, type Expense } from '@money-tracker/shared';
+import { daysInMonth, formatKm, groupByName, monthOf, type Category, type CategoryMonth, type Expense } from '@money-tracker/shared';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
-import { BigAmount, Km, percentOf } from '@/components/app/amount';
+import { Km, percentOf } from '@/components/app/amount';
 import { CategoryIcon } from '@/components/app/category-icon';
-import { DayBars, MonthBars } from '@/components/app/charts';
+import { MonthBars } from '@/components/app/charts';
 import { SectionCard } from '@/components/app/section-card';
 import { Skeleton } from '@/components/message';
+import { DetailsSlot } from '@/features/details/details';
+import { categoryDetails } from '@/features/details/month-details';
 import { cn } from '@/lib/utils';
 import { bs, dayLabel, monthName, timesCount } from '@/text/bs';
-import { Nothing } from './expenses-view';
-import { comparison, Figure, isWhole, MonthPicker, type MonthChoice } from './month-parts';
+import { DaysCard, Nothing, useLast } from './expenses-view';
+import { BackToNow, comparison, Figure, isWhole, MonthPicker, MonthTotal, type MonthChoice } from './month-parts';
 
 const text = bs.expenses;
+/** With expenses on fewer days a chart says less than the list. */
+const ENOUGH_FOR_CHART = 5;
 const waiting = <span className="pulse block h-6 w-24 max-w-full rounded-lg bg-muted" />;
 
 /** One amount per day, up to today. */
@@ -28,6 +32,8 @@ function daysOf(expenses: Expense[], month: string, today: string): number[] {
 export function CategoryView({ category, backHref, spaceName, choice, today, figures, failed, isOpen, row, children }: { category: Category; backHref: string; spaceName: string; choice: MonthChoice; today: string; /** Empty while it loads. */ figures?: CategoryMonth; failed?: ReactNode; /** An expense that is being changed keeps its group open. */ isOpen: (expense: Expense) => boolean; row: (expense: Expense) => ReactNode; children?: ReactNode }) {
   const whole = isWhole(choice.month, today);
   const compared = figures && comparison(figures.total, figures.before, whole);
+  const last = useLast(figures && { months: figures.months, average: figures.average });
+  const isChart = !figures || new Set(figures.expenses.map(({ date }) => date)).size >= ENOUGH_FOR_CHART;
   return (
     <>
       <header className="flex items-center gap-3 pt-3 pb-1 lg:pt-6">
@@ -41,20 +47,18 @@ export function CategoryView({ category, backHref, spaceName, choice, today, fig
         </div>
       </header>
       <div className="grid grid-cols-1 items-start gap-5 pt-3 lg:grid-cols-[1.05fr_1fr] lg:gap-6">
-        <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-6 lg:gap-6">
+        <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-6 lg:gap-6 lg:has-data-details:static">
           <section aria-label={text.total} className="main-card pastel @container bg-pastel-sand p-5 sm:p-7">
             <MonthPicker {...choice} />
             {failed || (
               <div className="@container pt-5">
-                <p className="text-[0.9375rem] leading-5 text-muted-foreground">{text.total}</p>
-                {figures ? <BigAmount amount={figures.total} fit={60} className="pt-1 leading-none" /> : <span className="pulse mt-1 block h-14 w-52 max-w-full rounded-xl bg-muted" />}
-                <p className="min-h-6 pt-3 text-[1rem] leading-6 text-pretty">{compared}</p>
+                <MonthTotal amount={figures?.total} fit={60} compared={compared} />
                 <dl className="pairs gap-2.5 pt-5">
-                  <Figure label={text.average}>
+                  <Figure label={text.average} opens={figures?.average ? { id: 'prosjek', value: formatKm(figures.average.amount) } : undefined}>
                     {!figures ? waiting : figures.average ? <Km amount={figures.average.amount} /> : <span className="text-[1rem]">{text.noAverage}</span>}
                     {figures?.average && <span className="block pt-0.5 text-[0.8125rem] leading-4 font-normal text-muted-foreground">{text.averageOf(figures.average.months)}</span>}
                   </Figure>
-                  <Figure label={text.shareLabel}>
+                  <Figure label={text.shareLabel} opens={figures && figures.monthTotal > 0 ? { id: 'udio', value: percentOf(figures.total, figures.monthTotal) } : undefined}>
                     {figures ? percentOf(figures.total, figures.monthTotal) : waiting}
                     {figures && (
                       <span className="block pt-0.5 text-[0.8125rem] leading-4 font-normal text-muted-foreground">
@@ -66,30 +70,30 @@ export function CategoryView({ category, backHref, spaceName, choice, today, fig
               </div>
             )}
           </section>
-          {figures && (figures.total > 0 || figures.average) && (
+          <DetailsSlot className="layer rounded-[1.75rem] p-5 sm:p-6">{(id) => figures && categoryDetails(id, figures, today)}</DetailsSlot>
+          {!failed && last?.months.some(({ amount }) => amount > 0) && (
             <SectionCard title={text.months}>
-              <MonthBars key={choice.month} months={figures.months} average={figures.average?.amount} />
+              <MonthBars months={last.months} selected={choice.month} onSelect={choice.onChange} average={last.average?.amount} />
+              <BackToNow {...choice} />
             </SectionCard>
           )}
         </div>
-        {figures ? (
-          figures.expenses.length === 0 ? (
-            <Nothing>{text.emptyCategory(monthName(choice.month))}</Nothing>
-          ) : (
-            <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
+        <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
+          {figures ? (
+            figures.expenses.length === 0 ? (
+              <Nothing>{text.emptyCategory(monthName(choice.month))}</Nothing>
+            ) : (
               <NameList key={choice.month} expenses={figures.expenses} today={today} isOpen={isOpen} row={row} />
-              <SectionCard title={text.days}>
-                <DayBars key={choice.month} month={choice.month} days={daysOf(figures.expenses, choice.month, today)} daysInMonth={daysInMonth(choice.month)} />
-              </SectionCard>
-            </div>
-          )
-        ) : (
-          !failed && (
-            <div className="layer rounded-[1.5rem] px-4">
-              <Skeleton rows={5} />
-            </div>
-          )
-        )}
+            )
+          ) : (
+            !failed && (
+              <div className="layer rounded-[1.5rem] px-4">
+                <Skeleton rows={5} />
+              </div>
+            )
+          )}
+          {!failed && <DaysCard choice={choice} today={today} days={figures && daysOf(figures.expenses, choice.month, today)} category={category} hidden={!isChart} />}
+        </div>
       </div>
       {children}
     </>

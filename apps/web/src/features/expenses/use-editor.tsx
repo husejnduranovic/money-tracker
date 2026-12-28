@@ -1,7 +1,7 @@
 'use client';
 
 import { cleanName, expenseSchema, formatKm, simplify, type Expense, type ExpenseInput } from '@money-tracker/shared';
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { command, failureCode, request } from '@/lib/api';
 import { bs } from '@/text/bs';
@@ -36,17 +36,18 @@ export const typedNote = (item: string) => (simplify(cleanName(item)) === simpli
  * someone else added shows the same, but without fields.
  */
 export function useEditor(actions: ExpenseActions, { showAuthor }: { showAuthor: boolean }) {
+  const list = useId();
   const [openId, setOpenId] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<Expense | null>(null);
 
   function close(id: string) {
     setOpenId(null);
-    requestAnimationFrame(() => document.getElementById(editButtonId(id))?.focus());
+    requestAnimationFrame(() => document.getElementById(editButtonId(list, id))?.focus());
   }
 
   /** "today" adds the day, "plain" leaves out the category where the whole page is about it. */
   function row(expense: Expense, options: { today?: string; plain?: boolean } = {}): ReactNode {
-    if (openId !== expense.id) return <ExpenseRow expense={expense} showAuthor={showAuthor} {...options} onOpen={() => setOpenId(expense.id)} />;
+    if (openId !== expense.id) return <ExpenseRow expense={expense} showAuthor={showAuthor} {...options} buttonId={editButtonId(list, expense.id)} onOpen={() => setOpenId(expense.id)} />;
     if (!expense.canEdit) return <ExpenseNote expense={expense} onClose={() => close(expense.id)} />;
     return (
       <EditExpense

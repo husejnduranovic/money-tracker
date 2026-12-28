@@ -379,7 +379,9 @@ A CSV export is offered before an account is deleted.
 - `GET /spaces/:id/expenses`, `POST /spaces/:id/expenses` (saves one or more rows. `openedBy` says who was logged in when the form opened; if that isn't the person of the session, nothing is saved)
 - `PATCH /expenses/:id`, `DELETE /expenses/:id`
 - `GET /spaces/:id/summary` (totals, categories and the budget)
+- `GET /spaces/:id/details` (`from`, `until` and maybe `category`: the expenses behind a number that was tapped, with their sum, and for one day also what a usual day costs)
 - `GET /spaces/:id/savings` (the facts and possible cuts for Uštedi)
+- `GET /spaces/:id/savings/cut` (`id`: the expenses that one suggested cut was counted from)
 
 **AI and email**
 - Phase 3: `POST /extract/text`

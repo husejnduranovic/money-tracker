@@ -1,9 +1,10 @@
 'use client';
 
 import { expensePageSchema, type Category, type ExpensePage } from '@money-tracker/shared';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import useSWRInfinite from 'swr/infinite';
 import { request } from '@/lib/api';
+import { onRefresh } from '@/lib/use-api';
 
 /** The filtered expenses of a space, loaded page by page. */
 export function useExpenseList(spaceId: string, month: string, category: Category | '') {
@@ -21,6 +22,8 @@ export function useExpenseList(spaceId: string, month: string, category: Categor
     (path: string) => request(expensePageSchema, path),
     { revalidateAll: true },
   );
+  // An expense can also be changed in the details of a day, beside this list.
+  useEffect(() => onRefresh(spaceId, () => void mutate()), [spaceId, mutate]);
   return {
     expenses: data?.flatMap((page) => page.expenses),
     hasMore: Boolean(data?.at(-1)?.next),

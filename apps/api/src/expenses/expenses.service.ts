@@ -1,15 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import {
   categoryFigures,
+  detailsOf,
   eurCentsToFeninga,
   monthOf,
   monthRange,
   summarize,
   summaryRanges,
   todayInSarajevo,
+  usualRange,
   type Category,
   type CategoryMonth,
   type DayTotal,
+  type Details,
+  type DetailsFilters,
   type Expense,
   type ExpenseFilters,
   type ExpenseInput,
@@ -24,7 +28,7 @@ import { ApiError } from '../http/api-error.js';
 import { lockAsMember, requireMember, type Db } from '../spaces/space-access.js';
 
 /** Loads the author's name, and whether they are still in this space. */
-function withAuthor(spaceId: string) {
+export function withAuthor(spaceId: string) {
   return {
     createdBy: {
       select: { name: true, memberships: { where: { spaceId }, select: { userId: true } } },
@@ -32,7 +36,7 @@ function withAuthor(spaceId: string) {
   } satisfies Prisma.ExpenseInclude;
 }
 
-type ExpenseWithAuthor = Prisma.ExpenseGetPayload<{ include: ReturnType<typeof withAuthor> }>;
+export type ExpenseWithAuthor = Prisma.ExpenseGetPayload<{ include: ReturnType<typeof withAuthor> }>;
 
 /** Members change their own expenses. The owner also changes those of people who are no longer members. */
 function canEdit(expense: ExpenseWithAuthor, space: Space, userId: string): boolean {
@@ -41,7 +45,7 @@ function canEdit(expense: ExpenseWithAuthor, space: Space, userId: string): bool
   return space.ownerId === userId && !authorIsMember;
 }
 
-function toExpense(expense: ExpenseWithAuthor, space: Space, userId: string): Expense {
+export function toExpense(expense: ExpenseWithAuthor, space: Space, userId: string): Expense {
   const { id, spaceId, item, category, amount, originalAmount, originalCurrency } = expense;
   return {
     id,
@@ -186,10 +190,10 @@ export class ExpensesService {
         where: { spaceId, date: inMonth(month) },
         orderBy: [{ amount: 'desc' }, { date: 'desc' }, { id: 'asc' }],
         take: 3,
-        select: { id: true, item: true, category: true, date: true, amount: true },
+        include: withAuthor(spaceId),
       }),
     ]);
-    return summarize({ ...figures, today, month, budget: space.monthlyBudget, goal: space.savingsGoal ?? 0, largest: largest.map((one) => ({ ...one, date: fromDbDate(one.date) })) });
+    return summarize({ ...figures, today, month, budget: space.monthlyBudget, goal: space.savingsGoal ?? 0, largest: largest.map((row) => toExpense(row, space, userId)) });
   }
 
   /** The page of one category: its numbers and every expense in it this month. */
@@ -209,6 +213,20 @@ export class ExpensesService {
       ...categoryFigures({ ...figures, today, month, category }),
       expenses: expenses.map((row) => toExpense(row, space, userId)),
     };
+  }
+
+  /** Every expense from one day to another, both included, and for a single day also what a usual day costs. */
+  async details(spaceId: string, userId: string, { from, until, category }: DetailsFilters): Promise<Details> {
+    const space = await requireMember(this.prisma, spaceId, userId);
+    const between = (range: { from: string; until: string }) => ({ spaceId, category, date: { gte: toDbDate(range.from), lte: toDbDate(range.until) } });
+    const [rows, earlier] = await Promise.all([
+      this.prisma.expense.findMany({ where: between({ from, until }), include: withAuthor(spaceId) }),
+      from === until ? this.prisma.expense.findMany({ where: between(usualRange(from)), select: { date: true, category: true, item: true, amount: true } }) : null,
+    ]);
+    return detailsOf(
+      rows.map((row) => toExpense(row, space, userId)),
+      earlier && earlier.map((one) => ({ ...one, date: fromDbDate(one.date) })),
+    );
   }
 
   /** One row per day and category, added up by the database. Call it only after the membership check. */

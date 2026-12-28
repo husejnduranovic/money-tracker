@@ -11,7 +11,7 @@ import { AddExpense } from './add-expense';
 import { EntryTextProvider } from './entry-text';
 import { toSentence, wrongReadings, type SavedRow } from './wrong-readings';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/dodaj' }));
+vi.mock('next/navigation', () => import('@/test/fake-navigation'));
 
 const OWNER = { ...ANA, canMarkWrong: true };
 const [coffee] = COFFEE.expenses;

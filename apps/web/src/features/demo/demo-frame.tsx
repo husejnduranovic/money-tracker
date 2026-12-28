@@ -9,6 +9,7 @@ import { GoogleButton } from '@/features/public/google-button';
 import { site } from '@/text/bs';
 import { SpaceList } from '@/features/session/space-list';
 import { demoSpaces, type DemoSpaceId } from './data';
+import { DemoDetails } from './demo-details';
 import { useDemo } from './demo-provider';
 
 const text = site.demo;
@@ -57,7 +58,7 @@ export function DemoFrame({ current, title, detail, children }: { current: AppPa
             <SpaceList spaces={demoSpaces} currentId={spaceId} onChange={(id) => openSpace(id as DemoSpaceId)} />
           </ScreenHeader>
         )}
-        {children}
+        <DemoDetails canAdd={current !== 'add'}>{children}</DemoDetails>
       </div>
       {/* The side navigation has this on a computer. */}
       <div className="mt-10 flex flex-col items-center gap-4 rounded-[1.75rem] border border-sage/15 bg-sage/[0.05] p-5 text-center md:flex-row md:justify-between md:text-left lg:hidden">

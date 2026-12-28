@@ -63,6 +63,8 @@ const PROTECTED: { route: string; path: (space: string, expense: string) => stri
   { route: 'GET /api/spaces/:id/expenses', path: (space) => `/spaces/${space}/expenses` },
   { route: 'POST /api/spaces/:id/expenses', path: (space) => `/spaces/${space}/expenses`, body: SAVE },
   { route: 'GET /api/spaces/:id/summary', path: (space) => `/spaces/${space}/summary` },
+  { route: 'GET /api/spaces/:id/details', path: (space) => `/spaces/${space}/details?from=2026-01-01&until=2026-01-31` },
+  { route: 'GET /api/spaces/:id/savings/cut', path: (space) => `/spaces/${space}/savings/cut?id=kaf` },
   { route: 'GET /api/spaces/:id/categories/:category', path: (space) => `/spaces/${space}/categories/drinks` },
   { route: 'GET /api/spaces/:id/savings', path: (space) => `/spaces/${space}/savings` },
   { route: 'POST /api/spaces/:id/advice', path: (space) => `/spaces/${space}/advice`, body: () => ({ choices: [] }) },

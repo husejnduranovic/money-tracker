@@ -1,8 +1,10 @@
-import { formatKm, type PlannedCut } from '@money-tracker/shared';
+import { formatKm, savingOf, type PlannedCut } from '@money-tracker/shared';
 import { Minus, Plus } from 'lucide-react';
 import { useId } from 'react';
 import { Km } from '@/components/app/amount';
 import { CategoryIcon } from '@/components/app/category-icon';
+import { CutDetails, ShowExpenses } from '@/features/details/contents';
+import { DetailsSlot } from '@/features/details/details';
 import { Switch } from '@/features/expenses/month-parts';
 import { cn } from '@/lib/utils';
 import { bs, cutName, habitChange } from '@/text/bs';
@@ -15,6 +17,7 @@ export function CutRow({ planned: { cut, less, saving }, onChange }: { planned: 
   const id = useId();
   const name = cutName(cut);
   const now = cut.kind === 'habit' ? habitChange(cut.times!, cut.times! - less) : cut.kind === 'category' ? text.aboveUsual(formatKm(cut.amount), formatKm(cut.usual!)) : text.everyMonth(formatKm(cut.amount));
+  const detailsId = `prijedlog-${cut.id}`;
   return (
     <li className="tile @container rounded-[1.5rem] p-4 sm:p-5">
       <div className="flex items-start gap-3.5">
@@ -64,6 +67,12 @@ export function CutRow({ planned: { cut, less, saving }, onChange }: { planned: 
           </button>
         </div>
       )}
+      <div className="flex justify-end pt-2">
+        <ShowExpenses id={detailsId} name={name} />
+      </div>
+      <DetailsSlot className="inset mt-3 rounded-[1.25rem] p-4 pt-2.5">
+        {(open) => open === detailsId && <CutDetails id={cut.id} name={name} words={cut.kind === 'habit' ? [bs.details.habit(formatKm(savingOf(cut, 1)))] : cut.kind === 'category' ? [bs.details.usualOfCut(formatKm(cut.usual!))] : []} />}
+      </DetailsSlot>
     </li>
   );
 }

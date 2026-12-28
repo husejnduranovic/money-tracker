@@ -1,6 +1,6 @@
 'use client';
 
-import { ENOUGH_DAYS, ENOUGH_EXPENSES, formatKm, type ReadySavings, type Savings } from '@money-tracker/shared';
+import { applyChoices, ENOUGH_DAYS, ENOUGH_EXPENSES, formatDate, formatKm, type ReadySavings, type Savings } from '@money-tracker/shared';
 import { Check, Pencil, Sparkles } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { BigAmount } from '@/components/app/amount';
@@ -8,6 +8,8 @@ import { SectionCard } from '@/components/app/section-card';
 import { ErrorMessage } from '@/components/message';
 import { Button } from '@/components/ui/button';
 import { Figure } from '@/features/expenses/month-parts';
+import { ListDetails, WordsDetails } from '@/features/details/contents';
+import { DetailsSlot, Opens, OpensMark } from '@/features/details/details';
 import { useAction } from '@/lib/use-action';
 import { bs, cutName } from '@/text/bs';
 import { CutRow } from './cut-row';
@@ -29,6 +31,7 @@ export function SavingsView({ savings, spaceName, today, onGoal, explain }: { sa
   return (
     <div className="flex flex-col gap-5 pt-3 lg:gap-6">
       <GoalCard goal={goal} plan={plan} facts={facts} spaceName={spaceName} onGoal={onGoal} />
+      <DetailsSlot className="layer rounded-[1.75rem] p-5 sm:p-6">{(id) => planDetails(id, plan, facts)}</DetailsSlot>
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.5fr_1fr] lg:grid-rows-[auto_1fr] lg:gap-6">
         <div className="min-w-0 lg:row-span-2">
           {facts.cuts.length === 0 ? (
@@ -66,6 +69,16 @@ export function SavingsView({ savings, spaceName, today, onGoal, explain }: { sa
   );
 }
 
+/** What the numbers on the main card are made of. */
+function planDetails(id: string, plan: Plan, facts: ReadySavings): ReactNode {
+  const rows = (list: Plan['cuts']) => list.filter(({ saving }) => saving > 0).map(({ cut, saving }) => ({ label: cutName(cut), amount: saving }));
+  if (id === 'plan') return <WordsDetails title={text.plan} amount={plan.total} words={[bs.details.plan]} rows={rows(plan.cuts)} />;
+  if (id === 'prijedlozi') return <WordsDetails title={text.possible} amount={facts.possible} words={[bs.details.possible]} rows={rows(applyChoices(facts.cuts, facts.cuts.map((cut) => ({ id: cut.id, less: cut.suggested }))).cuts)} />;
+  if (id === 'uz-plan') return <WordsDetails title={text.after} amount={facts.total - plan.total} words={[bs.details.after(formatKm(facts.total), formatKm(plan.total), formatKm(facts.total - plan.total))]} />;
+  if (id === '30-dana') return <ListDetails title={text.spent} detail={`${formatDate(facts.from)} – ${formatDate(facts.until)}`} parts={[{ label: '', query: { from: facts.from, until: facts.until } }]} />;
+  return null;
+}
+
 function GoalCard({ goal, plan, facts, spaceName, onGoal }: { goal: number | null; plan: Plan; facts: ReadySavings; spaceName: string; onGoal?: (goal: number | null) => Promise<void> }) {
   const [isOpen, setOpen] = useState(false);
   const { busy, error, run } = useAction();
@@ -101,9 +114,15 @@ function GoalCard({ goal, plan, facts, spaceName, onGoal }: { goal: number | nul
                 </Button>
               )}
             </div>
-            <div className="@container" aria-live="polite">
-              <BigAmount amount={plan.total} fit={64} className="pt-1 leading-none" />
-              <p className="pt-2 text-[1.0625rem] leading-6 text-muted-foreground">{text.ofGoal(formatKm(goal))}</p>
+            <div className="can-open @container -mx-3 rounded-2xl px-3 py-2">
+              <div aria-live="polite">
+                <div className="flex items-center gap-2">
+                  <BigAmount amount={plan.total} fit={64} className="min-w-0 leading-none" />
+                  <OpensMark className="size-6" />
+                </div>
+                <p className="pt-2 text-[1.0625rem] leading-6 text-muted-foreground">{text.ofGoal(formatKm(goal))}</p>
+              </div>
+              <Opens id="plan" label={`${text.plan}: ${formatKm(plan.total)}`} />
             </div>
             <div aria-hidden className="mt-4 h-4 rounded-full bg-(--track) sunken">
               {plan.total > 0 && <div className="cord h-full min-w-4 rounded-full transition-[width] duration-300 [--cord:var(--fill)]" style={{ width: `${Math.min(100, (plan.total * 100) / goal)}%` }} />}
@@ -115,9 +134,9 @@ function GoalCard({ goal, plan, facts, spaceName, onGoal }: { goal: number | nul
             {facts.possible < goal && <p className="pt-1 text-[1rem] leading-6 text-pretty">{text.tooHigh(formatKm(facts.possible))}</p>}
           </div>
           <dl className="pairs gap-2.5">
-            <Figure label={text.spent}>{formatKm(facts.total)}</Figure>
-            <Figure label={text.after}>{formatKm(facts.total - plan.total)}</Figure>
-            <Figure label={text.possible} className="col-span-full">
+            <Figure label={text.spent} opens={{ id: '30-dana', value: formatKm(facts.total) }}>{formatKm(facts.total)}</Figure>
+            <Figure label={text.after} opens={{ id: 'uz-plan', value: formatKm(facts.total - plan.total) }}>{formatKm(facts.total - plan.total)}</Figure>
+            <Figure label={text.possible} opens={{ id: 'prijedlozi', value: formatKm(facts.possible) }} className="col-span-full">
               {formatKm(facts.possible)}
             </Figure>
           </dl>

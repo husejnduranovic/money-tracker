@@ -59,3 +59,10 @@ export function parseAmount(text: string): number | null {
 export function amountToInput(amount: number): string {
   return formatKm(amount).replace(' KM', '').replaceAll('.', '');
 }
+
+/** The middle one of the amounts, or the average of the two in the middle. One very large amount changes nothing. */
+export function median(amounts: readonly number[]): number {
+  const sorted = amounts.toSorted((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[middle]! : divideAmount(sorted[middle - 1]! + sorted[middle]!, 2);
+}

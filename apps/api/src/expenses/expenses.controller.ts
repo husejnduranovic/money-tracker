@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import {
   categorySchema,
+  detailsFiltersSchema,
   expenseFiltersSchema,
   expenseInputSchema,
   idSchema,
@@ -8,6 +9,8 @@ import {
   summaryFiltersSchema,
   type Category,
   type CategoryMonth,
+  type Details,
+  type DetailsFilters,
   type Expense,
   type ExpenseFilters,
   type ExpenseInput,
@@ -48,6 +51,16 @@ export class ExpensesController {
     @Query({ schema: summaryFiltersSchema }) filters: z.infer<typeof summaryFiltersSchema>,
   ): Promise<Summary> {
     return this.expenses.summary(spaceId, userId, filters.month);
+  }
+
+  /** The expenses behind one number, such as a day, a week or a month. */
+  @Get('spaces/:id/details')
+  details(
+    @UserId() userId: string,
+    @Param('id', { schema: idSchema }) spaceId: string,
+    @Query({ schema: detailsFiltersSchema }) filters: DetailsFilters,
+  ): Promise<Details> {
+    return this.expenses.details(spaceId, userId, filters);
   }
 
   @Get('spaces/:id/categories/:category')

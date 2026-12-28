@@ -2,6 +2,7 @@
 
 import { categoryMonthSchema, EARLIEST_DATE, monthOf, type Category } from '@money-tracker/shared';
 import { LoadError } from '@/components/message';
+import { RealDetails } from '@/features/details/real-details';
 import { spaceName, useCurrentSpace } from '@/features/session/session';
 import { refreshSpace, useApi } from '@/lib/use-api';
 import { useToday } from '@/lib/use-today';
@@ -17,7 +18,9 @@ export function CategoryScreen({ category }: { category: Category }) {
   const { data, error, mutate } = useApi(categoryMonthSchema, `/spaces/${space.id}/categories/${category}?month=${choice.month}`);
   const editor = useEditor(realActions(() => void refreshSpace(space.id)), { showAuthor: space.type === 'group' });
   return (
+    <RealDetails space={space}>
     <CategoryView
+      key={space.id}
       category={category}
       backHref={expensesHref('/troskovi', choice.month, choice.last)}
       spaceName={spaceName(space)}
@@ -30,5 +33,6 @@ export function CategoryScreen({ category }: { category: Category }) {
     >
       {editor.dialog}
     </CategoryView>
+    </RealDetails>
   );
 }

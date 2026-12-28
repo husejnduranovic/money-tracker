@@ -5,10 +5,13 @@ import {
   adviceSchema,
   applyChoices,
   DAYS_BACK,
+  detailsOf,
+  expensesOfCut,
   savingsFacts,
   todayInSarajevo,
   type Advice,
   type Choice,
+  type Details,
   type Savings,
   type SavingsFacts,
 } from '@money-tracker/shared';
@@ -19,9 +22,12 @@ import { ExtractionFailed } from '../ai/extract-text.js';
 import { fromDbDate, toDbDate } from '../database/dates.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { env } from '../env.js';
+import { toExpense, withAuthor } from '../expenses/expenses.service.js';
 import { ApiError } from '../http/api-error.js';
 import { describeSafely } from '../http/error.filter.js';
 import { lockAsMember, requireMember } from '../spaces/space-access.js';
+
+const lastDays = (spaceId: string, today: string) => ({ spaceId, date: { gt: toDbDate(addDays(today, -DAYS_BACK)), lte: toDbDate(today) } });
 
 @Injectable()
 export class SavingsService {
@@ -38,6 +44,19 @@ export class SavingsService {
     const { savingsGoal: goal } = await requireMember(this.prisma, spaceId, userId);
     const facts = await this.facts(spaceId);
     return { goal, facts, advice: await this.savedAdvice(spaceId, factsHash(facts, goal)) };
+  }
+
+  /** Exactly the expenses that one suggested cut was counted from. */
+  async cut(spaceId: string, userId: string, cutId: string): Promise<Details> {
+    const space = await requireMember(this.prisma, spaceId, userId);
+    const today = todayInSarajevo();
+    const [rows, first] = await Promise.all([
+      this.prisma.expense.findMany({ where: lastDays(spaceId, today), orderBy: [{ date: 'asc' }, { id: 'asc' }], include: withAuthor(spaceId) }),
+      this.firstDay(spaceId),
+    ]);
+    const expenses = expensesOfCut({ expenses: rows.map((row) => toExpense(row, space, userId)), first, today }, cutId);
+    if (!expenses) throw new ApiError('not_found'); // for example the last coffee was deleted in the meantime
+    return detailsOf(expenses, null);
   }
 
   /**
@@ -88,18 +107,23 @@ export class SavingsService {
     return advice;
   }
 
-  /** Call these two only after the membership check. */
+  /** Call these only after the membership check. */
   private async facts(spaceId: string): Promise<SavingsFacts> {
     const today = todayInSarajevo();
-    const [expenses, { _min }] = await Promise.all([
+    const [expenses, first] = await Promise.all([
       this.prisma.expense.findMany({
-        where: { spaceId, date: { gt: toDbDate(addDays(today, -DAYS_BACK)), lte: toDbDate(today) } },
+        where: lastDays(spaceId, today),
         orderBy: [{ date: 'asc' }, { id: 'asc' }], // the same order every time, so the same facts give the same hash
         select: { date: true, category: true, item: true, amount: true },
       }),
-      this.prisma.expense.aggregate({ where: { spaceId }, _min: { date: true } }),
+      this.firstDay(spaceId),
     ]);
-    return savingsFacts({ expenses: expenses.map((one) => ({ ...one, date: fromDbDate(one.date) })), first: _min.date && fromDbDate(_min.date), today });
+    return savingsFacts({ expenses: expenses.map((one) => ({ ...one, date: fromDbDate(one.date) })), first, today });
+  }
+
+  private async firstDay(spaceId: string): Promise<string | null> {
+    const { _min } = await this.prisma.expense.aggregate({ where: { spaceId }, _min: { date: true } });
+    return _min.date && fromDbDate(_min.date);
   }
 
   private async savedAdvice(spaceId: string, hash: string): Promise<Advice | null> {

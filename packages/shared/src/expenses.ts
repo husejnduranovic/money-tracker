@@ -121,14 +121,19 @@ export const summarySchema = z.object({
     perDay: z.int(),
     /** What the whole month will probably cost. Empty for an earlier month, or when it is too early to say. */
     expected: z.int().nullable(),
+    /**
+     * How "expected" was counted: "rest" comes on top of what is spent already. "months" is what came after this day
+     * in earlier months. It is empty when there are none, and then "rest" comes from the average of this month.
+     */
+    expectedFrom: z.object({ rest: z.int(), months: z.array(monthAmountSchema) }).nullable(),
     /** Largest first. "before" is that category in the same part of the month before. */
     categories: z.array(z.object({ category: categorySchema, amount: z.int(), count: z.int(), before: z.int().nullable() })),
     /** One amount per day, from the first day of the month up to today. */
     days: z.array(z.int()),
     /** The largest expenses of the month. */
-    largest: z.array(z.object({ id: idSchema, item: z.string(), category: categorySchema, date: calendarDateSchema, amount: z.int() })),
+    largest: z.array(expenseSchema),
   }),
-  /** Six months, up to the selected one. */
+  /** Six months with the selected one among them. They stay the same while someone goes from one to another. */
   months: z.array(monthAmountSchema),
   /** Always about the current month. Empty when the space has no budget. */
   budget: budgetSchema.nullable(),
@@ -143,10 +148,10 @@ export const categoryMonthSchema = z.object({
   /** Every category together, for the share. */
   monthTotal: z.int(),
   before: z.object({ amount: z.int(), until: calendarDateSchema }).nullable(),
-  /** Six months, up to the selected one. */
+  /** The same six months as in the summary. */
   months: z.array(monthAmountSchema),
-  /** The average of the earlier months in the chart. Empty when there are none. */
-  average: z.object({ amount: z.int(), months: z.int() }).nullable(),
+  /** The average of up to five months before this one, and what they add up to. Empty when there are none. */
+  average: z.object({ amount: z.int(), months: z.int(), total: z.int() }).nullable(),
   /** Every expense of this category in this month, newest first. */
   expenses: z.array(expenseSchema),
 });

@@ -4,6 +4,7 @@ import { EARLIEST_DATE, formatKm, monthOf, summarySchema, type Category } from '
 import { useEffect, useState } from 'react';
 import { ScreenHeader } from '@/components/app/app-frame';
 import { ErrorMessage, LoadError, Skeleton } from '@/components/message';
+import { RealDetails } from '@/features/details/real-details';
 import { Button } from '@/components/ui/button';
 import { spaceName, useCurrentSpace, useMe } from '@/features/session/session';
 import { SpaceList } from '@/features/session/space-list';
@@ -33,12 +34,13 @@ export function ExpensesScreen() {
   // The filter belongs to "Po danima". A search from the categories looks at everything.
   const chosen = view === 'days' ? category : '';
   return (
-    <>
+    <RealDetails space={space}>
       <ScreenHeader title={bs.expenses.title} detail={space.type === 'private' ? bs.spaces.privateHint : bs.spaces.groupHint}>
         <SpaceList spaces={spaces.map((one) => ({ ...one, name: spaceName(one) }))} currentId={space.id} onChange={changeSpace} />
       </ScreenHeader>
       <ErrorMessage error={switchError} />
       <ExpensesView
+        key={space.id}
         choice={choice}
         view={view}
         onView={changeView}
@@ -53,7 +55,7 @@ export function ExpensesScreen() {
         {/* The key closes an open edit form when the space or a filter changes. */}
         <ExpenseList key={`${space.id} ${month} ${chosen}`} spaceId={space.id} isGroup={space.type === 'group'} month={month} category={chosen} search={search} />
       </ExpensesView>
-    </>
+    </RealDetails>
   );
 }
 
@@ -70,10 +72,7 @@ function ExpenseList({ spaceId, isGroup, month, category, search }: { spaceId: s
   }, [mustLoad, loadMore]);
 
   const editor = useEditor(
-    realActions(() => {
-      list.reload();
-      void refreshSpace(spaceId);
-    }),
+    realActions(() => void refreshSpace(spaceId)),
     { showAuthor: isGroup },
   );
 

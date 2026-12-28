@@ -122,3 +122,27 @@ describe('the page of a category', () => {
     expect(document.body.textContent).toContain(bs.expenses.typed(typed));
   });
 });
+
+describe('the details of a day', () => {
+  const today = todayInSarajevo();
+  const DETAILS = `GET /spaces/${SPACE}/details?from=${today}&until=${today}`;
+  const coffee = { ...one('04', 'Kafa u gradu', 350, '01'), date: today };
+
+  it('come from the API for this space only, and lead to the form with this day', async () => {
+    api.answers[DETAILS] = { expenses: [coffee], total: 350, usual: null };
+    fireEvent.click(document.querySelector(`[data-day="${Number(today.slice(8))}"]`)!);
+    const panel = within(await screen.findByRole('dialog'));
+    expect(await panel.findByRole('button', { name: /^Uredi: Kafa u gradu, 3,50 KM/ })).toBeTruthy();
+    expect(panel.getByRole('link', { name: bs.details.addOnDay }).getAttribute('href')).toBe(`/dodaj?datum=${today}`);
+    expect(api.calls.filter((call) => call.includes('/details')).every((call) => call === DETAILS)).toBe(true);
+  });
+
+  it('say so when they cannot be loaded, and can be tried again', async () => {
+    fireEvent.click(document.querySelector(`[data-day="${Number(today.slice(8))}"]`)!);
+    const panel = within(await screen.findByRole('dialog'));
+    const again = await panel.findByRole('button', { name: bs.common.retry });
+    api.answers[DETAILS] = { expenses: [], total: 0, usual: null };
+    fireEvent.click(again);
+    expect(await panel.findByText(bs.details.emptyDay)).toBeTruthy();
+  });
+});

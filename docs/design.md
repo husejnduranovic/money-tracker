@@ -189,6 +189,20 @@ Icons are from lucide only.
 - **Profil:** who is logged in and "Odjavi se" on the mint card, then the groups and the export. Grupe has no place in the bar at the bottom, so it is reached from here and from the card of a group on Početna. Deleting the account comes last.
 - **Invite:** one pastel card: who invites you, the name of the group in large letters, what the others will see, and one main button.
 
+## Tapping a number
+
+Every number and every part of a chart can be tapped, and shows exactly which expenses it is made of. The pieces are in `features/details`.
+
+- A sum shows its expenses, the largest first. They always add up to the number. After eight comes one row, "Još 12 troškova", with the sum of the rest.
+- A calculated number, such as the expected total or "Danas možeš još", is explained in one or two sentences with the real numbers.
+- **On a phone** the details come in the panel from the bottom (`.sheet`). **On a computer** they open in their place, under or beside what was tapped. Nothing above them moves.
+- What is open stands in the address (`?detalji=dan-2026-12-21`). So the back button closes it and returns to the same place. Going to another day is not another step back.
+- **What can be tapped looks like it:** a small arrow to the right (`OpensMark`), a pencil for an expense, lighter under the mouse, and a line around what is open. What can't be tapped has none of these. In the pictures on the public pages nothing can be tapped, so nothing shows an arrow.
+- The whole area can be tapped, not only the number (`.can-open` with `.opens`).
+- **One day:** the day and date, the total, the comparison with a usual day, the expenses, arrows to the days beside it, and "Dodaj trošak za ovaj dan". A usual day is the middle one of the days with expenses in the 90 days before, without rent, loans and bills. An empty day says "Ništa nije upisano", and nothing more.
+- **A month** in "Mjesec po mjesec" changes the whole page. Away from the current month there is always "Nazad na decembar".
+- A category with expenses on fewer than five days in a month has no chart of days.
+
 ## Rings and charts
 
 - The track is sunken and darker than the card. The coloured parts lie raised above it, with a soft light at the end of the largest one.
@@ -197,8 +211,8 @@ Icons are from lucide only.
 - The amount per day in the budget: (budget − goal − spent before today) ÷ days left, **with today**. `perDay` in `features/demo/data.ts`.
 - A ring on a pastel card lies directly on it, without a dark circle behind it.
 - Bars are round, lit from the left, and stand on a slightly sunken plate. The current month shines.
-- One scale per chart. Today and this month are mint, the others are forest. A tap shows the exact amount above the chart, and a tapped bar has a line around it.
-- Charts have a label for screen readers (`role="img"`).
+- One scale per chart. Today and this month are mint, the others are forest. The whole column can be tapped, not only its bar. The chosen month has a line around its bar, the chosen day a light column and its number in mint.
+- Each column is a button with its day or month and the amount as its name. The days are one stop for the keyboard: arrows go from day to day, Enter opens one. In pictures a chart has only a label (`role="img"`).
 
 ## Movement
 

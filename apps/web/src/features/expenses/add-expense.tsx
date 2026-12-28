@@ -1,13 +1,15 @@
 'use client';
 
-import { expensePageSchema, summarySchema, type SpaceSummary } from '@money-tracker/shared';
+import { calendarDateSchema, EARLIEST_DATE, expensePageSchema, summarySchema, type SpaceSummary } from '@money-tracker/shared';
 import { ArrowLeft, PencilLine } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { Address } from '@/components/app/address';
 import { ScreenHeader } from '@/components/app/app-frame';
 import { Chip, Composer } from '@/components/app/composer';
 import { LinkButton } from '@/components/link-button';
 import { ErrorMessage } from '@/components/message';
 import { Button } from '@/components/ui/button';
+import { RealDetails } from '@/features/details/real-details';
 import { useApi } from '@/lib/use-api';
 import { useToday } from '@/lib/use-today';
 import { bs } from '@/text/bs';
@@ -32,6 +34,14 @@ export function AddExpense() {
   const { step, text } = entry;
   const saved = step.name === 'text' ? (savedFromText?.expenses ?? null) : step.name === 'manual' && manual.saved ? [manual.saved] : null;
 
+  // "Dodaj trošak za ovaj dan" leads here with the day, and the form opens with it filled in.
+  const today = useToday();
+  function openOnDay(date: string | null) {
+    if (date === null || !calendarDateSchema.safeParse(date).success || date < EARLIEST_DATE || date > today) return;
+    manual.change({ date });
+    entry.open({ name: 'manual' });
+  }
+
   function addAnother() {
     setSavedFromText(null);
     manual.clearSaved();
@@ -41,6 +51,7 @@ export function AddExpense() {
 
   return (
     <div className="mx-auto max-w-[560px] lg:max-w-[1000px]">
+      <Address name="datum" onValue={openOnDay} />
       <ScreenHeader title={bs.expenses.addTitle} />
       <div className="grid grid-cols-1 items-start gap-6 pt-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
         <div className="flex min-w-0 flex-col gap-4">
@@ -133,7 +144,11 @@ function Beside({ space }: { space: SpaceSummary }) {
   const summary = useApi(summarySchema, `/spaces/${space.id}/summary`);
   const latest = useApi(expensePageSchema, `/spaces/${space.id}/expenses?limit=5`);
   if (summary.error || latest.error) return null;
-  return <AddAside summary={summary.data} latest={latest.data?.expenses} showAuthor={space.type === 'group'} today={today} />;
+  return (
+    <RealDetails space={space} canAdd={false}>
+      <AddAside summary={summary.data} latest={latest.data?.expenses} showAuthor={space.type === 'group'} today={today} />
+    </RealDetails>
+  );
 }
 
 function YourText({ text }: { text: string }) {

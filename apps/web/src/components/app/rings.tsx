@@ -1,4 +1,5 @@
 import type { Category } from '@money-tracker/shared';
+import Link from 'next/link';
 import { useId, type ReactNode } from 'react';
 import { categoryColor } from './category-icon';
 
@@ -14,7 +15,7 @@ interface Arc {
  * The track is sunken: darker than its card, with the light caught on its lower edge. The coloured part lies in it like
  * a raised cord: a soft shadow under it, light along its upper side, and a glow at its end.
  */
-function Ring({ label, rotate, size, stroke, open = 1, arcs, glow, children }: { label: string; rotate: number; size: number; stroke: number; /** How much of the circle the track goes around. */ open?: number; arcs: (circle: number) => Arc[]; /** The arc whose end glows. */ glow?: number; children?: ReactNode }) {
+function Ring({ label, rotate, size, stroke, open = 1, arcs, glow, over, children }: { /** What lies over the ring, in the same drawing: from the start and end of each arc. */ over?: (r: number, parts: Arc[]) => ReactNode; label: string; rotate: number; size: number; stroke: number; /** How much of the circle the track goes around. */ open?: number; arcs: (circle: number) => Arc[]; /** The arc whose end glows. */ glow?: number; children?: ReactNode }) {
   const id = useId();
   const edge = Math.max(3, stroke * 0.28); // how much wider the track is, on each side
   const r = VIEW / 2 - stroke / 2 - edge;
@@ -54,6 +55,11 @@ function Ring({ label, rotate, size, stroke, open = 1, arcs, glow, children }: {
         </g>
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>
+      {over && (
+        <svg viewBox={`0 0 ${VIEW} ${VIEW}`} aria-hidden className="absolute inset-0 overflow-visible">
+          {over(r, parts)}
+        </svg>
+      )}
     </div>
   );
 }
@@ -69,8 +75,20 @@ export function BudgetRing({ left, label, size = VIEW, children }: { left: numbe
   );
 }
 
-/** A full circle with one piece per category. The largest one glows at its end. */
-export function CategoryRing({ parts, label, size = VIEW, stroke = 14, space: gap = 6, children }: { parts: { category: Category; amount: number }[]; label: string; size?: number; stroke?: number; space?: number; children?: ReactNode }) {
+/** A piece of a ring from one angle to another, clockwise from the top. */
+function piece(from: number, to: number, inner: number, outer: number): string {
+  const at = (radius: number, angle: number) => `${(VIEW / 2 + radius * Math.sin(angle)).toFixed(2)} ${(VIEW / 2 - radius * Math.cos(angle)).toFixed(2)}`;
+  const end = Math.min(to, from + 2 * Math.PI - 0.001); // a whole circle would begin and end in the same point
+  const isLarge = end - from > Math.PI ? 1 : 0;
+  return `M${at(outer, from)}A${outer} ${outer} 0 ${isLarge} 1 ${at(outer, end)}L${at(inner, end)}A${inner} ${inner} 0 ${isLarge} 0 ${at(inner, from)}Z`;
+}
+
+/**
+ * A full circle with one piece per category. With "hrefOf" a tap on a piece opens its category, and the middle opens
+ * the largest one, whose name or icon stands there. The same categories are always in a list below, so the keyboard
+ * and screen readers use that one.
+ */
+export function CategoryRing({ parts, label, size = VIEW, stroke = 14, space: gap = 6, hrefOf, children }: { hrefOf?: (category: Category) => string; parts: { category: Category; amount: number }[]; label: string; size?: number; stroke?: number; space?: number; children?: ReactNode }) {
   return (
     <Ring
       label={label}
@@ -93,6 +111,23 @@ export function CategoryRing({ parts, label, size = VIEW, stroke = 14, space: ga
           length: Math.max(0.01, length),
         }));
       }}
+      over={
+        hrefOf &&
+        ((r, arcs) => {
+          const half = (stroke + gap) / 2; // each piece reaches to the middle of the space beside it
+          const link = (category: Category, shape: ReactNode) => (
+            <Link key={category} href={hrefOf(category)} tabIndex={-1} draggable={false} className="ring-piece">
+              {shape}
+            </Link>
+          );
+          return (
+            <>
+              {arcs.map(({ from, length }, index) => link(parts[index]!.category, <path d={piece((from - half) / r, (from + length + half) / r, r - stroke * 0.95, VIEW / 2 + 6)} />))}
+              {parts[0] && link(parts[0].category, <circle cx={VIEW / 2} cy={VIEW / 2} r={r - stroke} />)}
+            </>
+          );
+        })
+      }
     >
       {children}
     </Ring>

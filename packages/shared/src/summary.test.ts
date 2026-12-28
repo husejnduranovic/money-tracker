@@ -3,7 +3,7 @@ import { addDays, addMonths, monthOf } from './dates.js';
 import { categorySchema, summarySchema, type Category } from './expenses.js';
 import { eurCentsToFeninga, divideAmount } from './money.js';
 import { mockExpenses } from './mock/index.js';
-import { categoryFigures, summarize, summaryRanges, type DayTotal } from './summary.js';
+import { categoryFigures, lastInChart, summarize, summaryRanges, type DayTotal } from './summary.js';
 
 const row = (date: string, amount: number, category: Category = 'food', count = 1): DayTotal => ({ date, amount, category, count });
 const total = (rows: DayTotal[]) => rows.reduce((sum, { amount }) => sum + amount, 0);
@@ -49,7 +49,21 @@ describe('totals', () => {
     expect(empty).toMatchObject({ today: 0, week: 0, month: 0, selected: { total: 0, count: 0, before: null, perDay: 0, expected: null, categories: [] } });
     const gap = summary([row('2026-10-02', 500), row('2026-12-03', 700)], '2026-12-27', '2026-11');
     expect(gap.selected).toMatchObject({ total: 0, count: 0, before: { amount: 500, until: '2026-10-31' }, categories: [] });
-    expect(gap.months.map(({ amount }) => amount)).toEqual([0, 0, 0, 0, 500, 0]);
+    // The chart still ends with the current month, so the bars don't move when someone taps one of them.
+    expect(gap.months).toEqual(['07', '08', '09', '10', '11', '12'].map((one) => ({ month: `2026-${one}`, amount: { 10: 500, 12: 700 }[one] ?? 0 })));
+  });
+
+  it('keep the bars of a chart in their places, six months at a time', () => {
+    const last = (month: string) => lastInChart(month, '2026-12-27');
+    expect(['2026-12', '2026-10', '2026-07', '2026-06', '2026-01', '2025-12', '2027-01'].map(last)).toEqual(['2026-12', '2026-12', '2026-12', '2026-06', '2026-06', '2025-12', '2027-01']);
+  });
+
+  it('explain what is expected, with numbers that add up', () => {
+    for (let today = '2026-07-01'; today <= '2026-12-31'; today = addDays(today, 1)) {
+      const { selected } = summary(mock.filter(({ date }) => date <= today), today, monthOf(today), '2026-07-01');
+      expect(selected.expected).toBe(selected.expectedFrom && selected.total + selected.expectedFrom.rest);
+      for (const { month, amount } of selected.expectedFrom?.months ?? []) expect(amount).toBe(total(mock.filter(({ date }) => monthOf(date) === month && date.slice(8) > today.slice(8))));
+    }
   });
 
   it('count a week that began last month', () => {
@@ -96,7 +110,7 @@ describe('the page of a category', () => {
   it('takes the average only of earlier months, also when one of them was empty', () => {
     const rows = [row('2026-09-02', 300, 'health'), row('2026-11-05', 700, 'health'), row('2026-12-01', 9999, 'health'), row('2026-12-02', 1)];
     const page = categoryFigures({ rows, first: '2026-09-02', today: '2026-12-27', month: '2026-12', category: 'health' });
-    expect(page).toMatchObject({ total: 9999, monthTotal: 10_000, average: { amount: 333, months: 3 }, before: { amount: 700 } });
+    expect(page).toMatchObject({ total: 9999, monthTotal: 10_000, average: { amount: 333, months: 3, total: 1000 }, before: { amount: 700 } });
   });
 });
 

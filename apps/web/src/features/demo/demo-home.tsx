@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ComposerPicture } from '@/components/app/composer-picture';
 import { LinkButton } from '@/components/link-button';
 import { bs, site } from '@/text/bs';
+import { categoryHref } from '@/features/expenses/category-address';
 import { TODAY } from './data';
 import { DEMO_LINKS, DemoFrame } from './demo-frame';
 import { useDemo } from './demo-provider';
@@ -20,6 +21,7 @@ export function DemoHome() {
         goals={goals}
         spaceId={spaceId}
         onChange={openSpace}
+        hrefOf={(category) => categoryHref(DEMO_LINKS.expenses, category, TODAY.slice(0, 7), TODAY.slice(0, 7))}
         entry={
           <Link href={DEMO_LINKS.add} aria-label={bs.nav.add} className="group flex flex-col rounded-[1.75rem] outline-none focus-visible:ring-3 focus-visible:ring-ring">
             <ComposerPicture className="grow group-hover:border-mint/50">{site.app.placeholder}</ComposerPicture>

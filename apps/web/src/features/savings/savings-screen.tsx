@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { spaceName, useCurrentSpace, useMe } from '@/features/session/session';
 import { SpaceList } from '@/features/session/space-list';
 import { useSwitchSpace } from '@/features/session/use-switch-space';
+import { RealDetails } from '@/features/details/real-details';
 import { failureCode, request } from '@/lib/api';
 import { refreshSpace, useApi } from '@/lib/use-api';
 import { useToday } from '@/lib/use-today';
@@ -26,7 +27,7 @@ export function SavingsScreen() {
   const { change: changeSpace, error: switchError } = useSwitchSpace();
   const { data, error, mutate } = useApi(savingsSchema, `/spaces/${space.id}/savings`);
   return (
-    <>
+    <RealDetails space={space}>
       <ScreenHeader title={text.title} detail={space.type === 'private' ? bs.spaces.privateHint : bs.spaces.groupHint}>
         <SpaceList spaces={spaces.map((one) => ({ ...one, name: spaceName(one) }))} currentId={space.id} onChange={changeSpace} />
       </ScreenHeader>
@@ -59,7 +60,7 @@ export function SavingsScreen() {
           explain={(plan) => <Explanation spaceId={space.id} savings={data} plan={plan} onExplained={() => mutate()} />}
         />
       )}
-    </>
+    </RealDetails>
   );
 }
 

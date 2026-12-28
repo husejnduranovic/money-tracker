@@ -1,6 +1,6 @@
 'use client';
 
-import { expensePageSchema, formatDate, summarySchema, weekday, type SpaceSummary } from '@money-tracker/shared';
+import { expensePageSchema, formatDate, monthOf, summarySchema, type Category, weekday, type SpaceSummary } from '@money-tracker/shared';
 import { useRouter } from 'next/navigation';
 import { Km } from '@/components/app/amount';
 import { ScreenHeader } from '@/components/app/app-frame';
@@ -11,14 +11,17 @@ import { LinkButton } from '@/components/link-button';
 import { ErrorMessage, LoadError, Skeleton } from '@/components/message';
 import { SpaceBudget } from '@/features/budget/space-budget';
 import { useEntryText } from '@/features/expenses/entry-text';
-import { ExpenseRow } from '@/features/expenses/expense-row';
+import { RealDetails } from '@/features/details/real-details';
+import { categoryHref } from '@/features/expenses/category-address';
+import { ExpenseRows } from '@/features/expenses/expense-rows';
 import { spaceName, useCurrentSpace, useMe } from '@/features/session/session';
 import { SpaceList } from '@/features/session/space-list';
 import { useSwitchSpace } from '@/features/session/use-switch-space';
 import { useApi } from '@/lib/use-api';
 import { useToday } from '@/lib/use-today';
 import { bs } from '@/text/bs';
-import { HomeDays, HomeSection, HomeView } from './home-view';
+import { HomeDays, TileDetails } from './home-details';
+import { HomeSection, HomeView } from './home-view';
 
 const summaryPath = (spaceId: string) => `/spaces/${spaceId}/summary`;
 
@@ -36,8 +39,10 @@ export function HomeScreen() {
   const failed = !data && summary.error !== undefined;
   const month = bs.months[Number(today.slice(5, 7)) - 1] ?? '';
 
+  const hrefOf = (category: Category) => categoryHref('/troskovi', category, monthOf(today), monthOf(today));
+
   return (
-    <>
+    <RealDetails space={space}>
       <ScreenHeader title={bs.home.title} detail={`${bs.weekdays[weekday(today)]}, ${formatDate(today)}`}>
         <SpaceList spaces={cards} currentId={space.id} onChange={change} />
       </ScreenHeader>
@@ -51,13 +56,14 @@ export function HomeScreen() {
               onChange={change}
               peeks={Object.fromEntries(cards.map(({ id }) => [id, <PeekTotal key={id} spaceId={id} />]))}
             >
-              <SpaceCard space={cards.find(({ id }) => id === space.id)!} groupHref={space.type === 'group' ? `/grupe/${space.id}` : undefined} month={month} spent={data?.month} categories={data?.selected.categories ?? []} budget={data && <SpaceBudget space={space} budget={data.budget} today={today} />}>
+              <SpaceCard space={cards.find(({ id }) => id === space.id)!} groupHref={space.type === 'group' ? `/grupe/${space.id}` : undefined} month={month} spent={data?.month} categories={data?.selected.categories ?? []} links={{ total: '/troskovi?prikaz=dani', hrefOf }} budget={data && <SpaceBudget space={space} budget={data.budget} today={today} />}>
                 {failed && <LoadError error={summary.error} retry={() => void Promise.all([summary.mutate(), latest.mutate()])} />}
               </SpaceCard>
             </SpaceCards>
           }
           entry={<Entry isNew={isNew} />}
-          tiles={!isNew && !failed && <Tiles summary={data} />}
+          tiles={!isNew && !failed && <Tiles summary={data} today={today} />}
+          details={!isNew && data && <TileDetails summary={data} today={today} />}
         >
           {isNew ? (
             <Empty space={space} />
@@ -74,13 +80,7 @@ export function HomeScreen() {
                 }
               >
                 {!latest.data && (latest.error ? <LoadError error={latest.error} retry={() => void latest.mutate()} /> : <Skeleton rows={5} />)}
-                <ul>
-                  {latest.data?.expenses.map((expense) => (
-                    <li key={expense.id}>
-                      <ExpenseRow expense={expense} showAuthor={space.type === 'group'} today={today} />
-                    </li>
-                  ))}
-                </ul>
+                {latest.data && <ExpenseRows expenses={latest.data.expenses} showAuthor={space.type === 'group'} today={today} />}
               </HomeSection>
               {!failed && (
                 <HomeSection title={bs.expenses.byCategory}>
@@ -90,17 +90,17 @@ export function HomeScreen() {
                     <p className="py-4 text-muted-foreground">{bs.home.nothingYet}</p>
                   ) : (
                     <div className="pt-3">
-                      <CategoryBars categories={data.selected.categories} total={data.selected.total} />
+                      <CategoryBars categories={data.selected.categories} total={data.selected.total} hrefOf={hrefOf} allHref="/troskovi" />
                     </div>
                   )}
                 </HomeSection>
               )}
-              {data && <HomeDays selected={data.selected} />}
+              {data && <HomeDays selected={data.selected} today={today} />}
             </>
           )}
         </HomeView>
       </div>
-    </>
+    </RealDetails>
   );
 }
 

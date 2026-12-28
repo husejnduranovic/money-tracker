@@ -3,8 +3,11 @@ import { Km } from '@/components/app/amount';
 import { SpaceCard, SpaceCards } from '@/components/app/space-cards';
 import { CategoryBars, Tiles } from '@/components/app/tiles';
 import { BudgetPart } from '@/features/budget/budget-part';
+import type { Category } from '@money-tracker/shared';
 import { ExpenseRow } from '@/features/expenses/expense-row';
-import { HomeDays, HomeSection, HomeView } from '@/features/home/home-view';
+import { ExpenseRows } from '@/features/expenses/expense-rows';
+import { HomeDays, TileDetails } from '@/features/home/home-details';
+import { HomeSection, HomeView } from '@/features/home/home-view';
 import { bs } from '@/text/bs';
 import { demoSpaces, inSpace, newestFirst, summaryOf, TODAY, type DemoExpense, type DemoSpaceId } from './data';
 
@@ -13,7 +16,7 @@ import { demoSpaces, inSpace, newestFirst, summaryOf, TODAY, type DemoExpense, t
  * the real app, so a picture can't show something else. "arriving" is how many of the newest expenses appear one
  * after another in the picture at the top of the home page.
  */
-export function DemoHomeView({ all, goals, spaceId = 'privatno', onChange, entry, seeAll, arriving = 0 }: { all: DemoExpense[]; goals?: Record<DemoSpaceId, number | null>; spaceId?: DemoSpaceId; onChange?: (id: DemoSpaceId) => void; entry: ReactNode; seeAll?: ReactNode; arriving?: number }) {
+export function DemoHomeView({ all, goals, spaceId = 'privatno', onChange, entry, seeAll, hrefOf, arriving = 0 }: { /** The pages of the demo. Without them this is only a picture. */ hrefOf?: (category: Category) => string; all: DemoExpense[]; goals?: Record<DemoSpaceId, number | null>; spaceId?: DemoSpaceId; onChange?: (id: DemoSpaceId) => void; entry: ReactNode; seeAll?: ReactNode; arriving?: number }) {
   const open = inSpace(all, spaceId);
   const totals = summaryOf(all, spaceId, undefined, goals);
   const isGroup = spaceId !== 'privatno';
@@ -26,13 +29,17 @@ export function DemoHomeView({ all, goals, spaceId = 'privatno', onChange, entry
           onChange={onChange && ((id) => onChange(id as DemoSpaceId))}
           peeks={Object.fromEntries(demoSpaces.map(({ id }) => [id, <Km key={id} amount={summaryOf(all, id).month} />]))}
         >
-          <SpaceCard space={demoSpaces.find(({ id }) => id === spaceId)!} month={bs.months[11]!} spent={totals.month} categories={totals.selected.categories} budget={<BudgetPart budget={totals.budget!} today={TODAY} />} />
+          <SpaceCard space={demoSpaces.find(({ id }) => id === spaceId)!} month={bs.months[11]!} spent={totals.month} categories={totals.selected.categories} links={hrefOf && { total: '/demo/troskovi?prikaz=dani', hrefOf }} budget={<BudgetPart budget={totals.budget!} today={TODAY} />} />
         </SpaceCards>
       }
       entry={entry}
-      tiles={<Tiles summary={totals} />}
+      tiles={<Tiles summary={totals} today={TODAY} />}
+      details={<TileDetails summary={totals} today={TODAY} />}
     >
       <HomeSection title={bs.home.latest} action={seeAll}>
+        {arriving === 0 ? (
+          <ExpenseRows expenses={newestFirst(open).slice(0, 5)} showAuthor={isGroup} today={TODAY} />
+        ) : (
         <ul>
           {newestFirst(open)
             .slice(0, 5)
@@ -44,13 +51,14 @@ export function DemoHomeView({ all, goals, spaceId = 'privatno', onChange, entry
               </li>
             ))}
         </ul>
+        )}
       </HomeSection>
       <HomeSection title={bs.expenses.byCategory}>
         <div className="pt-3">
-          <CategoryBars categories={totals.selected.categories} total={totals.month} />
+          <CategoryBars categories={totals.selected.categories} total={totals.month} hrefOf={hrefOf} allHref={hrefOf && '/demo/troskovi'} />
         </div>
       </HomeSection>
-      <HomeDays selected={totals.selected} />
+      <HomeDays selected={totals.selected} today={TODAY} />
     </HomeView>
   );
 }

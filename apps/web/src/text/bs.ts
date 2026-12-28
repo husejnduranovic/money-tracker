@@ -1,4 +1,4 @@
-import { addDays, formatDate, formatKm, type Budget, type Category, type Cut, type ErrorCode } from '@money-tracker/shared';
+import { addDays, divideAmount, formatDate, formatKm, monthOf, type Budget, type Category, type CategoryMonth, type Cut, type Details, type ErrorCode, type Summary } from '@money-tracker/shared';
 
 /** All text shown to users. Bosnian, Latin script, ijekavica, informal "ti". */
 export const bs = {
@@ -123,6 +123,7 @@ export const bs = {
     placeholder: 'npr. 1500',
     problem: 'Upiši iznos veći od nule, npr. 1500, ili ostavi prazno.',
     left: (amount: string) => `Danas možeš još ${amount}.`,
+    leftToday: 'Danas možeš još',
     over: (amount: string) => `Danas si ${amount} preko.`,
     tomorrow: (amount: string) => `Od sutra možeš ${amount} na dan.`,
     goal: (amount: string) => `Ostalo je još ${amount}, a to je dio za tvoj cilj uštede.`,
@@ -133,6 +134,45 @@ export const bs = {
     of: 'od',
     /** The amount for today already leaves this part out. */
     withGoal: (goal: string) => `Od toga ${goal} čuvaš za cilj uštede.`,
+  },
+
+  /** What opens after a tap on a number or a part of a chart. */
+  details: {
+    /** Above "Dan po dan", before a day is chosen. */
+    chooseDay: 'Izaberi dan da vidiš troškove.',
+    chooseMonth: 'Izaberi mjesec.',
+    previousDay: 'Prethodni dan',
+    nextDay: 'Sljedeći dan',
+    addOnDay: 'Dodaj trošak za ovaj dan',
+    wholeDay: 'Vidi cijeli dan',
+    emptyDay: 'Ništa nije upisano',
+    show: 'Vidi troškove',
+    hide: 'Sakrij troškove',
+    which: 'Koji troškovi',
+    together: 'Ukupno',
+    more: (count: string, amount: string) => `Još ${count}, ${amount}`,
+    asUsual: 'Kao i obično',
+    aboveUsual: (amount: string) => `${amount} više nego obično`,
+    belowUsual: (amount: string) => `${amount} manje nego obično`,
+    usualNote: (usual: string) => `Obično je to ${usual} na dan.`,
+    usualWithout: 'Kirija, krediti i računi nisu u ovom poređenju.',
+    wholeMonth: 'Ukupno u mjesecu',
+    since: (date: string) => `od ponedjeljka, ${date}`,
+    comparedMore: 'Više nego mjesec prije',
+    comparedLess: 'Manje nego mjesec prije',
+    comparedSame: 'Isto kao mjesec prije',
+    share: (category: string, own: string, all: string, percent: string) => `${category}: ${own} od ukupno ${all}, a to je ${percent}.`,
+    last30: 'zadnjih 30 dana',
+    noBills: 'bez računa',
+    why: (label: string) => `${label} Kako je izračunato?`,
+    backTo: (month: string) => `Nazad na ${month}`,
+    plan: 'Zbir svega što si izabrao da smanjiš.',
+    possible: 'Zbir svih prijedloga kako smo ih mi podesili.',
+    after: (spent: string, saving: string, rest: string) => `Potrošeno je ${spent}. Kad se oduzme plan od ${saving}, ostaje ${rest}.`,
+    habit: (one: string) => `Jednom sedmično manje je oko ${one} mjesečno.`,
+    usualOfCut: (usual: string) => `Obično za 30 dana bude ${usual}. To je prosjek ranijih mjeseci, bez onoga što nikad ne predlažemo, kao lijekovi, i što je posebno na ovoj listi.`,
+    usual30: (usual: string) => `Obično za 30 dana bude ${usual}. To je prosjek ranijih mjeseci.`,
+    perWeekDay: (amount: string, days: string, average: string) => `${amount} za ${days}, to je ${average} na dan.`,
   },
 
   savings: {
@@ -295,6 +335,7 @@ export const bs = {
     of: 'od',
     months: 'Mjesec po mjesec',
     days: 'Dan po dan',
+    daysIn: (month: string) => `Dan po dan, ${month}`,
     largest: 'Najveći troškovi',
     average: 'Prosjek mjesečno',
     averageOf: (months: number) => (months === 1 ? 'prema prošlom mjesecu' : `prema prethodnih ${months} ${months < 5 ? 'mjeseca' : 'mjeseci'}`),
@@ -489,6 +530,62 @@ export function habitChange(now: number, then: number): string {
 /** "1 put", "3 puta", "14 puta", "21 put" */
 export function timesCount(count: number): string {
   return count % 10 === 1 && count % 100 !== 11 ? `${count} put` : `${count} puta`;
+}
+
+/** "1 dan", "5 dana", "21 dan" */
+export function dayCount(count: number): string {
+  return count % 10 === 1 && count % 100 !== 11 ? `${count} dan` : `${count} dana`;
+}
+
+/** "28 KM više nego obično". Empty while today can still catch up. */
+export function usualSentence({ day, usual }: NonNullable<Details['usual']>, isToday: boolean): string | null {
+  const whole = divideAmount(Math.abs(day - usual), 100);
+  if (whole === 0) return bs.details.asUsual;
+  if (day < usual && isToday) return null;
+  return (day > usual ? bs.details.aboveUsual : bs.details.belowUsual)(formatKm(whole * 100).replace(',00', ''));
+}
+
+/** "2.698,40 KM za 27 dana, to je 99,94 KM na dan." */
+export const averageSentence = (total: number, days: number, average: number) => bs.details.perWeekDay(formatKm(total), dayCount(days), formatKm(average));
+
+export function averageOfMonths({ amount, months, total }: NonNullable<CategoryMonth['average']>): string {
+  if (months === 1) return `Mjesec prije ovog potrošeno je ${formatKm(total)}. Raniji mjeseci još nisu upisani.`;
+  return `U ${months} mjeseci prije ovog potrošeno je ${formatKm(total)}, to je prosječno ${formatKm(amount)} mjesečno.`.replace(/^U ([2-4]) mjeseci/, 'U $1 mjeseca');
+}
+
+/** "Do 27. decembra: 100,00 KM. Do 27. novembra: 80,00 KM." or "U novembru: … U oktobru: …" */
+export function comparisonSentence(now: { until: string; amount: number }, before: { until: string; amount: number }, whole: boolean): string {
+  return [now, before].map(({ until, amount }) => `${comparedWith(until, whole).replace(/^./, (letter) => letter.toUpperCase())}: ${formatKm(amount)}.`).join(' ');
+}
+
+/** How "Očekivano do kraja mjeseca" was counted, with the real numbers. */
+export function expectedSentences({ total, expected, from: { rest, months }, budget, today }: { total: number; expected: number; from: NonNullable<Summary['selected']['expectedFrom']>; budget: Budget | null; today: string }): string[] {
+  const day = Number(today.slice(8));
+  const spent = `Do sada je potrošeno ${formatKm(total)}.`;
+  const isLast = monthOf(addDays(today, 1)) !== monthOf(today);
+  const list = months.map(({ month, amount }) => `${bs.months[Number(month.slice(5)) - 1]} ${formatKm(amount)}`).join(', ');
+  const why = isLast
+    ? 'Danas je zadnji dan mjeseca, pa se više ništa ne dodaje.'
+    : months.length > 0
+      ? `Poslije ${day}. u mjesecu obično dođe još ${formatKm(rest)} (${list}).`
+      : `Ako nastaviš isto, do kraja mjeseca dođe još ${formatKm(rest)}. Računi nisu u toj procjeni, jer dolaze jednom mjesečno.`;
+  return [`${spent} ${why}`, ...(budget ? [`To je ${(expected > budget.amount ? bs.home.overBudget : bs.home.underBudget)(formatKm(Math.abs(budget.amount - expected)))} od ${formatKm(budget.amount)}.`] : [])];
+}
+
+/** How "Danas možeš još" was counted, with the real numbers. */
+export function budgetReasons({ amount, goal, spent, daysLeft, limit, state }: Budget): string[] {
+  const km = formatKm;
+  if (state.kind === 'spent') return [`Budžet je ${km(amount)}, a potrošeno je ${km(spent)}.`];
+  if (state.kind === 'goal') return [`Od budžeta ${km(amount)} potrošeno je ${km(spent)}, pa ostaje ${km(state.left)}.`, goal > 0 ? `Za cilj uštede čuvaš ${km(goal)}, zato za danas ne ostaje ništa.` : 'To više nije dovoljno da se podijeli na preostale dane.'];
+  const spentToday = state.kind === 'left' ? limit - state.today : limit + state.by;
+  const before = spent - spentToday;
+  const less = [goal > 0 && `${km(goal)} za cilj uštede`, before > 0 && `${km(before)} potrošenih prije danas`].filter(Boolean).join(' i ');
+  return [
+    `Budžet je ${km(amount)}.${less && ` Kad se oduzme ${less}, ostaje ${km(amount - goal - before)}.`} Za još ${dayCount(daysLeft)}, s današnjim, to je ${km(limit)} na dan.`,
+    state.kind === 'left'
+      ? spentToday > 0 ? `Danas je već potrošeno ${km(spentToday)}, pa ostaje ${km(state.today)}.` : 'Danas još ništa nije potrošeno.'
+      : `Danas je potrošeno ${km(spentToday)}, a to je ${km(state.by)} više.${state.tomorrow === null ? '' : ` Ono što ostaje dijeli se na ${dayCount(daysLeft - 1)}, pa je od sutra ${km(state.tomorrow)} na dan.`}`,
+  ];
 }
 
 /** "2026-12" -> "decembar 2026." */

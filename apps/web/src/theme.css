@@ -179,6 +179,11 @@
     --down: #8fe0b4;
 
     --fill: var(--mint); /* the used part of a budget */
+
+    /* Over what can be tapped: under the mouse, while it is pressed, and the line around what is open. */
+    --over: rgb(241 245 236 / 6%);
+    --over-more: rgb(241 245 236 / 12%);
+    --chosen: var(--pale);
     --slide-handle: linear-gradient(180deg, #ffffff, #cfe3d3);
 
     /* The bars of a chart, from top to bottom: an earlier month, the current one, and the one that was tapped. */
@@ -291,7 +296,26 @@
     .chart-label { border-radius: 0.375rem; padding-inline: 0.25rem; background: color-mix(in oklab, var(--card-end) 82%, transparent); }
     /* The day that was tapped, as light over the whole height, because its bar can be very low. */
     .chart-day { border-radius: 0.375rem 0.375rem 0 0; background: linear-gradient(180deg, transparent, rgb(179 244 159 / 24%)); }
+    /* A column that can be tapped, also where its bar is low. */
+    .chart-column { cursor: pointer; }
+    .chart-column:hover:not(.chart-day) { background: linear-gradient(180deg, transparent, rgb(241 245 236 / 11%)); }
     .chart-bar-shown { outline: 2px solid var(--pale); outline-offset: 2px; }
+    /*
+     * Something that can be tapped as a whole, such as a tile with a number. The button or link "opens" lies over all
+     * of it, with the corners from --round. Under the mouse it gets lighter, and while its details are open it has a line around it.
+     */
+    .can-open { position: relative; }
+    .opens { position: absolute; inset: 0; border-radius: var(--round, 1rem); cursor: pointer; outline: none; }
+    .opens:hover { background: var(--over); }
+    .opens:active { background: var(--over-more); }
+    .opens:focus-visible { box-shadow: 0 0 0 3px var(--ring); }
+    .opens[aria-expanded='true'] { box-shadow: 0 0 0 2px var(--chosen); }
+    .opens[aria-expanded='true']:focus-visible { box-shadow: 0 0 0 4px var(--chosen); }
+    /* A piece of a ring, invisible until the mouse is over it. */
+    .ring-piece { fill: transparent; cursor: pointer; outline: none; -webkit-user-drag: none; -webkit-tap-highlight-color: transparent; }
+    .ring-piece:hover { fill: var(--over); }
+    .ring-piece:active { fill: var(--over-more); }
+
     /* A piece of the app lying on a card. */
     .piece {
         border: 1px solid rgb(191 197 164 / 13%);
@@ -327,6 +351,9 @@
         --cord-shade: rgb(8 40 28 / 42%);
         --up: #7c3f06;
         --fill: #1c7a52;
+        --over: rgb(14 24 19 / 6%);
+        --over-more: rgb(14 24 19 / 13%);
+        --chosen: #0e1813;
         --down: #0d5a38;
         --note: #fff3c9;
         --note-line: #8a6a12;

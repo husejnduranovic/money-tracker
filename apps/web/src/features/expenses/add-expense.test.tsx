@@ -10,7 +10,7 @@ import { AddExpense } from './add-expense';
 import { EntryTextProvider, useEntryText } from './entry-text';
 
 vi.mock('@/lib/start-over', () => ({ startOver: vi.fn() }));
-vi.mock('next/navigation', () => ({ usePathname: () => '/dodaj' }));
+vi.mock('next/navigation', () => import('@/test/fake-navigation'));
 
 const PRIVATE = ANA.currentSpaceId;
 
@@ -164,5 +164,30 @@ describe('saving from a sentence', () => {
     fireEvent.click(button);
     await waitFor(() => expect(screen.queryByRole('heading', { name: bs.add.preview })).toBeNull());
     expect(api.calls.filter((call) => call.startsWith('POST /spaces'))).toEqual([`POST /spaces/${PRIVATE}/expenses`]);
+  });
+});
+
+describe('the form for one day', () => {
+  const show = async (address: string) => {
+    window.history.replaceState(null, '', address);
+    fakeApi({ 'GET /me': ANA });
+    render(
+      <SessionProvider>
+        <EntryTextProvider>
+          <AddExpense />
+        </EntryTextProvider>
+      </SessionProvider>,
+    );
+  };
+
+  it('opens with the date filled in', async () => {
+    await show('/dodaj?datum=2026-03-05');
+    expect((await screen.findByLabelText<HTMLInputElement>(bs.expenses.date)).value).toBe('05.03.2026.');
+  });
+
+  it.each(['2999-01-01', '2026-02-30', 'juče'])('ignores a day that cannot be: %s', async (date) => {
+    await show(`/dodaj?datum=${date}`);
+    expect(await screen.findByLabelText(bs.add.text)).toBeTruthy();
+    expect(screen.queryByLabelText(bs.expenses.date)).toBeNull();
   });
 });

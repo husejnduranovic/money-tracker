@@ -3,6 +3,7 @@
 import { formatKm } from '@money-tracker/shared';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BigAmount, Km } from '@/components/app/amount';
+import { OpensMark, OpensPage } from '@/features/details/details';
 import { bs } from '@/text/bs';
 
 /** Counts up to the new total in less than a second. Without movement the number is simply there. */
@@ -39,6 +40,7 @@ export function SavedCard({
   total,
   space,
   month,
+  monthHref,
   budget,
   children,
 }: {
@@ -47,8 +49,10 @@ export function SavedCard({
   space: string;
   /** Empty while it loads. "failed" hides it: the expense is saved anyway. */
   month?: { from: number; to: number } | 'failed';
-  /** What is left of the budget after this, as one sentence. */
-  budget?: string;
+  /** The expenses of this month. */
+  monthHref?: string;
+  /** What is left of the budget after this. */
+  budget?: ReactNode;
   children?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -64,12 +68,13 @@ export function SavedCard({
       </p>
       {month === 'failed' && space && <p className="pt-1 text-[0.9375rem] leading-6 text-muted-foreground wrap-anywhere">{bs.add.savedIn(space)}</p>}
       {month !== 'failed' && (
-        <div className="min-h-[5.75rem] pt-5">
+        <div className="can-open @container -mx-3 mt-3 min-h-[5.75rem] rounded-2xl px-3 py-2">
           <p className="pb-1.5 text-[0.9375rem] leading-5 text-muted-foreground wrap-anywhere">{bs.add.monthNow(space)}</p>
-          {month ? <MonthTotal {...month} /> : <span className="pulse block h-12 w-48 rounded-xl bg-muted" />}
+          {month ? <div className="flex items-center gap-2"><div className="min-w-0"><MonthTotal {...month} /></div>{monthHref && <OpensMark show className="size-6" />}</div> : <span className="pulse block h-12 w-48 rounded-xl bg-muted" />}
+          {month && monthHref && <OpensPage href={monthHref} label={`${bs.add.monthNow(space)}: ${formatKm(month.to)}. ${bs.home.allLabel}`} />}
         </div>
       )}
-      {budget && <p className="fade-in inset mt-4 rounded-[1.125rem] px-4 py-3 text-[1.0625rem] leading-6 font-semibold text-pretty">{budget}</p>}
+      {budget && <div className="fade-in mt-4 text-[1.0625rem] leading-6 font-semibold">{budget}</div>}
       {children && <div className="grid gap-2 pt-6 sm:grid-cols-2">{children}</div>}
     </div>
   );

@@ -1,15 +1,12 @@
-import { daysInMonth, type Summary } from '@money-tracker/shared';
 import type { ReactNode } from 'react';
-import { DayBars } from '@/components/app/charts';
 import { cn } from '@/lib/utils';
-import { bs } from '@/text/bs';
 
 /**
  * The layout of Početna, for the real app, the demo and the pictures of it. On a phone one column. With more room:
  * the cards on the left, the field and the tiles on the right, and two lists below. It looks at the width of its
  * own container, not of the screen, so the same layout also works inside a small picture.
  */
-export function HomeView({ cards, entry, tiles, children }: { cards: ReactNode; entry: ReactNode; tiles?: ReactNode; children?: ReactNode }) {
+export function HomeView({ cards, entry, tiles, details, children }: { cards: ReactNode; entry: ReactNode; tiles?: ReactNode; /** What opens from the tiles. It stands right under them, over the whole width. */ details?: ReactNode; children?: ReactNode }) {
   return (
     <div className="@container">
       <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-12 @2xl:grid-rows-[auto_1fr] @2xl:gap-5">
@@ -17,6 +14,7 @@ export function HomeView({ cards, entry, tiles, children }: { cards: ReactNode; 
         {/* The field takes all the room beside the cards. */}
         <div className="flex min-w-0 flex-col *:first:grow @2xl:col-span-6 @5xl:col-span-7">{entry}</div>
         {tiles && <div className="min-w-0 @2xl:col-span-6 @2xl:*:h-full @5xl:col-span-7">{tiles}</div>}
+        {details && <div className="min-w-0 empty:hidden @2xl:col-span-12">{details}</div>}
         {children}
       </div>
     </div>
@@ -33,14 +31,5 @@ export function HomeSection({ title, action, wide = false, className, children }
       </div>
       {children}
     </section>
-  );
-}
-
-/** On which days the money went. Only where there is room for it: on a phone it is one tap away, on Troškovi. */
-export function HomeDays({ selected: { month, days } }: { selected: Summary['selected'] }) {
-  return (
-    <HomeSection title={bs.expenses.days} wide className="hidden @2xl:block">
-      <DayBars month={month} days={days} daysInMonth={daysInMonth(month)} />
-    </HomeSection>
   );
 }

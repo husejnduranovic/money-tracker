@@ -47,7 +47,7 @@ export const inSpace = (list: DemoExpense[], space: DemoSpaceId) => list.filter(
 
 const THIS_MONTH = TODAY.slice(0, 7);
 const rowsOf = (list: DemoExpense[]): DayTotal[] => list.map(({ date, category, amount }) => ({ date, category, amount, count: 1 }));
-const firstOf = (list: DemoExpense[]) => list.reduce<string | null>((first, { date }) => (first === null || date < first ? date : first), null);
+export const firstOf = (list: DemoExpense[]) => list.reduce<string | null>((first, { date }) => (first === null || date < first ? date : first), null);
 
 /** The numbers of Početna and Troškovi, from the same calculation as in the real app. */
 export function summaryOf(all: DemoExpense[], space: DemoSpaceId, month = THIS_MONTH, goals = demoGoals): Summary {

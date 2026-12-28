@@ -1,9 +1,10 @@
 'use client';
 
-import type { Category, SpaceSummary } from '@money-tracker/shared';
+import { formatKm, type Category, type SpaceSummary } from '@money-tracker/shared';
 import { ChevronRight, LockKeyhole, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { OpensMark, OpensPage } from '@/features/details/details';
 import { cn } from '@/lib/utils';
 import { bs } from '@/text/bs';
 import { BigAmount, percentOf } from './amount';
@@ -188,7 +189,7 @@ export function SpaceCards({
 }
 
 /** The front card: the name, how much was spent this month, and a small ring of categories. Empty "spent" is still loading. */
-export function SpaceCard({ space, month, spent, categories, budget, groupHref, children }: { /** Leads from the card of a group to its members. */ groupHref?: string; /** The budget, under the numbers. */ budget?: ReactNode; space: CardSpace; month: string; spent?: number; categories: { category: Category; amount: number }[]; children?: ReactNode }) {
+export function SpaceCard({ space, month, spent, categories, budget, groupHref, links, children }: { /** Where the total and each category lead. Without them this is only a picture. */ links?: { total: string; hrefOf: (category: Category) => string }; /** Leads from the card of a group to its members. */ groupHref?: string; /** The budget, under the numbers. */ budget?: ReactNode; space: CardSpace; month: string; spent?: number; categories: { category: Category; amount: number }[]; children?: ReactNode }) {
   const Icon = space.type === 'private' ? LockKeyhole : Users;
   const largest = categories[0];
   return (
@@ -210,7 +211,7 @@ export function SpaceCard({ space, month, spent, categories, budget, groupHref, 
         </div>
         {spent !== undefined && largest && (
           <div className="shrink-0 @max-[17rem]:hidden">
-            <CategoryRing parts={categories} label={bs.home.ringLabel(categories.map(({ category, amount }) => `${bs.categories[category]} ${percentOf(amount, spent)}`).join(', '))} size={100} stroke={28} space={9}>
+            <CategoryRing parts={categories} hrefOf={links?.hrefOf} label={bs.home.ringLabel(categories.map(({ category, amount }) => `${bs.categories[category]} ${percentOf(amount, spent)}`).join(', '))} size={100} stroke={28} space={9}>
               <CategoryGlyph category={largest.category} className="size-6" />
             </CategoryRing>
           </div>
@@ -218,11 +219,21 @@ export function SpaceCard({ space, month, spent, categories, budget, groupHref, 
       </div>
       {children || (
         <>
-          <p className="pt-3 text-[0.9375rem] leading-5 text-muted-foreground">{bs.home.spentIn(month)}</p>
-          {spent === undefined ? <span className="pulse mt-2 block h-12 w-52 max-w-full rounded-xl bg-muted" /> : <BigAmount amount={spent} fit={56} className="pt-1 leading-none" />}
-          <p className="min-h-5 pt-3 text-[0.9375rem] leading-5 text-muted-foreground">
-            {spent !== undefined && (largest ? bs.home.mostly(bs.categories[largest.category], percentOf(largest.amount, spent)) : bs.home.nothingYet)}
-          </p>
+          <div className="can-open @container -mx-3 mt-1 rounded-2xl px-3 py-2">
+            <p className="text-[0.9375rem] leading-5 text-muted-foreground">{bs.home.spentIn(month)}</p>
+            {spent === undefined ? (
+              <span className="pulse mt-2 block h-12 w-52 max-w-full rounded-xl bg-muted" />
+            ) : (
+              <div className="flex items-center gap-2 pt-1">
+                <BigAmount amount={spent} fit={56} className="min-w-0 leading-none" />
+                {links && <OpensMark show className="size-6" />}
+              </div>
+            )}
+            <p className="min-h-5 pt-3 text-[0.9375rem] leading-5 text-muted-foreground">
+              {spent !== undefined && (largest ? bs.home.mostly(bs.categories[largest.category], percentOf(largest.amount, spent)) : bs.home.nothingYet)}
+            </p>
+            {links && spent !== undefined && <OpensPage href={links.total} label={`${bs.home.spentIn(month)}: ${formatKm(spent)}. ${bs.home.allLabel}`} />}
+          </div>
           {budget}
         </>
       )}

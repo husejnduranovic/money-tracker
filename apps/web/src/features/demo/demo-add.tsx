@@ -1,7 +1,8 @@
 'use client';
 
-import { cleanName, formatKm } from '@money-tracker/shared';
+import { calendarDateSchema, cleanName, formatKm } from '@money-tracker/shared';
 import { useEffect, useState } from 'react';
+import { Address } from '@/components/app/address';
 import { Chip, Composer } from '@/components/app/composer';
 import { LinkButton } from '@/components/link-button';
 import { Button } from '@/components/ui/button';
@@ -9,10 +10,12 @@ import { AddAside } from '@/features/expenses/add-aside';
 import { ResultCard } from '@/features/expenses/result-card';
 import { SavedCard } from '@/features/expenses/saved-card';
 import { useRows } from '@/features/expenses/use-rows';
-import { budgetSentence, site } from '@/text/bs';
+import { BudgetSentence } from '@/features/budget/budget-why';
+import { bs, site } from '@/text/bs';
 import { answers, type Answer } from './answers';
 import { demoSpaces, newestFirst, sum, summaryOf, TODAY, type DemoExpense, type DemoSpaceId } from './data';
 import { DEMO_LINKS, DemoFrame } from './demo-frame';
+import { DemoManual } from './demo-manual';
 import { useDemo } from './demo-provider';
 
 const text = site.demo;
@@ -25,23 +28,29 @@ export function DemoAdd() {
   const [answer, setAnswer] = useState(answers[0]!);
   const [round, setRound] = useState(0); // the same example can be played again
   const [saved, setSaved] = useState<{ expenses: DemoExpense[]; spaceId: DemoSpaceId; before: number } | null>(null);
+  // "Dodaj trošak za ovaj dan" leads here with the day.
+  const [day, setDay] = useState<string | null>(null);
+  const onDay = (date: string | null) => setDay(calendarDateSchema.safeParse(date).success && date! <= TODAY ? date : null);
   const monthOfSpace = (id: DemoSpaceId) => summaryOf(all, id).month;
 
   function play(next: Answer) {
+    setDay(null);
     setAnswer(next);
     setSaved(null);
     setRound(round + 1);
   }
 
   return (
-    <DemoFrame current="add" title={text.addTitle}>
+    <DemoFrame current="add" title={day ? bs.expenses.addTitle : text.addTitle}>
+      <Address name="datum" onValue={onDay} />
       <div className="grid grid-cols-1 items-start gap-6 pt-3 lg:grid-cols-[minmax(0,1fr)_23rem]">
         {saved ? (
           <SavedCard
             items={saved.expenses.map(({ item }) => cleanName(item)).join(', ')}
             total={formatKm(sum(saved.expenses))}
             space={demoSpaces.find(({ id }) => id === saved.spaceId)?.name ?? ''}
-            budget={budgetSentence(summaryOf(all, saved.spaceId, undefined, goals).budget!, TODAY)}
+            monthHref="/demo/troskovi?prikaz=dani"
+            budget={<BudgetSentence id="budzet-sacuvano" budget={summaryOf(all, saved.spaceId, undefined, goals).budget!} today={TODAY} className="inset rounded-[1.125rem] px-4 py-3" />}
             month={{ from: saved.before, to: monthOfSpace(saved.spaceId) }}
           >
             <LinkButton href={DEMO_LINKS.home} className="h-13! flex-1 rounded-full text-base">
@@ -51,6 +60,14 @@ export function DemoAdd() {
               {text.another}
             </Button>
           </SavedCard>
+        ) : day ? (
+          <DemoManual
+            key={day}
+            date={day}
+            onSave={(input) => {
+              setSaved({ expenses: add([input]), spaceId, before: monthOfSpace(spaceId) });
+            }}
+          />
         ) : (
           <Example
             key={round}

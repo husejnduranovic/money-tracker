@@ -42,7 +42,7 @@ export function DemoExpenses() {
 
   return (
     <DemoFrame current="expenses" title={bs.expenses.title}>
-      <ExpensesView choice={choice} view={view} onView={changeView} today={TODAY} summary={summary} search={search} onSearch={setSearch} hrefOf={(one) => categoryHref(DEMO_LINKS.expenses, one, choice.month, LAST)}>
+      <ExpensesView key={spaceId} choice={choice} view={view} onView={changeView} today={TODAY} summary={summary} search={search} onSearch={setSearch} hrefOf={(one) => categoryHref(DEMO_LINKS.expenses, one, choice.month, LAST)}>
         {view === 'days' && <CategoryFilter categories={summary.selected.categories} chosen={category} onChange={setCategory} />}
         <DemoList key={`${spaceId} ${choice.month} ${chosen}`} list={list} search={search} />
       </ExpensesView>
@@ -74,6 +74,7 @@ export function DemoCategory({ category }: { category: Category }) {
   return (
     <DemoFrame current="expenses">
       <CategoryView
+        key={spaceId}
         category={category}
         backHref={expensesHref(DEMO_LINKS.expenses, choice.month, LAST)}
         spaceName={demoSpaces.find(({ id }) => id === spaceId)!.name}

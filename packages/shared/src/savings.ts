@@ -87,9 +87,10 @@ export const askAdviceSchema = z.strictObject({ choices: z.array(choiceSchema).m
  * Never on the list, in any category: a home, loans, bills, health, children and what the law asks for. A list of words
  * always has gaps, so an unknown expense that comes every month is also never suggested (see findMonthly).
  */
+const RENT = 'kirij|stanarin|najam|najm(?!anj)|zakup|stan(a|u)?$|rent$|hipotek|kredit|rat[aeu]$|lizing|leasing';
 const PROTECTED = new RegExp(
   `^(${[
-    'kirij|stanarin|najam|najm(?!anj)|zakup|stan(a|u)?$|rent$|hipotek|kredit|rat[aeu]$|lizing|leasing|dug$|duga$|dugov|pozajmic',
+    `${RENT}|dug$|duga$|dugov|pozajmic`,
     'struj|elektro(priv|distrib)|vod[aeu]$|vodovod|plin|gas$|sarajevogas|grijanj|toplan|ogrjev|drva$|pelet|ugalj|rezij|komunal|odvoz|smec|racun',
     'internet|wifi|telefon|mobitel|mobiteln|telemach|telekom|telecom|mtel|eronet',
     'lijek|lijec|apotek|tablet[aeiu]$|inzulin|insulin|antibiotik|injekcij|inhalator|terapij|fizioterap|ljekar|doktor|zubar|stomatolog|psiholog|psihijat|ortoped|bolnic|klinik|ambulant|ordinacij|operacij|laborator|nalaz|vakcin|pregled|naocal|trudnic',
@@ -108,6 +109,10 @@ const has = (item: string, pattern: RegExp) => words(item).some((word) => patter
 /** Also for the text that Claude writes: it may not mention these either. */
 export const isProtected = (item: string) => has(item, PROTECTED);
 
+const RENT_ONLY = new RegExp(`^(${RENT})`);
+/** What comes once a month and says nothing about how someone spends on a day: every bill, and rent or a loan in any category. */
+export const isRentOrBill = ({ category, item }: { category: Category; item: string }) => category === 'bills' || has(item, RENT_ONLY);
+
 export interface SavingsExpense {
   date: string;
   category: Category;
@@ -123,9 +128,25 @@ const canCut = ({ category, item }: SavingsExpense) => category !== 'bills' && c
 const isRideOrOther = ({ category, item }: SavingsExpense) => category !== 'transport' || has(item, RIDES);
 
 /** "expenses" are those of the last DAYS_BACK days. "first" is the day of the very first expense in the space. */
-export function savingsFacts({ expenses, first, today }: { expenses: readonly SavingsExpense[]; first: string | null; today: string }): SavingsFacts {
+export const savingsFacts = (input: Input<SavingsExpense>): SavingsFacts => countSavings(input).facts;
+
+/** Exactly the expenses that a cut was counted from, so they add up to its amount. Undefined when there is no such cut. */
+export const expensesOfCut = <One extends SavingsExpense>(input: Input<One>, id: string): One[] | undefined => countSavings(input).basis.get(id);
+
+interface Input<One> {
+  expenses: readonly One[];
+  first: string | null;
+  today: string;
+}
+/** A cut together with the expenses it was counted from. */
+interface Counted<One> {
+  cut: Cut;
+  basis: One[];
+}
+
+function countSavings<One extends SavingsExpense>({ expenses, first, today }: Input<One>): { facts: SavingsFacts; basis: Map<string, One[]> } {
   const days = first === null ? 0 : countDays(first, today);
-  if (days < ENOUGH_DAYS || expenses.length < ENOUGH_EXPENSES) return { status: 'not_enough', days, expenses: expenses.length };
+  if (days < ENOUGH_DAYS || expenses.length < ENOUGH_EXPENSES) return { facts: { status: 'not_enough', days, expenses: expenses.length }, basis: new Map() };
 
   const from = addDays(today, 1 - MONTH);
   const latest = expenses.filter(({ date }) => date >= from && date <= today);
@@ -138,16 +159,16 @@ export function savingsFacts({ expenses, first, today }: { expenses: readonly Sa
     .filter((block) => block.length > 0);
 
   const monthly = findMonthly(expenses, today, from);
-  const subscriptions = monthly.filter(({ isChoice }) => isChoice).map(({ cut }) => cut);
+  const subscriptions: Counted<One>[] = monthly.filter(({ isChoice }) => isChoice);
   const habits = findHabits(latest, new Set(monthly.map(({ cut }) => cut.id)));
-  const taken = new Set([...monthly.map(({ cut }) => cut), ...habits].map(({ id }) => id));
+  const taken = new Set([...monthly, ...habits].map(({ cut }) => cut.id));
   const above = findAbove(latest.filter(({ category }) => category !== 'bills' && category !== 'health'), blocks);
   // Each expense belongs to one cut only. So the sum of all cuts can never be more than what was really spent.
   const isFree = (expense: SavingsExpense) => canCut(expense) && !taken.has(nameKey(expense.item));
-  const categories = findAbove(latest.filter(isFree), blocks.map((block) => block.filter(isFree))).flatMap(({ category, amount, usual }): Cut[] => {
+  const categories = findAbove(latest.filter(isFree), blocks.map((block) => block.filter(isFree))).flatMap(({ category, amount, usual }): Counted<One>[] => {
     const max = Math.floor(amount / 2 / CATEGORY_STEP); // never more than half
     if (max === 0) return [];
-    return [{
+    const cut: Cut = {
       id: `kategorija ${category}`,
       kind: 'category',
       category,
@@ -158,11 +179,13 @@ export function savingsFacts({ expenses, first, today }: { expenses: readonly Sa
       isRest: latest.some((expense) => expense.category === category && !isFree(expense)),
       max,
       suggested: Math.min(max, Math.ceil((amount - usual) / CATEGORY_STEP)),
-    }];
+    };
+    return [{ cut, basis: latest.filter((expense) => expense.category === category && isFree(expense)) }];
   });
-  const cuts = [...habits, ...categories, ...subscriptions].sort((a, b) => savingOf(b, b.suggested) - savingOf(a, a.suggested) || a.id.localeCompare(b.id));
+  const all = [...habits, ...categories, ...subscriptions];
+  const cuts = all.map(({ cut }) => cut).sort((a, b) => savingOf(b, b.suggested) - savingOf(a, a.suggested) || a.id.localeCompare(b.id));
 
-  return {
+  const facts: SavingsFacts = {
     status: 'ready',
     from,
     until: today,
@@ -174,15 +197,16 @@ export function savingsFacts({ expenses, first, today }: { expenses: readonly Sa
     expensiveDays: mostExpensiveDays(latest),
     billsToCheck: findBillsToCheck(expenses, today),
   };
+  return { facts, basis: new Map(all.map(({ cut, basis }) => [cut.id, basis])) };
 }
 
-function findHabits(latest: readonly SavingsExpense[], taken: ReadonlySet<string>): Cut[] {
+function findHabits<One extends SavingsExpense>(latest: readonly One[], taken: ReadonlySet<string>): Counted<One>[] {
   const list = latest.filter((expense) => canCut(expense) && !has(expense.item, BASICS) && isRideOrOther(expense));
   return groupByName(list)
     .filter(({ key, count, amount }) => !taken.has(key) && count >= OFTEN && amount <= SMALL * count)
     .map(({ key, name, count, amount, expenses }) => {
       const times = Math.round((count * 7) / MONTH);
-      return { id: key, kind: 'habit', category: expenses[0]!.category, name, amount, times, usual: null, isRest: false, max: times, suggested: Math.floor(times / 2) };
+      return { cut: { id: key, kind: 'habit', category: expenses[0]!.category, name, amount, times, usual: null, isRest: false, max: times, suggested: Math.floor(times / 2) }, basis: expenses };
     });
 }
 
@@ -191,8 +215,8 @@ function findHabits(latest: readonly SavingsExpense[], taken: ReadonlySet<string
  * something for fun, is a choice. Anything else that comes every month can be rent or medicine under a name we
  * don't know, so it is never suggested, and no other cut counts it either.
  */
-function findMonthly(expenses: readonly SavingsExpense[], today: string, from: string): { cut: Cut; isChoice: boolean }[] {
-  return groupByName(expenses.filter((expense) => canCut(expense) && !has(expense.item, BASICS))).flatMap(({ key, name, expenses: list }): { cut: Cut; isChoice: boolean }[] => {
+function findMonthly<One extends SavingsExpense>(expenses: readonly One[], today: string, from: string): (Counted<One> & { isChoice: boolean })[] {
+  return groupByName(expenses.filter((expense) => canCut(expense) && !has(expense.item, BASICS))).flatMap(({ key, name, expenses: list }): (Counted<One> & { isChoice: boolean })[] => {
     const newest = list.toSorted((a, b) => b.date.localeCompare(a.date));
     const [last, ...earlier] = newest;
     if (last!.date < from || last!.date > today) return [];
@@ -207,7 +231,7 @@ function findMonthly(expenses: readonly SavingsExpense[], today: string, from: s
       earlier.every(({ amount }) => Math.abs(amount - last!.amount) * 10 <= last!.amount);
     if (!isMonthly && !(isKnown && inMonth.length <= 2)) return [];
     const isChoice = (isKnown || last!.category === 'entertainment') && isRideOrOther(last!);
-    return [{ isChoice, cut: { id: key, kind: 'subscription', category: last!.category, name, amount: last!.amount, times: null, usual: null, isRest: false, max: 1, suggested: 1 } }];
+    return [{ isChoice, basis: [last!], cut: { id: key, kind: 'subscription', category: last!.category, name, amount: last!.amount, times: null, usual: null, isRest: false, max: 1, suggested: 1 } }];
   });
 }
 

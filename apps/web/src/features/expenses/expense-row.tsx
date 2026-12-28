@@ -4,16 +4,16 @@ import { Km } from '@/components/app/amount';
 import { CategoryIcon } from '@/components/app/category-icon';
 import { bs, dayLabel } from '@/text/bs';
 
-/** The keyboard comes back to this button after an expense closes. */
-export const editButtonId = (id: string) => `uredi-${id}`;
+/** The keyboard comes back to this button after an expense closes. The same expense can stand in two lists. */
+export const editButtonId = (list: string, id: string) => `uredi-${list}-${id}`;
 
 /**
  * One expense, with a clean name instead of the typed words. In a group it also says who added it. With "today" it
  * also says the day. "plain" is for the page of a category, where the category is known: the day is the title there
  * if the name is too. With "onOpen" the whole row opens it.
  */
-export function ExpenseRow({ expense, showAuthor, today, plain = false, onOpen }: { expense: Expense; showAuthor: boolean; today?: string; plain?: boolean; onOpen?: () => void }) {
-  const { id, item, category, amount, originalAmount, originalCurrency, createdBy, date, canEdit } = expense;
+export function ExpenseRow({ expense, showAuthor, today, plain = false, buttonId, onOpen }: { buttonId?: string; expense: Expense; showAuthor: boolean; today?: string; plain?: boolean; onOpen?: () => void }) {
+  const { item, category, amount, originalAmount, originalCurrency, createdBy, date, canEdit } = expense;
   const name = cleanName(item);
   const author = createdBy ? (createdBy.isMe ? bs.common.me : createdBy.name) : bs.common.formerMember;
   const euros = `${formatKm(originalAmount).replace(' KM', '')} ${bs.expenses.currencies.EUR}`;
@@ -40,7 +40,7 @@ export function ExpenseRow({ expense, showAuthor, today, plain = false, onOpen }
   const Icon = canEdit ? Pencil : ChevronRight;
   return (
     <button
-      id={editButtonId(id)}
+      id={buttonId}
       type="button"
       aria-label={(canEdit ? bs.expenses.editLabel : bs.expenses.openLabel)([name, formatKm(amount), ...details].join(', '))}
       onClick={onOpen}
