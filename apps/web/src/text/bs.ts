@@ -206,6 +206,7 @@ export const bs = {
     aMonth: 'mjesečno',
     rest: (category: string) => `${category}, ostalo`,
     aboveUsual: (amount: string, usual: string) => `${amount}, a obično ${usual}`,
+    newHere: (amount: string) => `${amount}, a ranije ništa`,
     everyMonth: (amount: string) => `${amount} svaki mjesec`,
     keep: 'Zadrži',
     without: 'Bez toga',
@@ -1040,7 +1041,7 @@ export const legal = {
           'Troškove: naziv, iznos, valutu, kategoriju, datum, način unosa i vrijeme kad su dodani i mijenjani.',
           'Grupe: ime grupe, ko je vlasnik, ko su članovi, kad su ušli i kad je grupa napravljena. Od linka za poziv čuvamo šifrirani otisak, kad je napravljen, dokle važi i da li je i kad poništen. Sam link ne čuvamo.',
           'Prijave: šifrirani otisak prijave, kad je počela, kad je zadnji put korištena i kad ističe.',
-          'Zapisnik čitanja rečenica: ko je tražio čitanje i kada, koji model, koliko je teksta obrađeno, cijenu, trajanje i ishod. Sam tekst nije u zapisniku.',
+          'Zapisnik čitanja rečenica i pisanja objašnjenja plana: ko je to tražio i kada, koji model, koliko je teksta obrađeno, cijenu, trajanje i ishod. Sam tekst nije u zapisniku.',
         ],
       },
       {

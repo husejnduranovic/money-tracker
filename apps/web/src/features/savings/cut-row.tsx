@@ -16,7 +16,7 @@ const step = 'raised press grid size-[min(2.75rem,18cqi)] shrink-0 place-items-c
 export function CutRow({ planned: { cut, less, saving }, onChange }: { planned: PlannedCut; onChange: (less: number) => void }) {
   const id = useId();
   const name = cutName(cut);
-  const now = cut.kind === 'habit' ? habitChange(cut.times!, cut.times! - less) : cut.kind === 'category' ? text.aboveUsual(formatKm(cut.amount), formatKm(cut.usual!)) : text.everyMonth(formatKm(cut.amount));
+  const now = cut.kind === 'habit' ? habitChange(cut.times!, cut.times! - less) : cut.kind === 'category' ? (cut.usual ? text.aboveUsual(formatKm(cut.amount), formatKm(cut.usual)) : text.newHere(formatKm(cut.amount))) : text.everyMonth(formatKm(cut.amount));
   const detailsId = `prijedlog-${cutCode(cut.id)}`;
   return (
     <li className="tile @container flex min-w-0 flex-col rounded-[1.5rem] p-4 @3xl/cuts:last:odd:col-span-2 sm:p-5" style={{ ['--tint' as string]: categoryLight(cut.category) }}>
@@ -71,7 +71,7 @@ export function CutRow({ planned: { cut, less, saving }, onChange }: { planned: 
         <ShowExpenses id={detailsId} name={name} />
       </div>
       <DetailsSlot className="inset mt-3 rounded-[1.25rem] p-4 pt-2.5">
-        {(open) => open === detailsId && <CutDetails code={cutCode(cut.id)} name={name} words={cut.kind === 'habit' ? [bs.details.habit(formatKm(savingOf(cut, 1)))] : cut.kind === 'category' ? [bs.details.usualOfCut(formatKm(cut.usual!))] : []} />}
+        {(open) => open === detailsId && <CutDetails code={cutCode(cut.id)} name={name} words={cut.kind === 'habit' ? [bs.details.habit(formatKm(savingOf(cut, 1)))] : cut.usual ? [bs.details.usualOfCut(formatKm(cut.usual))] : []} />}
       </DetailsSlot>
     </li>
   );

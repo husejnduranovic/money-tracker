@@ -2,7 +2,7 @@ import { addMonths, daysInMonth, formatDate, formatKm, isCalendarDate, monthOf, 
 import type { ReactNode } from 'react';
 import { percentOf } from '@/components/app/amount';
 import { averageSentence, averageOfMonths, bs, comparisonSentence, expectedSentences, monthName } from '@/text/bs';
-import { DayDetails, ListDetails, WordsDetails } from './contents';
+import { DayDetails, ListDetails, OneDetails, WordsDetails } from './contents';
 
 // What opens from the numbers of a month: on Početna, on Troškovi and on the page of a category. The names of the
 // details stand in the address, so they are in Bosnian like the rest of it.
@@ -41,12 +41,13 @@ function compared({ month, total, before, category }: { month: string; total: nu
 }
 
 export function monthDetails(id: string, { selected, budget, today }: { selected: Summary['selected']; budget: Budget | null; today: string }): ReactNode {
-  const { month, total, before, perDay, expected, expectedFrom } = selected;
+  const { month, total, before, perDay, expected, expectedFrom, largest } = selected;
   const range = daysOf(month, today);
   if (id === 'ukupno') return <ListDetails title={text.wholeMonth} detail={monthName(month)} parts={[{ label: '', query: range }]} />;
   if (id === 'prosjek') return <ListDetails title={bs.expenses.perDay} detail={monthName(month)} amount={perDay} words={[averageSentence(total, Number(range.until.slice(8)), perDay)]} parts={[{ label: '', query: range }]} />;
   if (id === 'poredjenje' && before) return compared({ month, total, before }, today);
   if (id === 'ocekivano' && expected !== null && expectedFrom) return <WordsDetails title={bs.expenses.expected} amount={expected} words={expectedSentences({ total, expected, from: expectedFrom, budget, today })} />;
+  if (id === 'najveci' && largest[0]) return <OneDetails title={bs.home.largest} expense={largest[0]} />;
   if (id === 'sedmica') {
     const monday = startOfWeek(today);
     return <ListDetails title={bs.home.week} detail={text.since(formatDate(monday))} parts={[{ label: '', query: { from: monday, until: today } }]} />;

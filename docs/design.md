@@ -183,7 +183,7 @@ Icons are from lucide only.
 - **Po danima:** one card per day, with "Danas", "Jučer" or the date and the total of the day above it. With a filter or a search it is the total of what is shown.
 - The title of an expense is a clean name with a capital letter. What was typed stands only inside the expense, as a small note.
 - The whole row opens its fields, in its place. Deleting is inside, and always asks first. A row that isn't yours has no pencil.
-- On a computer the charts stand on the right. The largest expenses are where both columns then end together: under the cards with up to four categories, over the whole width with five or six, under the charts with more, and five instead of three with all nine.
+- On a computer the charts stand on the right. The largest expenses are where both columns then end together: under the cards with up to four categories, over the whole width with five or six, under the charts with more, and five instead of three with all nine. On a phone always three.
 
 ## Uštedi
 
@@ -191,7 +191,7 @@ Icons are from lucide only.
 - Each possible cut is a `.tile` with minus, a slider and plus (`.slide`). A subscription has only two choices, "Zadrži" and "Bez toga". On a computer they stand in two columns.
 - "Objasni mi plan" stands under the cuts, over the whole width. In the demo there is an example of the text instead, marked "Primjer", with the amounts of the plan on the page.
 - The facts stand at the end, in rows of equal height. A bill never has an amount there.
-- A fact that says nothing isn't shown: "Vikend i radni dan" needs at least eight days with expenses on each side and a clear difference, and the most expensive days need at least six days.
+- A fact that says nothing isn't shown: "Vikend i radni dan" needs at least six different days with expenses on each side and a clear difference, and the most expensive days need at least six days.
 - With too little data the main card says what is missing, with two bars, and there is no advice.
 
 ## Grupe, Profil and an invite
@@ -218,7 +218,7 @@ Every number and every part of a chart can be tapped, and shows exactly which ex
 ## Rings and charts
 
 - The track is sunken and darker than the card. The coloured parts lie raised above it, with a soft light at the end of the largest one.
-- The expected total of a month needs at least 10 expenses this month and 20 before it. It is never the same as what is already spent while there are days left: then it is hidden.
+- The expected total of a month needs at least 20 expenses in the whole months before it, or, in somebody's first month, at least 10 in this one and a week of it. It is never the same as what is already spent while there are days left: then it is hidden.
 - A ring that says **"Ostalo"** colours the part that is **left**, never the part that was spent.
 - A ring that says **"Potrošeno"** is split by category, the largest first.
 - The amount per day in the budget: (budget − goal − spent before today) ÷ days left, **with today**. `perDay` in `features/demo/data.ts`.
@@ -229,7 +229,7 @@ Every number and every part of a chart can be tapped, and shows exactly which ex
 
 ## Movement
 
-- In the app, once, when a page opens: the number on the main card counts up (0.65 s, and nothing around it moves), and bars, columns and rings grow. Cards that can be tapped rise a little under the mouse. Nothing repeats and nothing moves by itself afterwards.
+- In the app, when a page opens, and when another month or space is loaded: the number on the main card counts up (0.65 s, and nothing around it moves), and bars, columns and rings grow. Cards that can be tapped rise a little under the mouse. After that nothing moves by itself.
 - On the public pages, parts of a page rise a little when they come into view (`.reveal`), bars rise (`.bars-rise`), the top picture types its sentence once, the strip and the circling icons move slowly and have a pause button.
 - All of it is inside `prefers-reduced-motion: no-preference`. When people turn movement off, or in an old browser, everything simply stands in its final state. So content never depends on movement.
 - A parent of `.reveal` uses `overflow-clip`, not `overflow-hidden`, otherwise the movement doesn't start.

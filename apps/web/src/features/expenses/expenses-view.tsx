@@ -37,7 +37,7 @@ export function ExpensesView({ choice, view, onView, today, summary, failed, sea
   const place = byCategories && selected ? placeOfLargest(selected.categories.length) : 'charts';
   const largest = selected && selected.largest.length > 0 && (
     <SectionCard kind="quiet" title={text.largest}>
-      <ExpenseRows key={choice.month} className={cn('-my-2', place === 'below' && 'lg:grid lg:grid-cols-3 lg:items-start')} expenses={selected.largest.slice(0, selected.categories.length < ALL_CATEGORIES ? 3 : undefined)} showAuthor={details?.showAuthor ?? false} today={today} />
+      <ExpenseRows key={choice.month} className={cn('-my-2 max-lg:[&>li:nth-child(n+4)]:hidden', place === 'below' && 'lg:grid lg:grid-cols-3 lg:items-start')} expenses={selected.largest.slice(0, selected.categories.length < ALL_CATEGORIES ? 3 : undefined)} showAuthor={details?.showAuthor ?? false} today={today} />
     </SectionCard>
   );
   return (

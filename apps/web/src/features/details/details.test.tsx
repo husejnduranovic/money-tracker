@@ -69,7 +69,8 @@ describe('every number shows what it is made of', () => {
       fireEvent.click(within(details()).getByRole('button', { name: bs.common.close }));
     }
     expect(lists).toBeGreaterThan(0);
-  });
+    // Each draws a whole page and taps everything on it. The first one also loads the modules, which is slow on a busy computer.
+  }, 20_000);
 
   it('for every day of a month, and of a category', () => {
     for (const [address, page, list] of [

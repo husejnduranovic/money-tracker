@@ -139,6 +139,14 @@ describe('a break from the app', () => {
     expect(ready([...before, ...lunches]).above).toEqual([]);
     expect(ready([...before, one(addDays(TODAY, -70), 'ručak', 1000, 'food'), ...lunches]).above).toEqual([{ category: 'food', amount: 50_000, usual: 500 }]);
   });
+
+  it('still suggests spending less in a category that is new', () => {
+    const before = [-40, -89].map((days) => one(addDays(TODAY, days), 'hljeb', 1000, 'food'));
+    const list = Array.from({ length: 20 }, (_, index) => one(addDays(TODAY, -index), 'hljeb', 50, 'food'));
+    const result = ready([...before, ...list, one(addDays(TODAY, -3), 'cipele', 40_000, 'shopping')]);
+    expect(result.above).toEqual([]);
+    expect(result.cuts).toMatchObject([{ kind: 'category', category: 'shopping', amount: 40_000, usual: 0, max: 20 }]);
+  });
 });
 
 describe('facts about days', () => {
@@ -157,9 +165,13 @@ describe('facts about days', () => {
     expect(days(2000, 1000)).toMatchObject({ weekend: 2000, workday: 1000 });
     expect(days(2000, 1900)).toBeNull(); // 1 KM
     expect(days(20_000, 19_000)).toBeNull(); // 10 KM, but only 5 %
-    // Almost everything on weekends: seven expenses on workdays are too few to say what a workday costs.
+    // Almost everything on weekends: five workdays are too few to say what a workday costs.
     let workdays = 0;
-    expect(days(2000, 1000, (date) => weekday(date) >= 5 || ++workdays <= 7)).toBeNull();
+    expect(days(2000, 1000, (date) => weekday(date) >= 5 || ++workdays <= 5)).toBeNull();
+    // Many expenses on one Saturday are still only one day.
+    const gifts = Array.from({ length: 12 }, (_, index) => one('2026-12-19', `poklon ${index}`, 4000));
+    const coffees = Array.from({ length: 56 }, (_, index) => addDays(TODAY, -index)).filter((date) => weekday(date) < 5).map((date) => one(date, 'kafa', 200, 'drinks'));
+    expect(ready([...gifts, ...coffees]).week).toBeNull();
     // Three days with expenses are not "the three most expensive ones".
     expect(ready([...Array.from({ length: 20 }, () => one('2026-12-01', 'kafa', 200, 'drinks')), one(addDays(TODAY, -40), 'kafa', 200, 'drinks'), one('2026-12-05', 'šal', 900, 'shopping')]).expensiveDays).toEqual([]);
   });

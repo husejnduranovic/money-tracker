@@ -144,7 +144,7 @@ The page Uštedi is calculated by our code alone, without AI: the facts, the pos
 
 If a check fails, Claude gets its answer back once, with what was wrong. If the second answer fails too, the whole text is thrown away and the plan stays on the screen without it.
 
-This check knows numbers, not meaning. A sentence can still give clumsy or useless advice, and the page says that Claude wrote it.
+This check knows numbers, not meaning. A sentence can still give clumsy or useless advice, and the page doesn't say who wrote it: the app speaks as itself. Under the text stands only that every amount was checked. Privatnost says that the explanation is written by AI from Anthropic.
 
 **Names are data.** A name comes from what somebody typed, in a group also from another member. The prompt says that names are only names. The model has no tools, and the text is shown as plain text.
 

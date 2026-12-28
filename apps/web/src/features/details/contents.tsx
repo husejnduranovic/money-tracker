@@ -159,6 +159,18 @@ function LoadedRows({ loaded, expenses, withSum = false }: { loaded: Loaded; exp
   );
 }
 
+/** A number that is a single expense. */
+export function OneDetails({ title, expense }: { title: string; expense: Expense }) {
+  const { today, showAuthor } = useDetails()!;
+  return (
+    <DetailsFrame title={title}>
+      <Beside about={total(expense.amount)}>
+        <ExpenseRows expenses={[expense]} showAuthor={showAuthor} today={today} />
+      </Beside>
+    </DetailsFrame>
+  );
+}
+
 /** A calculated number: one or two simple sentences with the real numbers, and the parts it was added up from. */
 export function WordsDetails({ title, amount, words, rows = [] }: { title: string; amount?: number; words: string[]; rows?: { label: string; amount: number }[] }) {
   return (

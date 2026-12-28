@@ -20,8 +20,8 @@ const SMALL = 1500; // on average up to 15 KM is a small expense
 const OFTEN = 8; // times in 30 days, about twice a week
 const ABOVE_AMOUNT = 1500;
 const ABOVE_PERCENT = 15;
-/** A comparison of weekends and workdays needs this many expenses on each side, and a difference that says something. */
-const ENOUGH_PER_SIDE = 8;
+/** A comparison of weekends and workdays needs this many different days with expenses on each side, and a difference that says something. */
+const ENOUGH_DAYS_PER_SIDE = 6;
 const DIFFERENT_AMOUNT = 200;
 const DIFFERENT_PERCENT = 10;
 /** On fewer days than this "the three most expensive" are simply all of them. */
@@ -190,7 +190,8 @@ function countSavings<One extends SavingsExpense>({ expenses, first, today }: In
   const subscriptions: Counted<One>[] = monthly.filter(({ isChoice }) => isChoice);
   const habits = findHabits(latest, new Set(monthly.map(({ cut }) => cut.id)));
   const taken = new Set([...monthly, ...habits].map(({ cut }) => cut.id));
-  const above = findAbove(latest.filter(({ category }) => category !== 'bills' && category !== 'health'), blocks);
+  // A comparison with nothing says nothing, so it isn't shown. A saving is still suggested there, below.
+  const above = findAbove(latest.filter(({ category }) => category !== 'bills' && category !== 'health'), blocks).filter(({ usual }) => usual > 0);
   // Each expense belongs to one cut only. So the sum of all cuts can never be more than what was really spent.
   const isFree = (expense: SavingsExpense) => canCut(expense) && !taken.has(nameKey(expense.item));
   const categories = findAbove(latest.filter(isFree), blocks.map((block) => block.filter(isFree))).flatMap(({ category, amount, usual }): Counted<One>[] => {
@@ -263,7 +264,7 @@ function findMonthly<One extends SavingsExpense>(expenses: readonly One[], today
   });
 }
 
-/** Categories that cost clearly more than in an average earlier block. One that never cost anything has no "usual". */
+/** Categories that cost clearly more than in an average earlier block. "usual" is 0 when nothing was spent there before. */
 function findAbove(latest: readonly SavingsExpense[], blocks: readonly (readonly SavingsExpense[])[]) {
   if (blocks.length === 0) return [];
   return categorySchema.options
@@ -272,7 +273,7 @@ function findAbove(latest: readonly SavingsExpense[], blocks: readonly (readonly
       amount: sum(latest.filter((one) => one.category === category)),
       usual: divideAmount(sum(blocks.flat().filter((one) => one.category === category)), blocks.length),
     }))
-    .filter(({ amount, usual }) => usual > 0 && amount - usual >= ABOVE_AMOUNT && (amount - usual) * 100 >= usual * ABOVE_PERCENT)
+    .filter(({ amount, usual }) => amount - usual >= ABOVE_AMOUNT && (amount - usual) * 100 >= usual * ABOVE_PERCENT)
     .sort((a, b) => b.amount - b.usual - (a.amount - a.usual));
 }
 
@@ -283,7 +284,8 @@ function weekendsAndWorkdays(expenses: readonly SavingsExpense[], first: string,
   const list = expenses.filter(({ date, category }) => date >= from && date <= today && category !== 'bills');
   const isWeekend = ({ date }: SavingsExpense) => weekday(date) >= 5;
   const [weekends, workdays] = [list.filter(isWeekend), list.filter((one) => !isWeekend(one))];
-  if (Math.min(weekends.length, workdays.length) < ENOUGH_PER_SIDE) return null;
+  const daysOf = (side: SavingsExpense[]) => new Set(side.map(({ date }) => date)).size;
+  if (Math.min(daysOf(weekends), daysOf(workdays)) < ENOUGH_DAYS_PER_SIDE) return null;
   const weekend = divideAmount(sum(weekends), weeks * 2);
   const workday = divideAmount(sum(workdays), weeks * 5);
   const difference = Math.abs(weekend - workday);

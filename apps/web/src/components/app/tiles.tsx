@@ -62,7 +62,7 @@ export function Tiles({ summary, today, className }: { summary?: Pick<Summary, '
       </Tile>
       )}
       {summary && expected == null && largest ? (
-        <Tile tone="var(--light-food)" icon={Trophy} label={bs.home.largest} note={`${cleanName(largest.item)}, ${dayLabel(largest.date, today ?? '').toLowerCase()}`} opens={opens(`danas-${largest.date}`, bs.home.largest, largest.amount)}>
+        <Tile tone="var(--light-food)" icon={Trophy} label={bs.home.largest} note={`${cleanName(largest.item)}, ${dayLabel(largest.date, today ?? '').toLowerCase()}`} opens={opens('najveci', bs.home.largest, largest.amount)}>
           {amount(largest.amount)}
         </Tile>
       ) : (
