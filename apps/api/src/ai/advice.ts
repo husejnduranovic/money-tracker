@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type Anthropic from '@anthropic-ai/sdk';
 import { APIError } from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import { formatKm, isProtected, nameKey, simplify, type Advice, type PlannedCut } from '@money-tracker/shared';
+import { CATEGORY_STEP, formatKm, isProtected, nameKey, simplify, type Advice, type PlannedCut } from '@money-tracker/shared';
 import { z } from 'zod';
 import { csvText } from '../text/bs.js';
 import { ExtractionFailed, type CallResult, type StartCall } from './extract-text.js';
@@ -103,19 +103,24 @@ export function adviceHash(goal: number | null, suggestions: readonly PlannedCut
   return createHash('sha256').update(JSON.stringify([goal, about])).digest('hex');
 }
 
-/** The amounts that a text was written from, kept beside it: what each suggestion costs and saves. */
-export const writtenFromSchema = z.array(z.object({ id: z.string(), amount: z.int(), saving: z.int() }));
+/** The amounts that a text was written from, kept beside it: what each suggestion costs, usually costs and saves. */
+export const writtenFromSchema = z.array(z.object({ id: z.string(), isCategory: z.boolean(), amount: z.int(), usual: z.int().nullable(), saving: z.int() }));
 export type WrittenFrom = z.infer<typeof writtenFromSchema>;
 export const writtenFrom = (suggestions: readonly PlannedCut[], ids: readonly string[]): WrittenFrom =>
-  suggestions.filter(({ cut }) => ids.includes(cut.id)).map(({ cut, saving }) => ({ id: cut.id, amount: cut.amount, saving }));
+  suggestions.filter(({ cut }) => ids.includes(cut.id)).map(({ cut, saving }) => ({ id: cut.id, isCategory: cut.kind === 'category', amount: cut.amount, usual: cut.usual, saving }));
 
 /**
  * The amounts of the last 30 days move a little every day, and the text says on which day it was written. But after a
  * larger change, such as a corrected 1.000 instead of 100 KM, it would say something else than the page.
  */
 export function hasSameAmounts(then: WrittenFrom, now: WrittenFrom): boolean {
-  const isClose = (a: number, b: number) => Math.abs(a - b) * 10 <= Math.max(a, b);
-  return then.length === now.length && then.every((one) => now.some(({ id, amount, saving }) => id === one.id && isClose(amount, one.amount) && isClose(saving, one.saving)));
+  const isClose = (a: number, b: number, orWithin = 0) => Math.abs(a - b) <= Math.max(orWithin, Math.max(a, b) / 10);
+  // In a category the saving moves in steps of 10 KM, so a change of 1 KM can move it, and the difference to the usual, by that much.
+  const fits = (a: WrittenFrom[number], b: WrittenFrom[number]) =>
+    isClose(a.amount, b.amount) &&
+    isClose(a.saving, b.saving, a.isCategory ? CATEGORY_STEP : 0) &&
+    (a.usual === null || b.usual === null ? a.usual === b.usual : isClose(a.usual, b.usual) && isClose(a.amount - a.usual, b.amount - b.usual, CATEGORY_STEP));
+  return then.length === now.length && then.every((one) => now.some((other) => other.id === one.id && fits(one, other)));
 }
 
 /** Compared without č, ć, š, ž and đ, and in small letters. */
@@ -135,9 +140,9 @@ const HOW_OFTEN = /(^|\W)(svak\w*\s+(\w+\s+)?(dan|dana|sedmic\w*|nedjelj\w*|tjed
 /** "odlučio/la" and the like. */
 const NOT_PLAIN = /[%€$<>*_#`×+=]|\p{L}\/\p{L}|https?:|www\.|[\p{Script=Cyrillic}]/iu;
 /** Harmless words that look like a bill or a doctor: "računaj", "pregled troškova", water to drink. */
-const HARMLESS = /(^|[^a-z])(racuna(j|t|s)\w*|pregled\w*|nalazi\w*|vod[aeu]|(na|preko|putem) (internet|telefon)\w*)(?![a-z])/g;
+const HARMLESS = /(^|[^a-z])(racuna(j|t|s)\w*|pregled\w*|nalazi\w*|vod[aeiu]|(na|preko|putem) (internet|telefon)\w*)(?![a-z])/g;
 /** Next to one of these they aren't harmless: "manje troši na telefon". */
-const LESS = /\{USTEDIS\}|(^|\W)(manj|smanj|u?sted|preskoc|odustan|otkaz|izbac|izbjeg|skrat|odgod|odloz|bez(?!\w))/i;
+const LESS = /\{USTEDIS\}|(^|\W)(manj|smanj|u?sted|preskoc|odustan|otkaz|izbac|izbjeg|skrat|odgod|odloz|jeftin|povoljn|pripaz|bez(?!\w))/i;
 const MARKER = /\{([^{}]*)\}/g;
 
 const sentences = (text: string) => text.split(/(?<=[.!?])\s+/);
@@ -167,14 +172,23 @@ export function fillIn(text: string, words: Words): string | null {
   return filled.replace(/(^|[.!?]\s+)(\p{Ll})/gu, (_, before: string, letter: string) => before + letter.toUpperCase());
 }
 
-/** The words of a name, without the ending that changes: "Kafa" is also in "kafu". */
-const mentions = (text: string, what: string) => {
-  const own = nameKey(what).split(' ').filter((word) => word.length >= 3);
-  return simplify(text).split(/[^a-z0-9]+/).some((word) => own.some((one) => word.startsWith(one)));
+/** "Kod kuće" and "ostalu hranu" are no names of a category. */
+const NOT_A_NAME = /(^|\W)((kod|od|do) kuce|kuci|ostal\w*)(?!\w)/g;
+/** A name that isn't the one this text is about. Its amount would then stand for both, or for the wrong one. */
+const mentionsAnother = (text: string, own: string, all: readonly string[]) => {
+  const parts = (what: string) => nameKey(what).split(' ').filter((word) => word.length >= 3);
+  const mine = parts(own);
+  const isShared = (word: string) => mine.some((one) => one.startsWith(word) || word.startsWith(one));
+  const rest = simplify(text).replace(NOT_A_NAME, ' ').split(/[^a-z0-9]+/);
+  return all.some((what) => what !== own && parts(what).some((one) => !isShared(one) && rest.some((word) => word.startsWith(one))));
 };
 const SAVING_WORDS = /(^|\W)(u?sted|ostan|ostaj)/;
-const USUAL_WORDS = /(^|\W)(obicn|uobicaj|prosje|ranij|inace)/;
-const GOAL_REACHED = /(^|\W)(dostig|dostiz|dosti[cz]|dovolj|pokriv|ispun|ostvar)/;
+const USUAL_WORDS = /(^|\W)(obicn|uobicaj|prosje|ranij|inace|prije(?!\w)|ukupno|zajedno|svaki put)/;
+/** "Ako kafu ne smanjiš, {USTEDIS}" */
+const OPPOSITE = /(^|\W)ne\s+(smanj|spust|otkaz|presko|presta)/;
+const GOAL_REACHED = /(^|\W)(dostig|dostiz|dosti[cz]|postig|postiz|sti[gz]|dovolj|pokriv|ispun|ostvar|rijes)/;
+/** While the goal isn't reached, this is the only way to speak about it: "korak prema cilju", "bliže cilju". */
+const TOWARDS_GOAL = /(^|\W)(prema|ka?|blize)\s+((tvom|tvome|svom|svome)\s+)?cilju(?!\w)/g;
 /** Words that would change what our words say: "oko {USTEDIS}", "ne {USTEDIS}", "{IDE} manje". */
 const CHANGED = /(^|\W)(ne|ni|nikad|oko|skoro|gotovo|blizu|preko|iznad|ispod|jos|vise|manje|najvise|najmanje|barem|bar|na|od|do|za|sa|s)\s*\{|\}\s*(vise|manje|ili|puta?)(?!\w)/;
 
@@ -201,14 +215,16 @@ export function checked({ noticed, start, why }: Answer, { goal, suggestions }: 
     if (!hasNoNumbers(own)) return problem(`${place} has a number, an amount, a number word such as "jednu" or "pola", or a period such as "dan", "mjesečno" or "vikend" of your own. Only a marker may say that`);
     if (CHANGED.test(simplify(own))) return problem(`${place} has a word right beside a marker that changes what it says`);
     if (/(?<!\p{L})(\p{L}{2,})[\s,]+\1(?!\p{L})/iu.test(whole)) return problem(`${place} says the same word twice in a row once the marker is filled in`);
-    if (about && !mentions(own.replace(MARKER, ' '), about.what) && !text.includes(about.what) && suggestions.some(({ what }) => mentions(own.replace(MARKER, ' '), what))) return problem(`${place} speaks about another suggestion than its "id"`);
+    if (about && mentionsAnother(own.replace(MARKER, ' '), about.what, suggestions.map(({ what }) => what))) return problem(`${place} names another suggestion than the one of its "id". Speak only about that one there`);
     filled.push(whole);
   }
   const plain = (text: string) => simplify(text.replace(MARKER, ' '));
   if (SAVING_WORDS.test(plain(noticed.text))) return problem('noticed already speaks about saving. It may only say how things are now');
-  if (USUAL_WORDS.test(plain(noticed.text))) return problem('noticed says what is usual in your own words. Only {OBICNO} and {VISE} may say that');
+  if (USUAL_WORDS.test(plain(noticed.text))) return problem('noticed says what is usual, earlier or together in your own words. Only {OBICNO} and {VISE} may say what is usual, and nothing is added up');
+  if (OPPOSITE.test(plain(start.text))) return problem('start says what happens without the change');
   if (why.includes('{CILJ}') && !/cilj\p{L}*\s+\{CILJ\}/iu.test(why)) return problem('{CILJ} must stand right after the word "cilj"');
   if (!first.reachesGoal && GOAL_REACHED.test(plain(`${start.text} ${why}`))) return problem('it says that the goal is reached or that this is enough, but "reachesGoal" is false');
+  if (!first.reachesGoal && /(^|\W)cilj/.test(plain(`${start.text} ${why}`).replace(TOWARDS_GOAL, ' '))) return problem('the goal isn\'t reached, so speak of it only as "prema cilju" or "bliže cilju", or not at all');
   return { texts: { noticed: filled[0]!, start: filled[1]!, why: filled[2]! } };
 }
 

@@ -237,7 +237,7 @@ export const bs = {
     howStep: 'Evo kako možeš',
     howNote: 'Uz svaki prijedlog izaberi „Prihvatam” ili „Preskoči”. Aplikacija samo sabere ono što prihvatiš, a troškove smanjuješ ti.',
     /** Under "Ostala hrana": other than what. */
-    restNote: (category: string) => `Sve iz kategorije ${category}, osim onoga što je na ovom spisku posebno.`,
+    restNote: (category: string) => `Kategorija ${category}, bez onoga što je na ovom spisku posebno, bez zdravlja i bez stalnih mjesečnih troškova.`,
     noCuts: 'U zadnjih 30 dana ne vidimo ništa što bismo ti predložili da smanjiš.',
     fromNow: 'Od sada',
     accept: 'Prihvatam',

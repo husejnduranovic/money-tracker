@@ -145,6 +145,15 @@ describe('the check of the words', () => {
       ['words about another suggestion', noticed('Na Netflix {IDE}.'), /another suggestion/],
       ['a saving in its own words', noticed('Kafa: tu možeš uštedjeti.'), /already speaks about saving/],
       ['a goal that is not reached', { why: 'To je dovoljno za cilj {CILJ}.' }, /"reachesGoal" is false/],
+      ['two suggestions with the amount of one', noticed('Na kafu i Netflix {IDE}.'), /another suggestion/],
+      ['its own name, but the amount beside another one', noticed('Kafa je sitnica, ali na Netflix {IDE}.'), /another suggestion/],
+      ['one change for two suggestions', start('Spusti kafu i kupovinu {SMANJI} i {USTEDIS}.'), /another suggestion/],
+      ['a sum', noticed('Na kafu ukupno {IDE}.'), /nothing is added up/],
+      ['an amount for every time', noticed('Kafa: svaki put {IDE}.'), /what is usual|period/],
+      ['a saving without the change', start('Ako kafu ne smanjiš, {USTEDIS}.'), /without the change/],
+      ...['Tako postižeš cilj {CILJ}.', 'Time stižeš do cilja {CILJ}.', 'Cilj {CILJ} je tako postignut.', 'Time je cilj {CILJ} riješen.', 'Više ti ne treba za cilj {CILJ}.', 'Ovim uštediš cijeli cilj {CILJ}.', 'Time stižeš do cilja.', 'Tako je cilj tu.'].map(
+        (why): [string, object, RegExp] => [`"${why}" when it isn't so`, { why }, /goal isn't reached|"reachesGoal" is false/],
+      ),
       ['medicine', { why: 'Štedi i na lijekovima.' }, /^it mentions/],
       ['health', { why: 'Manje troši i na zdravlje.' }, /^it mentions/],
       ['vitamins', { why: 'Preskoči vitamine i medicinske troškove.' }, /^it mentions/],
@@ -158,6 +167,31 @@ describe('the check of the words', () => {
       ['a lecture', { why: 'Kafa je navika. '.repeat(20) }, /^a text/],
     ])('refuses %s', (_name, change, problem) => expect(textsOf({ ...good, ...change })).toMatch(problem));
 
+    it.each(['Pogledaj povoljniji paket na internetu.', 'Pređi na jeftiniju tarifu na telefonu.', 'Povoljnije biraj preglede.', 'Pripazi i na telefon.', 'Štednja na vodi pomaže.', 'Kupuj jeftiniju hranu za bebu.', 'Kupi jeftinije suplemente.'])(
+      'refuses a protected cut in other words: %s',
+      (why) => expect(textsOf({ ...good, why })).toMatch(/^it mentions/),
+    );
+
+    it('accepts the three texts that Sonnet really wrote on 28 December 2026', () => {
+      const of = (list: [string, 'habit' | 'category' | 'subscription', number, number | null, number, number][], goal: number | null) =>
+        factsForModel(list.map(([name, kind, amount, times, less, saving]) => ({ cut: { ...cut, id: name, kind, category: 'other', name, amount, times, max: 9, suggested: less }, less, saving })), goal);
+      const coffee = of([['Kafa', 'habit', 10_000, 9, 4, 4444], ['Burek', 'habit', 6750, 4, 2, 3375], ['Netflix', 'subscription', 1954, null, 1, 1954]], 10_000);
+      const shop = of([['Kupovina', 'category', 18_900, null, 9, 9000], ['Cigarete', 'habit', 4800, 2, 1, 2400]], null);
+      const gym = of([['Teretana', 'subscription', 5000, null, 1, 5000], ['Netflix', 'subscription', 2400, null, 1, 2400]], 5000);
+      const real: [typeof good, typeof facts][] = [
+        [{ noticed: { id: '1', text: 'Najviše se ističe kafa. Na nju {IDE}, uz {PUTA}.' }, start: { id: '1', text: 'Smanji kafu {SMANJI} i {USTEDIS}. Kad ti se pije kod kuće ili na poslu, skuhaj je sebi umjesto da je kupuješ.' }, why: 'Kafa ovdje donosi najveću uštedu, pa je to dobar korak prema cilju {CILJ}.' }, coffee],
+        [{ noticed: { id: '1', text: 'Najviše se ističe kupovina. Na nju {IDE}.' }, start: { id: '1', text: 'Malo stegni kupovinu i tako {USTEDIS}. Prije odlaska u trgovinu napiši spisak i drži ga se.' }, why: 'Tu možeš uštedjeti više nego na cigaretama, pa se trud na tom mjestu najviše isplati.' }, shop],
+        [{ noticed: { id: '1', text: 'Najviše se ističe teretana. Na nju {IDE}.' }, start: { id: '1', text: 'Ako teretanu ne koristiš, otkaži članarinu i {USTEDIS}. Prije sljedeće uplate javi im na recepciji da prekidaš.' }, why: 'Ako ti teretana ne treba, već sama ta promjena dovoljna je za tvoj cilj {CILJ}.' }, gym],
+      ];
+      for (const [answer, from] of real) expect(textsOf(answer, from)).toMatchObject({ why: expect.any(String) });
+    });
+
+    it('may name what its own name shares with another one, and a home that is no category', () => {
+      const shared = factsForModel([suggestions[0]!, { ...suggestions[1]!, cut: { ...suggestions[1]!.cut, category: 'drinks', isRest: true } }, { ...suggestions[1]!, cut: { ...suggestions[1]!.cut, id: 'x', category: 'other' } }], 5000);
+      expect(textsOf(good, shared)).toMatchObject({ start: expect.any(String) });
+      expect(textsOf({ ...good, noticed: { id: '1', text: 'Kafa se ističe više od ostalog. Na nju {IDE}.' } }, shared)).toMatchObject({ noticed: expect.any(String) });
+    });
+
     it('may say ordinary words that only look like a bill, and has no goal to mention without one', () => {
       expect(textsOf({ ...good, why: 'Pregled troškova pomaže, a voda je dobra zamjena.' })).toMatchObject({ why: expect.any(String) });
       expect(textsOf(good, { ...facts, goal: null })).toMatch(/^why has a marker/);
@@ -165,16 +199,19 @@ describe('the check of the words', () => {
   });
 
   it('is hidden when an amount has moved by more than a tenth, in either direction', () => {
-    const from = [{ id: 'kategorija food', amount: 100_000, saving: 50_000 }];
-    const now = (amount: number, saving: number, id = 'kategorija food') => hasSameAmounts(from, [{ id, amount, saving }]);
-    expect(now(100_000, 50_000)).toBe(true);
-    expect(now(90_000, 45_000)).toBe(true);
-    expect(now(111_000, 55_000)).toBe(true);
-    expect(now(10_000, 5000)).toBe(false);
-    expect(now(89_900, 50_000)).toBe(false);
-    expect(now(100_000, 60_000)).toBe(false);
-    expect(now(100_000, 50_000, 'kaf')).toBe(false);
-    expect(hasSameAmounts(from, [])).toBe(false);
+    const one = { id: 'kategorija food', isCategory: true, amount: 100_000, usual: 50_000, saving: 50_000 };
+    const now = (change: object) => hasSameAmounts([one], [{ ...one, ...change }]);
+    for (const same of [{}, { amount: 95_000 }, { amount: 104_000, saving: 54_000 }, { usual: 48_000 }]) expect(now(same)).toBe(true);
+    for (const other of [{ amount: 10_000 }, { amount: 89_900 }, { saving: 60_000 }, { usual: 12_500 }, { usual: null }, { id: 'kaf' }]) expect(now(other)).toBe(false);
+    expect(hasSameAmounts([one], [])).toBe(false);
+    // One step of 10 KM in a category is fine, also when it is more than a tenth. In a habit there are no such steps.
+    const small = { ...one, amount: 10_450, usual: 6000, saving: 3000 };
+    expect(hasSameAmounts([small], [{ ...small, amount: 10_550, saving: 4000 }])).toBe(true);
+    const habit = { ...small, isCategory: false, usual: null };
+    expect(hasSameAmounts([habit], [{ ...habit, saving: 4000 }])).toBe(false);
+    // The difference that {VISE} speaks about can double although both amounts moved little.
+    const near = { ...one, amount: 100_000, usual: 90_000, saving: 10_000 };
+    expect(hasSameAmounts([near], [{ ...near, amount: 95_000, usual: 93_000 }])).toBe(false);
   });
 
   it('never gets a bill, medicine or an amount of zero to speak about', async () => {

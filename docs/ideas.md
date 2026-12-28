@@ -10,7 +10,7 @@ Things that came up while working and are **not** in the app. Nothing here is ap
 - **Mark a bill as a bill by yourself.** Today our code decides by the category and by words such as "kirija" and "kredit". A bill written in an unusual way counts as everyday spending.
 - **A day that is known to be expensive** (a birthday, a trip) could be left out of "obično" with one tap.
 - **More people on the list of allowed emails without a new start of the app**, from Profil, only for the owner. Useful from about ten testers on.
-- **Rounder targets.** "Smanji na 1.000 KM mjesečno" reads better than "1.000,40 KM". The steps are now an eighth of the difference, so the target is rarely round.
+- **Rounder targets.** "Smanji na 1.000 KM mjesečno" reads better than "1.000,40 KM". The steps are 10 KM down from what was really spent, so the target is rarely round.
 
 ## Online
 

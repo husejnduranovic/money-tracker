@@ -143,7 +143,7 @@ The page Uštedi is calculated by our code alone, without AI: the facts, the sug
 1. Why the model stopped, and the shape, as above.
 2. **No number of its own.** Digits, "KM", percentages, "pola", "duplo", "pedesetak" and other number words are refused. So is a period next to a marker ("na dan", "svake sedmice"), and how often in its own words ("svaki drugi dan").
 3. **Only the markers that belong there:** what it costs now, how often and what is usual in the first text, what to change and what it saves in the second, the goal in the third, right after the word "cilj". Each at most once.
-4. **Nothing beside a marker that changes it,** such as "oko", "ne", "na" or "više". What is usual, savings and "dovoljno za cilj" can't be claimed in other words when it isn't so, and one suggestion's name can't stand with another one's number.
+4. **Nothing beside a marker that changes it,** such as "oko", "ne", "na" or "više". What is usual, savings and "dovoljno za cilj" can't be claimed in other words when it isn't so. While the goal isn't reached, it may only be mentioned as "prema cilju" or "bliže cilju". The first two texts may name only their own suggestion, so "Na kafu i cigarete" can't get the amount of the coffee alone.
 5. No form such as "odlučio/la", no Cyrillic letters and no links.
 6. Nothing about medicine, vitamins, health, a home, loans, bills, insurance or children. This is the same list of words that keeps those off the list of suggestions. "Voda" or "na internetu" may stand in a harmless sentence, but not in one that speaks about spending less.
 
@@ -155,7 +155,7 @@ The numbers can't be wrong, but the words around them are Claude's. A sentence c
 
 **Names are data.** A name comes from what somebody typed, in a group also from another member. The prompt says that names are only names. The model has no tools, and the text is shown as plain text.
 
-**Limits:** once a week for each space, at most four calls a day for each user (`AI_DAILY_ADVICE_LIMIT`), and the same monthly limit in dollars as every other call. The text stays until a new one replaces it, the space is deleted, or someone deletes an account together with their expenses in the group. It is hidden when the goal changes, when a habit now happens a different number of times a week, when the suggestion is gone, or when what it costs or saves has moved by more than a tenth, for example after a corrected amount. It would then contradict the page. A smaller change is fine: the text has its date. The amounts it was written from are kept beside the text, in the same field.
+**Limits:** once a week for each space, at most four calls a day for each user (`AI_DAILY_ADVICE_LIMIT`), and the same monthly limit in dollars as every other call. The text stays until a new one replaces it, the space is deleted, or someone deletes an account together with their expenses in the group. It is hidden when the goal changes, when a habit now happens a different number of times a week, when the suggestion is gone, or when what it costs, usually costs or saves has moved by more than a tenth (in a category also by more than one step of 10 KM), for example after a corrected amount. It would then contradict the page. A smaller change is fine: the text has its date. The amounts it was written from are kept beside the text, in the same field.
 
 **To read real texts** for invented people: `npm run advice:cost` shows the price, `npm run advice` writes three of them and stops at 6 cents.
 
